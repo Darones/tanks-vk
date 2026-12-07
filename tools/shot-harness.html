@@ -93,23 +93,28 @@
     }, 25000, 'boot (welcome or menu)');
   }
 
-  // From welcome to menu. Fresh profile => tutorial starts, so use the in-game
-  // "Пропустить обучение" button (its own handler goes to menu). No game files touched.
-  function toMenu(){
+  // Start sector 1 from welcome (v2 flow: «Играть» сразу в бой, обучения нет).
+  function startBattle(){
     return boot().then(function(){
-      var d = doc();
-      if(vs('#menu') && !d.getElementById('menuLoading')) return true;   // already on menu
-      return clickWhenVisible('#welcomePlayBtn', 12000, 'welcomePlayBtn');
+      if(vs('#welcomeScreen')) return clickWhenVisible('#welcomePlayBtn', 12000, 'welcomePlayBtn');
+      return true;
     }).then(function(){
-      return waitFor(function(){ return vs('#menu') || vs('#skipTrainingBtn'); }, 10000, 'menu or training')
-        .then(function(){
-          if(vs('#menu')) return true;
-          return clickWhenVisible('#skipTrainingBtn', 6000, 'skipTrainingBtn');
-        })
-        .then(function(){
-          return waitFor(function(){ return vs('#menu'); }, 15000, 'menu visible');
-        });
+      return waitFor(function(){ return vs('#shopOpenBtn'); }, 25000, 'battle loaded (shopOpenBtn)');
+    }).then(function(){
+      // интро сектора (2.6 с) — ждём, пока оно закроется
+      return waitFor(function(){
+        var el = $('#levelIntro');
+        return el && !el.classList.contains('show');
+      }, 10000, 'sector intro closed');
     });
+  }
+
+  // Из боя в меню: #menuBtn -> подтверждение выхода -> меню.
+  function toMenu(){
+    return startBattle()
+      .then(function(){ return clickWhenVisible('#menuBtn', 8000, 'menuBtn'); })
+      .then(function(){ return clickWhenVisible('#exitConfirmYes', 8000, 'exitConfirmYes'); })
+      .then(function(){ return waitFor(function(){ return vs('#menu'); }, 12000, 'menu visible'); });
   }
 
   var scenarios = {
@@ -139,12 +144,64 @@
         .then(function(){ return waitFor(function(){ return vs('#stabSound'); }, 8000, 'stabSound'); });
     },
     shop: function(){
-      return toMenu()
-        .then(function(){ return clickWhenVisible('#startBtn', 8000, 'startBtn'); })
-        .then(function(){ return waitFor(function(){ return vs('#shopOpenBtn'); }, 20000, 'battle loaded (shopOpenBtn)'); })
+      return startBattle()
         .then(function(){ return waitGameMs(2500); })   // 2.5s of game time so HUD is drawn
         .then(function(){ return clickWhenVisible('#shopOpenBtn', 6000, 'shopOpenBtn click'); })
         .then(function(){ return waitFor(function(){ return vs('#shopPanel'); }, 8000, 'shopPanel'); });
+    },
+    // Бой сектора 1 ровно на 3-й секунде игрового времени.
+    battle3: function(){
+      return startBattle().then(function(){ return waitGameMs(3000); });
+    },
+    // HUD и бой через 12 секунд игрового времени.
+    hud12: function(){
+      return startBattle().then(function(){ return waitGameMs(12000); });
+    },
+    // Экран итога сектора: вызываем sectorComplete() в окне игры.
+    sectorDone: function(){
+      return startBattle()
+        .then(function(){ return waitGameMs(1500); })
+        .then(function(){
+          var w = stage.contentWindow;
+          w.eval('sectorComplete()');
+          hlog('sectorComplete()');
+        })
+        .then(function(){ return waitFor(function(){ return vs('#levelComplete'); }, 8000, 'levelComplete'); });
+    },
+    // Смерть -> респавн через 2 с, в HUD две жизни.
+    death: function(){
+      return startBattle()
+        .then(function(){ return waitGameMs(800); })
+        .then(function(){ stage.contentWindow.eval('players[0].die()'); hlog('die()'); })
+        .then(function(){ return waitGameMs(2600); })
+        .then(function(){
+          var w = stage.contentWindow;
+          var s = JSON.parse(w.eval('JSON.stringify({deaths:sectorDeaths,alive:players[0].alive,lives:document.getElementById("livesDisplay").textContent})'));
+          hlog('after respawn ' + JSON.stringify(s));
+          if(!(s.deaths === 1 && s.alive === true)) throw new Error('respawn failed ' + JSON.stringify(s));
+        });
+    },
+    // Третья смерть -> экран «СЕКТОР ПРОВАЛЕН».
+    fail: function(){
+      return startBattle()
+        .then(function(){ return waitGameMs(800); })
+        .then(function(){ stage.contentWindow.eval('sectorDeaths=2; players[0].die()'); hlog('third death'); })
+        .then(function(){ return waitFor(function(){ return vs('#gameOver'); }, 8000, 'gameOver visible'); });
+    },
+    // Подсказка магазина: второй фраг в секторе 1 включает мигание.
+    flash: function(){
+      return startBattle()
+        .then(function(){ return waitGameMs(500); })
+        .then(function(){
+          stage.contentWindow.eval('kills=1; var _e=new EnemyTank(120,120,0); enemies.push(_e); _e.spawnTime=0; _e.die(); "killed"');
+          return sleep(300);
+        })
+        .then(function(){
+          var w = stage.contentWindow;
+          var has = w.document.getElementById('shopOpenBtn').classList.contains('flash');
+          hlog('shop flash=' + has + ' kills=' + w.eval('kills'));
+          if(!has) throw new Error('shop button did not flash');
+        });
     }
   };
 
