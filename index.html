@@ -1580,7 +1580,11 @@ const TANK_SPRITES={
   enemy2:    {file:'enemy-2.png',         hullLen:225, pivotY:159,    top:1},
   enemy3:    {file:'enemy-3.png',         hullLen:226, pivotY:160.5,  top:1},
   enemy4:    {file:'enemy-4.png',         hullLen:227, pivotY:161,    top:1},
-  enemy5:    {file:'enemy-5.png',         hullLen:226, pivotY:160.5,  top:1}
+  enemy5:    {file:'enemy-5.png',         hullLen:226, pivotY:160.5,  top:1},
+  // Боссы (Э8): цельный арт со стволом вверх, поэтому корпус считаем без ствола.
+  siege:     {file:'boss-siege.png',      hullLen:110, pivotY:158,    top:1},
+  twin:      {file:'boss-twin.png',       hullLen:100, pivotY:145,    top:1},
+  train:     {file:'boss-train.png',      hullLen:420, pivotY:0,      top:1}
 };
 function preloadTankSprites(){ for(const k in TANK_SPRITES)spriteArt(TANK_SPRITES[k].file); }
 function spriteReady(key){ const d=TANK_SPRITES[key]; return !!(d&&artReady(spriteArt(d.file))); }
@@ -1605,9 +1609,9 @@ function drawTankSprite(key,x,y,angle,hullLen,scaleOverride){
   ctx.restore();
   return true;
 }
-// Тип → спрайт. Боссы пока на прежнем арте (их цельные спрайты — отдельный этап).
+// Тип → спрайт. Боссы Э8 — собственные цельные PNG (siege/twin), целятся корпусом.
 function enemySpriteKey(e){
-  if(e.isBoss)return null;
+  if(e.isBoss)return e.bossKind==='twin'?'twin':'siege';
   if(e.isArtillery)return 'artillery';
   if(e.isPT)return 'destroyer';
   if(e.isSpook)return 'assault';
@@ -1812,14 +1816,14 @@ const SECTORS=[
     star3:{id:'crates',text:'Оба груза'}
   },
   {
-    id:9, name:'Минное поле', mapId:'mines', boss:null,
+    id:9, name:'Минное поле', mapId:'mines', boss:'siege',
     waves:[
       {count:6,tierMin:4,tierMax:8},
       {count:6,tierMin:4,tierMax:8},
       {count:7,tierMin:4,tierMax:8},
       {count:7,tierMin:4,tierMax:8},
       {count:8,tierMin:4,tierMax:8},
-      {count:8,tierMin:4,tierMax:8}
+      {count:6,boss:true,tierMin:4,tierMax:8}
     ],
     crates:[{x:425,y:225},{x:675,y:475}],
     spawns:[{x:525,y:75},{x:75,y:125},{x:925,y:125},{x:525,y:625}],
@@ -1915,8 +1919,8 @@ const MAPS={
     '....................',
     '..CCCC....CCCC......',
     '....................',
-    '....SSSS....SSSS....',
     '....................',
+    '...SSSS....SSSS.....',
     '..CCCC....CCCC......',
     '....................',
     '......SSSSSS........',
@@ -2108,6 +2112,8 @@ let relicPicked=false, ngPlusOffer=false;
 let tiles=[], brickHp=[], concreteHp=[];
 let mapVersion=0; // ++ при loadMap — повод перерисовать кэш статики карты
 let enemies=[], bullets=[], enemyBullets=[], particles=[], floaters=[], powerups=[], laserBeams=[], damageNumbers=[];
+// Босс-бронепоезд (Э8) живёт отдельно от EnemyTank: у него прямоугольный хитбокс.
+let trainBoss=null;
 let crates=[], cratesOpened=0;
 let mines=[];
 let abilityCd=[0,0];
@@ -2416,6 +2422,14 @@ function fireLaser(sh,ang,isEnemy){
   } else {
     // Лазер проходит сквозь грузы и ломает их.
     for(const c of crates){ if(c.alive&&distPointToSegment(c.x,c.y,sx,sy,ex,ey)<Math.max(c.w,c.h)/2+6)c.damage(dmg); }
+    if(trainBoss&&trainBoss.alive){
+      let hitTrain=false;
+      for(let s=0;s<=120;s++){
+        const t=s/120;
+        if(trainBoss.hitTest(sx+(ex-sx)*t,sy+(ey-sy)*t,0)){ hitTrain=true; break; }
+      }
+      if(hitTrain)trainBoss.takeDamage(dmg);
+    }
     for(const e of enemies){ if(e.hp<=0||e.spawnTime>0)continue; if(distPointToSegment(e.x,e.y,sx,sy,ex,ey)<e.radius+12){ e.takeDamage(dmg); if(e.hp<=0){ stats.weaponKills.laser=(stats.weaponKills.laser||0)+1; checkAch(); } } }
   }
   laserBeams.push(new LaserBeam(sx,sy,ex,ey,isEnemy));
@@ -2476,6 +2490,19 @@ class Bullet{
           for(let k=0;k<5;k++)particles.push(new Particle(this.x,this.y,3,'#ffd27a',0.4));
           this.life=0; return;
         }
+      }
+      // Бронепоезд: попадание в любую часть состава снимает общий HP.
+      if(trainBoss&&trainBoss.alive&&trainBoss.hitTest(this.x,this.y,this.radius)){
+        const dmg=this.crit?this.damage*2:this.damage;
+        trainBoss.takeDamage(dmg);
+        damageNumbers.push(new DamageNumber(this.x,this.y-26,dmg.toString()+(this.crit?'!':''),this.crit?'#ff55ff':'#ffdd44'));
+        for(let k=0;k<8;k++)particles.push(new Particle(this.x,this.y,3,this.isFlame?'#ffaa44':'#ffaa00',0.45));
+        sfxHit(); mobileVibrate(15);
+        if(this.aoe>0){
+          for(const e2 of enemies){ if(e2.hp<=0||e2.spawnTime>0)continue; if(dist(this.x,this.y,e2.x,e2.y)<this.aoe) e2.takeDamage(Math.round(this.damage*0.5)); }
+          for(let k=0;k<16;k++)particles.push(new Particle(this.x,this.y,7+Math.random()*6,k%3===0?'#fff0a0':(k%2?'#ff5a00':'#ffb300'),0.65));
+        }
+        this.life=0; return;
       }
       for(const e of enemies){
         if(e.hp<=0||e.spawnTime>0)continue;
@@ -2667,6 +2694,7 @@ class Tank{
   }
   collidesAny(x,y){
     if(collidesWithTiles(x,y,this.radius))return true;
+    if(trainBoss&&trainBoss.alive&&trainBoss.blocksCircle(x,y,this.radius))return true;
     for(const p of players){ if(p===this||!p||!p.alive)continue; if(circlesHit(x,y,this.radius,p.x,p.y,p.radius))return true; }
     for(const e of enemies){ if(e.hp<=0||e.spawnTime>0)continue; if(circlesHit(x,y,this.radius,e.x,e.y,e.radius))return true; }
     return false;
@@ -2838,6 +2866,7 @@ class AbilityMine{
       if(e.hp<=0||e.spawnTime>0)continue;
       if(dist(this.x,this.y,e.x,e.y)<30){ this.explode(); return; }
     }
+    if(trainBoss&&trainBoss.alive&&trainBoss.hitTest(this.x,this.y,12)){ this.explode(); return; }
   }
   explode(){
     this.life=0;
@@ -2845,6 +2874,7 @@ class AbilityMine{
       if(e.hp<=0||e.spawnTime>0)continue;
       if(dist(this.x,this.y,e.x,e.y)<60){ e.takeDamage(120); if(e.hp<=0)checkAch(); }
     }
+    if(trainBoss&&trainBoss.alive&&trainBoss.hitTest(this.x,this.y,40))trainBoss.takeDamage(120);
     for(let k=0;k<14;k++)particles.push(new Particle(this.x,this.y,4,k%2?'#ffaa33':'#ff5522',0.6));
     mobileVibrate(25); sfxExplosion();
   }
@@ -2984,12 +3014,15 @@ function hasLineOfFire(x1,y1,x2,y2){
 
 const ENEMY_DRAW_SCALE=1.1;
 class EnemyTank{
-  constructor(x,y,ti,isBoss=false,hpMul=1,forceType=null){
+  constructor(x,y,ti,isBoss=false,hpMul=1,forceType=null,bossKind=null){
     this.x=x; this.y=y; this.tierIdx=clamp(ti,0,9);
     const t=ENEMY_TIERS[this.tierIdx];
     this.isBoss=isBoss; this.radius=isBoss?t.radius+6:t.radius;
+    this.bossKind=isBoss?(bossKind||'siege'):null;
+    // Корпус босса ≈2.2 обычного врага; radius (хитбокс) намеренно не трогаем.
+    this.bossHullLen=isBoss?ENEMY_TIERS[0].radius*2.7*2.2:0;
     const lvScale=level<=1?0.75:(level<=2?0.9:1+(level-1)*0.08);
-    if(isBoss){ const bossHp=2000+(level-1)*334; this.hp=this.maxHp=bossHp; }
+    if(isBoss){ const bossHp=Math.round((2000+(level-1)*334)*(hpMul||1)); this.hp=this.maxHp=bossHp; }
     else { this.hp=this.maxHp=Math.round(t.hp*lvScale*hpMul); }
     this.speed=t.speed*(isBoss?0.6:1)*0.945;
     const earlyDmgMult=level<=1?0.75:level<=2?0.9:1.0;
@@ -3253,10 +3286,11 @@ class EnemyTank{
     if(this.isArtillery)return hullTurretMuzzle(this.radius*2.7,this.radius);
     const key=enemySpriteKey(this);
     if(!key||key==='artillery')return this.radius+4;
-    return spriteMuzzle(key,this.radius*2.7,this.radius);
+    return spriteMuzzle(key,this.isBoss?this.bossHullLen:this.radius*2.7,this.radius);
   }
   collidesAny(x,y){
     if(collidesWithTiles(x,y,this.radius))return true;
+    if(trainBoss&&trainBoss.alive&&trainBoss.blocksCircle(x,y,this.radius))return true;
     for(const p of players){ if(!p||!p.alive)continue; if(circlesHit(x,y,this.radius,p.x,p.y,p.radius))return true; }
     for(const e of enemies){ if(e===this||e.hp<=0||e.spawnTime>0)continue; if(circlesHit(x,y,this.radius,e.x,e.y,e.radius))return true; }
     return false;
@@ -3417,7 +3451,7 @@ class EnemyTank{
     const key=enemySpriteKey(this);
     if(!key)return false;
     if(key==='artillery')return this.drawArtillerySprite();
-    return drawTankSprite(key,this.x,this.y,this.bodyAngle,this.radius*2.7);
+    return drawTankSprite(key,this.x,this.y,this.bodyAngle,this.isBoss?this.bossHullLen:this.radius*2.7);
   }
   draw(){
     if(this.hp<=0)return;
@@ -3431,9 +3465,10 @@ class EnemyTank{
     }
     const bl=this.hitFlash>0;
     const ak=enemyArtKey(this);
+    const shadowR=this.isBoss?this.radius*2.8:this.radius*1.35;
     ctx.save(); ctx.translate(this.x,this.y);
     ctx.fillStyle='rgba(60,50,30,0.18)';
-    ctx.beginPath(); ctx.ellipse(3,4,this.radius*1.35,this.radius*1.1,0,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(3,4,shadowR,shadowR*0.82,0,0,Math.PI*2); ctx.fill();
     ctx.restore();
     // Новые PNG. Если не загрузились — прежний рисованный танк, не пустой кадр.
     // Обычные враги рисуются на 10% крупнее (Э7в), хитбокс/radius не меняются.
@@ -3445,15 +3480,226 @@ class EnemyTank{
       drawTankTurret(this.x,this.y,this.bodyAngle,this.radius*1.05,ak.turret,ak.barrel,ak.tint);
     }
     if(artScale!==1)ctx.restore();
-    if(bl){ ctx.save(); ctx.globalAlpha=0.45; ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(this.x,this.y,this.radius,0,Math.PI*2); ctx.fill(); ctx.restore(); }
-    if(this.isBoss){ ctx.fillStyle='#e8b100'; ctx.beginPath(); ctx.moveTo(this.x-11,this.y-this.radius-15); ctx.lineTo(this.x-7,this.y-this.radius-24); ctx.lineTo(this.x,this.y-this.radius-16); ctx.lineTo(this.x+7,this.y-this.radius-24); ctx.lineTo(this.x+11,this.y-this.radius-15); ctx.closePath(); ctx.fill(); }
-    const hpPct=this.hp/this.maxHp; const bw=this.isBoss?100:30;
-    ctx.fillStyle='rgba(0,0,0,0.65)'; ctx.fillRect(this.x-bw/2,this.y-this.radius-14,bw,5);
+    if(bl){ ctx.save(); ctx.globalAlpha=0.45; ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(this.x,this.y,this.isBoss?this.radius*2.4:this.radius,0,Math.PI*2); ctx.fill(); ctx.restore(); }
+    const bossBarY=this.y-(this.isBoss?this.bossHullLen*1.55:this.radius)-14;
+    if(this.isBoss){ const sy=bossBarY-26; ctx.fillStyle='#e8b100'; ctx.beginPath(); ctx.moveTo(this.x-11,sy); ctx.lineTo(this.x-7,sy-9); ctx.lineTo(this.x,sy-1); ctx.lineTo(this.x+7,sy-9); ctx.lineTo(this.x+11,sy); ctx.closePath(); ctx.fill(); }
+    const hpPct=this.hp/this.maxHp; const bw=this.isBoss?150:30;
+    ctx.fillStyle='rgba(0,0,0,0.65)'; ctx.fillRect(this.x-bw/2,bossBarY,bw,5);
     ctx.fillStyle=hpPct>0.5?'#4caf50':hpPct>0.25?'#ff9800':'#f44336';
-    ctx.fillRect(this.x-bw/2,this.y-this.radius-14,bw*hpPct,5);
-    if(this.isBoss){ ctx.fillStyle='#fff'; ctx.font='bold 12px Arial'; ctx.textAlign='center'; ctx.fillText('BOSS',this.x,this.y-this.radius-24); }
+    ctx.fillRect(this.x-bw/2,bossBarY,bw*hpPct,5);
+    if(this.isBoss){ ctx.fillStyle='#fff'; ctx.font='bold 12px Arial'; ctx.textAlign='center'; ctx.fillText('BOSS',this.x,bossBarY-10); }
     if(this.frozen>0){ ctx.strokeStyle='rgba(120,200,255,0.9)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(this.x,this.y,this.radius+4,0,Math.PI*2); ctx.stroke(); }
   }
+}
+
+/* ================= БРОНЕПОЕЗД (Э8) =================
+   Отдельный класс, не EnemyTank: состав длиной 420×~85 мира, едет строго
+   по горизонтальной колее (y=375, ряд 7 карты rails очищен под полосу).
+   Корпус/вагон — цельный спрайт, на вагоне отдельная башня tank-turret. */
+const TRAIN_RAIL_Y=375;
+const TRAIN_LEN=420;
+const TRAIN_HALF_LEN=TRAIN_LEN/2;
+const TRAIN_MIN_X=TRAIN_HALF_LEN;
+const TRAIN_MAX_X=W-TRAIN_HALF_LEN;
+const TRAIN_SPEED=40/60; // 40 px/с
+const TRAIN_ART_SCALE=TRAIN_LEN/512;
+const TRAIN_BODY_H=81*TRAIN_ART_SCALE;
+const TRAIN_BODY_BOTTOM=TRAIN_RAIL_Y-5;
+const TRAIN_BODY_TOP=TRAIN_BODY_BOTTOM-TRAIN_BODY_H;
+const TRAIN_TURRET_HULL=62;
+const TRAIN_CAR_OFFSET=99;
+const TRAIN_TURRET_Y=TRAIN_BODY_TOP+34;
+const TRAIN_LOCO_Y=TRAIN_BODY_TOP+40;
+
+class TrainBoss{
+  constructor(x){
+    this.x=x!==undefined?x:320;
+    this.y=TRAIN_RAIL_Y;
+    this.dir=1;
+    this.speed=TRAIN_SPEED;
+    this.radius=46; // только для указателя/крупных проверок, хитбокс — прямоугольник
+    this.maxHp=1800+playingSector*150;
+    this.hp=this.maxHp;
+    this.alive=true;
+    this.color='#c0553a';
+    this.turretAngle=Math.PI/2;
+    this.turretX=this.x-this.dir*TRAIN_CAR_OFFSET;
+    this.turretY=TRAIN_TURRET_Y;
+    this.turretCd=60; this.aimTimer=0; this.locoCd=90;
+    this.hitFlash=0;
+    this.spawnTime=0; this.spawnTotal=1;
+  }
+  update(dt){
+    if(!this.alive)return;
+    this.x+=this.dir*this.speed*dt;
+    if(this.x>=TRAIN_MAX_X){ this.x=TRAIN_MAX_X; this.dir=-1; }
+    else if(this.x<=TRAIN_MIN_X){ this.x=TRAIN_MIN_X; this.dir=1; }
+    this.turretX=this.x-this.dir*TRAIN_CAR_OFFSET;
+    this.turretY=TRAIN_TURRET_Y;
+    if(this.hitFlash>0)this.hitFlash-=dt;
+    if(this.turretCd>0)this.turretCd-=dt;
+    if(this.locoCd>0)this.locoCd-=dt;
+    let tgt=null,tD=Infinity;
+    for(const p of players){
+      if(!p||!p.alive)continue;
+      const d=dist(this.turretX,this.turretY,p.x,p.y);
+      if(d<tD){ tD=d; tgt=p; }
+    }
+    if(tgt){
+      // Башня вагона доворачивается независимо от направления состава.
+      const aim=Math.atan2(tgt.y-this.turretY,tgt.x-this.turretX);
+      let da=aim-this.turretAngle;
+      while(da>Math.PI)da-=Math.PI*2;
+      while(da<-Math.PI)da+=Math.PI*2;
+      const maxTurn=0.055*dt;
+      this.turretAngle+=clamp(da,-maxTurn,maxTurn);
+      if(this.turretCd<=0){
+        if(this.aimTimer<=0)this.aimTimer=26;
+        else {
+          this.aimTimer-=dt;
+          if(this.aimTimer<=0)this.fireTurret();
+        }
+      }
+    } else if(this.aimTimer>0){
+      this.aimTimer=0;
+    }
+    // Короткая пушка паровоза: только по цели впереди по ходу, узкий сектор ±20°.
+    if(tgt&&this.locoCd<=0){
+      const fx=this.x+this.dir*TRAIN_HALF_LEN, fy=TRAIN_LOCO_Y;
+      const dx=tgt.x-fx, dy=tgt.y-fy, d=Math.hypot(dx,dy);
+      if(d>10&&d<520&&(dx/d)*this.dir>0.94)this.fireLoco();
+    }
+  }
+  fireTurret(){
+    const a=this.turretAngle;
+    const mz=spriteMuzzle('turret',TRAIN_TURRET_HULL,20);
+    enemyBullets.push(new Bullet(this.turretX+Math.cos(a)*mz,this.turretY+Math.sin(a)*mz,a,6,12+playingSector,'enemy',0,1,false,0,700,false));
+    this.turretCd=96; this.aimTimer=0;
+    sfxShot(1);
+  }
+  fireLoco(){
+    const a=this.dir>0?0:Math.PI;
+    enemyBullets.push(new Bullet(this.x+this.dir*TRAIN_HALF_LEN,TRAIN_LOCO_Y,a,9,14+playingSector,'enemy',0,1,false,0,700,false));
+    this.locoCd=130;
+    sfxShot(2);
+  }
+  hitTest(x,y,r){
+    const rr=r||0;
+    return x>=this.x-TRAIN_HALF_LEN-rr&&x<=this.x+TRAIN_HALF_LEN+rr&&
+      y>=TRAIN_BODY_TOP-rr&&y<=TRAIN_BODY_BOTTOM+rr;
+  }
+  blocksCircle(x,y,r){ return this.hitTest(x,y,r); }
+  takeDamage(d){
+    if(!this.alive)return;
+    this.hp-=d; this.hitFlash=6;
+    if(this.hp<=0)this.die();
+  }
+  die(){
+    if(!this.alive)return;
+    this.alive=false; this.hp=0;
+    const reward=1200+playingSector*50;
+    coins+=reward; stats.totalCoinsEarned+=reward;
+    kills++; stats.totalKills++; stats.totalBossKills++; addKill();
+    floaters.push(new Floater(this.x,this.y-48,`+${reward}`,'#ffd700'));
+    // Взрыв по всей длине: огонь + дым, состав исчезает целиком.
+    const cy=(TRAIN_BODY_TOP+TRAIN_BODY_BOTTOM)/2;
+    for(let k=0;k<14;k++){
+      const px=this.x-TRAIN_HALF_LEN+20+k*((TRAIN_LEN-40)/13);
+      for(let i=0;i<14;i++)particles.push(new Particle(px+rand(-16,16),cy+rand(-22,22),4+Math.random()*5,i%3===0?'#fff2a8':(i%2?'#ff6600':'#ffb300'),2.6+Math.random()*1.0));
+      for(let i=0;i<6;i++)particles.push(new Particle(px+rand(-14,14),cy+rand(-16,16),7+Math.random()*6,'#5a5a5a',5.5+Math.random()*2.0,rand(-0.4,0.4),-rand(0.6,1.8)));
+    }
+    // Крупные клубы огня по всей длине — взрыв читается даже на телефоне.
+    for(let k=0;k<44;k++){
+      const px=this.x+rand(-TRAIN_HALF_LEN+10,TRAIN_HALF_LEN-10);
+      particles.push(new Particle(px,cy+rand(-26,26),8+Math.random()*10,k%3===0?'#ffdd44':(k%2?'#ff7a1a':'#ff4400'),2.4+Math.random()*1.8,rand(-1.6,1.6),rand(-1.4,0.4)));
+    }
+    for(let k=0;k<26;k++){
+      const px=this.x+rand(-TRAIN_HALF_LEN+20,TRAIN_HALF_LEN-20);
+      particles.push(new Particle(px,cy+rand(-20,20),18+Math.random()*22,k%3===0?'#ffcc33':(k%2?'#ff5a00':'#ff2200'),4.0+Math.random()*2.0,rand(-0.9,0.9),rand(-0.9,0.3)));
+    }
+    sfxExplosion(); sfxShot(3);
+    spawnPowerup(this.x-46,this.y-24,'shield');
+    spawnPowerup(this.x+46,this.y-24,'health');
+    trainBoss=null;
+    checkAch();
+  }
+  drawTurretFallback(tx,ty){
+    ctx.save(); ctx.translate(tx,ty); ctx.rotate(this.turretAngle);
+    ctx.fillStyle='#20242a'; ctx.fillRect(0,-6,78,12);
+    ctx.fillStyle='#6a6a5a'; ctx.beginPath(); ctx.arc(0,0,20,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+  draw(){
+    if(!this.alive)return;
+    const img=spriteArt('boss-train.png');
+    const cy=TRAIN_BODY_BOTTOM-TRAIN_BODY_H/2;
+    ctx.save(); ctx.translate(this.x,cy); ctx.scale(this.dir,1);
+    if(artReady(img)){
+      ctx.drawImage(img,0,0,512,81,-TRAIN_HALF_LEN,-TRAIN_BODY_H/2,TRAIN_LEN,TRAIN_BODY_H);
+    } else {
+      ctx.fillStyle='#4a3520'; ctx.fillRect(-TRAIN_HALF_LEN,-TRAIN_BODY_H/2,TRAIN_LEN,TRAIN_BODY_H);
+      ctx.fillStyle='#6a4a2a'; ctx.fillRect(-TRAIN_HALF_LEN+10,-TRAIN_BODY_H/2+8,TRAIN_LEN-20,TRAIN_BODY_H-16);
+      ctx.fillStyle='#2a2a2a'; ctx.fillRect(20,-TRAIN_BODY_H/2-8,TRAIN_LEN-120,10);
+    }
+    ctx.restore();
+    // Отдельная башня на крыше вагона (пивот tank-turret.json = 0.7605h).
+    ctx.save(); ctx.fillStyle='rgba(0,0,0,0.22)';
+    ctx.beginPath(); ctx.ellipse(this.turretX+3,this.turretY+4,26,21,0,0,Math.PI*2); ctx.fill(); ctx.restore();
+    if(!drawTankSprite('turret',this.turretX,this.turretY,this.turretAngle,TRAIN_TURRET_HULL))this.drawTurretFallback(this.turretX,this.turretY);
+    // Короткий ствол паровоза вдоль хода.
+    ctx.save(); ctx.translate(this.x+this.dir*(TRAIN_HALF_LEN-12),TRAIN_LOCO_Y); ctx.scale(this.dir,1);
+    ctx.fillStyle='#2a1a0a'; ctx.fillRect(0,-4,28,8);
+    ctx.fillStyle='#5a4a30'; ctx.fillRect(0,-4,28,2);
+    ctx.restore();
+    if(this.hitFlash>0){
+      ctx.save(); ctx.globalAlpha=0.4; ctx.fillStyle='#fff';
+      ctx.fillRect(this.x-TRAIN_HALF_LEN,cy-TRAIN_BODY_H/2,TRAIN_LEN,TRAIN_BODY_H);
+      ctx.restore();
+    }
+    if(this.aimTimer>0){
+      const pulse=0.5+0.5*Math.sin(Date.now()/70);
+      ctx.save(); ctx.strokeStyle='rgba(255,70,60,'+(0.35+pulse*0.45)+')';
+      ctx.lineWidth=2; ctx.setLineDash([9,7]);
+      ctx.beginPath(); ctx.moveTo(this.turretX,this.turretY);
+      ctx.lineTo(this.turretX+Math.cos(this.turretAngle)*260,this.turretY+Math.sin(this.turretAngle)*260);
+      ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(this.turretX,this.turretY,32+pulse*6,0,Math.PI*2); ctx.stroke();
+      ctx.restore();
+    }
+  }
+}
+
+// Статические рельсы карты rails: берём нижнюю полосу из арта состава,
+// чтобы колея не «ездила» вместе с поездом.
+function drawTrainRails(){
+  if(playingSector!==5&&!trainBoss)return;
+  const img=spriteArt('boss-train.png');
+  if(!artReady(img)){
+    ctx.fillStyle='#4a4038'; ctx.fillRect(0,TRAIN_RAIL_Y-10,W,20);
+    return;
+  }
+  const ry=TRAIN_RAIL_Y-12, rh=24;
+  ctx.drawImage(img,0,80,512,20,0,ry,512,rh);
+  ctx.drawImage(img,0,80,488,20,512,ry,488,rh);
+}
+// Верхняя полоса HP бронепоезда: HUD-слой в CSS-пикселях, поверх мира.
+function drawTrainBossBar(){
+  if(!trainBoss||!trainBoss.alive)return;
+  const bw=Math.min(canvasCssW*0.78,460), bh=10;
+  const x=(canvasCssW-bw)/2, y=canvasCssW<480?78:30;
+  const pct=clamp(trainBoss.hp/trainBoss.maxHp,0,1);
+  ctx.save();
+  ctx.fillStyle='rgba(20,16,10,0.72)';
+  ctx.fillRect(x-4,y-4,bw+8,bh+8);
+  ctx.fillStyle='rgba(0,0,0,0.55)';
+  ctx.fillRect(x,y,bw,bh);
+  ctx.fillStyle=pct>0.5?'#4caf50':pct>0.25?'#ff9800':'#f44336';
+  ctx.fillRect(x,y,bw*pct,bh);
+  ctx.strokeStyle='rgba(255,214,120,0.75)'; ctx.lineWidth=1;
+  ctx.strokeRect(x-0.5,y-0.5,bw+1,bh+1);
+  ctx.fillStyle='#ffe9b0'; ctx.font='bold 12px Arial'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('БРОНЕПОЕЗД  '+Math.ceil(trainBoss.hp)+' / '+trainBoss.maxHp,canvasCssW/2,y-12);
+  ctx.restore();
 }
 
 class ArtilleryShell{
@@ -3513,6 +3759,7 @@ function applyBonusEffect(p,type,x,y){
     case 'boost': p.effects.boost=600; break;
     case 'bomb':{
       for(const e of enemies){ if(e.hp>0&&!e.isBoss&&!e.isArtillery)e.die(); else if(e.isBoss||e.isArtillery)e.takeDamage(150); }
+      if(trainBoss&&trainBoss.alive)trainBoss.takeDamage(150);
       for(let i=0;i<50;i++)particles.push(new Particle(bx,by,6,'#ffaa00',0.9));
       break;
     }
@@ -4044,7 +4291,8 @@ function showEnemyIntro(enemyType,enemyObj){
     const oldCtx=ctx,oldSpawnTime=enemyObj.spawnTime,oldAngle=enemyObj.bodyAngle;
     previewCtx.save();
     try{
-      const sc=Math.min(2.4,76/Math.max(24,enemyObj.radius*2.7));
+      const extent=enemyObj.isBoss?enemyObj.bossHullLen*1.75:enemyObj.radius*2.7;
+      const sc=Math.min(2.4,76/Math.max(24,extent));
       previewCtx.translate(56,56); previewCtx.scale(sc,sc); previewCtx.translate(-enemyObj.x,-enemyObj.y);
       ctx=previewCtx; enemyObj.spawnTime=0; enemyObj.bodyAngle=0; enemyObj.draw();
     } finally { enemyObj.spawnTime=oldSpawnTime; enemyObj.bodyAngle=oldAngle; ctx=oldCtx; previewCtx.restore(); }
@@ -4751,6 +4999,7 @@ function doExitToMenu(){
   players.forEach(p=>{ p.input.fireHeld=false; p.input.firePressed=false; p.wasFiring=false; });
   enemies=[]; bullets=[]; enemyBullets=[]; particles=[]; floaters=[];
   powerups=[]; laserBeams=[]; damageNumbers=[]; artilleryShells=[];
+  trainBoss=null;
   pruneInputCaches();
   if(UI.restartBtn) UI.restartBtn.textContent=t('toMenuBtn');
   hideGameOver();
@@ -5154,7 +5403,7 @@ function update(dt){
         if(spawnEnemy()){ enemiesToSpawn--; spawnTimer=0; }
         else spawnTimer=interval;
       }
-    } else if(enemies.filter(e=>e.hp>0).length===0){
+    } else if(enemies.filter(e=>e.hp>0).length===0&&(!trainBoss||!trainBoss.alive)){
       spawning=false;
       // Волна отбита: 40 + волна×8. После последней — итог сектора.
       coins+=40+wave*8; stats.totalCoinsEarned+=40+wave*8;
@@ -5166,6 +5415,7 @@ function update(dt){
   }
   for(const e of enemies)e.update(dt);
   enemies=enemies.filter(e=>e.hp>0);
+  if(trainBoss)trainBoss.update(dt);
   for(const b of bullets)b.update(dt);
   bullets=bullets.filter(b=>b.life>0);
   for(const b of enemyBullets)b.update(dt);
@@ -5219,9 +5469,12 @@ function drawWorld(){
     }
   }
 
+  drawTrainRails();
+
   for(const p of powerups)p.draw();
   for(const c of crates)c.draw();
   for(const m of mines)m.draw();
+  if(trainBoss)trainBoss.draw();
   for(const p of players)p.draw();
   for(const e of enemies)e.draw();
   for(const b of bullets)b.draw();
@@ -5257,7 +5510,7 @@ function drawVignette(){
 /* Индикаторы врагов за кадром (только узкие/портретные экраны):
    цветная стрелка у края экрана, чтобы не было «убийств из ниоткуда». */
 function drawOffscreenIndicators(){
-  if(!enemies||!enemies.length)return;
+  if((!enemies||!enemies.length)&&!(trainBoss&&trainBoss.alive))return;
   const hw=viewW()/2, hh=viewH()/2;
   const l=camX-hw, r=camX+hw, t=camY-hh, b=camY+hh;
   const pad=Math.min(canvasCssW,canvasCssH)*0.045;
@@ -5277,6 +5530,16 @@ function drawOffscreenIndicators(){
     ctx.fill(); ctx.stroke();
     ctx.restore();
   }
+  // Бронепоезд длинный: если его центр вне кадра, показываем отдельную стрелку.
+  if(trainBoss&&trainBoss.alive&&(trainBoss.x<l||trainBoss.x>r||trainBoss.y<t||trainBoss.y>b)){
+    const sp=worldToScreen(trainBoss.x,trainBoss.y);
+    const sx=clamp(sp.x,pad,canvasCssW-pad), sy=clamp(sp.y,pad+64,canvasCssH-pad);
+    const a=Math.atan2(trainBoss.y-camY,trainBoss.x-camX);
+    ctx.save(); ctx.translate(sx,sy); ctx.rotate(a);
+    ctx.fillStyle='#7a2f22'; ctx.strokeStyle='rgba(255,230,180,0.9)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(s*1.15,0); ctx.lineTo(-s*0.6,-s*0.7); ctx.lineTo(-s*0.2,0); ctx.lineTo(-s*0.6,s*0.7); ctx.closePath();
+    ctx.fill(); ctx.stroke(); ctx.restore();
+  }
 }
 function draw(){
   updateCamera();
@@ -5287,6 +5550,7 @@ function draw(){
   ctx.translate(viewW()/2-camX, viewH()/2-camY);
   drawWorld();
   ctx.restore();
+  drawTrainBossBar();
   drawVignette();
   if(canvasCssW<480)drawOffscreenIndicators();
 }
@@ -5329,6 +5593,8 @@ function screenToCanvas(touch){
 }
 function mobileVibrate(pattern){
   if(!IS_TOUCH||!navigator.vibrate)return;
+  // До первого тапа Chrome блокирует vibrate и пишет warning в консоль.
+  if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)return;
   try{ navigator.vibrate(pattern); }catch(e){}
 }
 function mobileSetMove(pt){
@@ -5656,7 +5922,7 @@ function startNgPlus(){
    Хаб между секторами: горизонтальный маршрут, звёзды, карточка сектора,
    журнал. Прогресс: sector — первый непройденный, stars — 0..3 на сектор. */
 const TIER_LABEL={2:'скоростной танк',3:'тяжёлый танк',4:'фланкер',5:'артиллерия',6:'«призрак»',7:'ПТ-САУ',8:'бронированный тяжёлый',9:'особо тяжёлый'};
-const BOSS_LABEL={train:'Босс «Бронепоезд»',double:'Двойной босс'};
+const BOSS_LABEL={train:'Босс «Бронепоезд»',siege:'Босс «Осадная пушка»',twin:'Босс «Близнец»',double:'Двойной босс'};
 const SECTOR_ICONS={1:'i-sec-crate',2:'i-sec-tree',3:'i-sec-house',4:'i-sec-bridge',5:'i-sec-rails',6:'i-sec-cistern',7:'i-sec-mountain',8:'i-gear',9:'i-sec-blast',10:'i-shield'};
 function sectorStars(id){ return clamp(Math.round(Number(stars[String(id)])||0),0,3); }
 function mergeSectorStars(id,n){ stars[String(id)]=Math.max(Number(stars[String(id)])||0,clamp(Math.round(n),0,3)); }
@@ -5918,8 +6184,16 @@ function startWave(){
   wave=Math.max(1,wave+1);
   waveDef=sec.waves[wave-1]||sec.waves[sec.waves.length-1];
   isBossWave=!!waveDef.boss;
-  enemiesToSpawn=waveDef.count+(isBossWave?1:0);
+  // Бронепоезд — отдельный объект, а не +1 EnemyTank: обычные враги волны идут как обычно.
+  const trainWave=isBossWave&&sec.boss==='train';
+  enemiesToSpawn=waveDef.count+(isBossWave&&!trainWave?1:0);
   bossSpawnedThisWave=false;
+  if(trainWave){
+    trainBoss=new TrainBoss(320);
+    bossSpawnedThisWave=true;
+  } else if(!isBossWave){
+    trainBoss=null;
+  }
   forcedEnemyType=null; forcedEnemySpawned=false;
   spawning=true; spawnTimer=0;
   if(isBossWave){
@@ -5961,9 +6235,22 @@ function spawnEnemy(){
     const bossRadius=ENEMY_TIERS[bt].radius+6;
     const bs=pickSpawnPoint(points,bossRadius,20);
     if(!bs){ bossSpawnedThisWave=false; return false; }
-    const boss=new EnemyTank(bs.x,bs.y,bt,true);
-    enemies.push(boss);
-    maybeShowEnemyIntro(boss);
+    const kind=sec.boss==='double'?'twin':'siege';
+    if(sec.boss==='double'){
+      // Двойной босс: два twin рядом, HP каждого ~62% одиночного.
+      const ang=Math.atan2(H/2-bs.y,W/2-bs.x)+Math.PI/2;
+      let bx=bs.x+Math.cos(ang)*120, by=bs.y+Math.sin(ang)*120;
+      if(!isFreeSpawn(bx,by,bossRadius)){ bx=bs.x-Math.cos(ang)*120; by=bs.y-Math.sin(ang)*120; }
+      if(!isFreeSpawn(bx,by,bossRadius)){ bx=bs.x; by=bs.y; }
+      const b1=new EnemyTank(bs.x,bs.y,bt,true,0.62,null,'twin');
+      const b2=new EnemyTank(bx,by,bt,true,0.62,null,'twin');
+      enemies.push(b1,b2);
+      maybeShowEnemyIntro(b1); maybeShowEnemyIntro(b2);
+    } else {
+      const boss=new EnemyTank(bs.x,bs.y,bt,true,1,null,kind);
+      enemies.push(boss);
+      maybeShowEnemyIntro(boss);
+    }
     return true;
   }
   const ch=pickSpawnPoint(points,normalRadius,18);
@@ -5998,6 +6285,7 @@ function startSector(id){
   sectorLives=SECTOR_LIVES+(skillTree.startLives?1:0);
   kills=0; levelCompleteOpen=false;
   enemies=[]; bullets=[]; enemyBullets=[]; particles=[]; floaters=[]; powerups=[]; laserBeams=[]; damageNumbers=[]; artilleryShells=[];
+  trainBoss=null;
   waveTimer=2; spawning=false; enemiesToSpawn=0; spawnTimer=0;
   isBossWave=false; bossSpawnedThisWave=false; forcedEnemyType=null; forcedEnemySpawned=false;
   damageFlashTime=0; streakCount=0; streakTimer=0; firstBloodDone=false; mouseFireHeld=false;
@@ -6541,6 +6829,29 @@ function runSelfTest(){
   add(fullLen<4000,'сейв: '+fullLen+' байт с полным журналом (<4000)');
   sector=bakSector; stars=bakStars; save.journal=bakJournal;
   renderCampaignMap();
+
+  // 9. Боссы Э8: типы по секторам, боссовые волны, бронепоезд на колее.
+  add(SECTORS[4].boss==='train'&&SECTORS[8].boss==='siege'&&SECTORS[9].boss==='double','боссы: 5 — бронепоезд, 9 — siege, 10 — двойной twin');
+  const bossWaveOk=[4,8,9].every(i=>SECTORS[i].waves.some(w=>w.boss));
+  add(bossWaveOk,'боссы: в секторах 5, 9, 10 есть боссовая волна');
+  add(TRAIN_LEN===420&&TRAIN_RAIL_Y===375&&Math.abs(TRAIN_MIN_X-TRAIN_HALF_LEN)<0.01,'бронепоезд: длина 420, колея y=375');
+  const railGrid=MAPS.rails.grid;
+  const laneFree=railGrid[6].split('').every(ch=>ch==='.')&&railGrid[7].split('').every(ch=>ch==='.');
+  add(laneFree,'rails: полоса рядов 6–7 свободна под бронепоезд');
+  const bakPlayers=players;
+  players=[{x:500,y:600,alive:true,radius:18}];
+  const tb=new TrainBoss(500);
+  tb.turretCd=99999; tb.locoCd=99999;
+  const tbX0=tb.x;
+  tb.update(600);
+  const tbWant=Math.atan2(600-tb.turretY,500-tb.turretX);
+  const tbDiff=Math.abs(Math.atan2(Math.sin(tbWant-tb.turretAngle),Math.cos(tbWant-tb.turretAngle)));
+  add(tb.y===TRAIN_RAIL_Y&&tb.x>tbX0,'бронепоезд: создаётся на рельсах и едет по горизонтали');
+  add(tbDiff<0.2,'бронепоезд: башня вагона доворачивается на игрока независимо от корпуса');
+  const tbHp=tb.hp; tb.takeDamage(100);
+  add(tb.hp===tbHp-100,'бронепоезд: урон снимает общий HP');
+  add(tb.hitTest(tb.x+TRAIN_HALF_LEN-4,TRAIN_RAIL_Y-20,0)&&!tb.hitTest(tb.x+TRAIN_HALF_LEN+30,TRAIN_RAIL_Y-20,0),'бронепоезд: хитбокс по всей длине состава');
+  players=bakPlayers;
 
   return selftestWrite(lines);
 }
