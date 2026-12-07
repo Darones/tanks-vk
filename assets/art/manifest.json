@@ -1,0 +1,364 @@
+{
+  "generator": "GigaChat image generation (generate_image.py, model GigaChat-2)",
+  "style": "tin toy tanks, thick outlines, muted warm palette, paper texture — see DESIGN.md section 13",
+  "generated_at": "2026-12-07",
+  "palette": {
+    "sand": "#E8DCC0",
+    "khaki": "#6B7A4F",
+    "dark": "#2B2F26",
+    "rust": "#C0553A",
+    "gold": "#E0B800",
+    "paper": "#F5EFE0"
+  },
+  "files": [
+    {
+      "file": "assets/art/menu-bg.png",
+      "purpose": "main menu background",
+      "suggested_size": "1920x1080",
+      "layout": "16:9, tank lower-left of centre, empty sand for title and buttons above",
+      "palette": {
+        "sand": "#E8DCC0",
+        "khaki": "#6B7A4F",
+        "dark": "#2B2F26",
+        "rust": "#C0553A",
+        "gold": "#E0B800",
+        "paper": "#F5EFE0"
+      },
+      "bytes": 123822,
+      "source": "GigaChat-2 + PIL post-process",
+      "status": "ok",
+      "optimized": "assets/art/menu-bg.jpg",
+      "bytes_src": 830396,
+      "src_moved_to": "backups/art-src/menu-bg.png",
+      "optimized_format": "JPEG q85 1600x900, 4:4:4, PIL optimize=True"
+    },
+    {
+      "file": "assets/art/map-bg.png",
+      "purpose": "campaign map background",
+      "suggested_size": "1920x1080",
+      "layout": "16:9, hand-drawn paper map, road and river left to right",
+      "palette": {
+        "sand": "#E8DCC0",
+        "khaki": "#6B7A4F",
+        "dark": "#2B2F26",
+        "rust": "#C0553A",
+        "gold": "#E0B800",
+        "paper": "#F5EFE0"
+      },
+      "bytes": 248867,
+      "source": "GigaChat-2 + PIL post-process",
+      "status": "ok",
+      "optimized": "assets/art/map-bg.jpg",
+      "bytes_src": 2040088,
+      "src_moved_to": "backups/art-src/map-bg.png",
+      "optimized_format": "JPEG q85 1600x900, 4:4:4, PIL optimize=True"
+    },
+    {
+      "file": "assets/art/shop-bg.png",
+      "purpose": "shop / upgrades background",
+      "suggested_size": "1920x1080",
+      "layout": "16:9, empty hangar floor on the left for the upgrade list",
+      "palette": {
+        "sand": "#E8DCC0",
+        "khaki": "#6B7A4F",
+        "dark": "#2B2F26",
+        "rust": "#C0553A",
+        "gold": "#E0B800",
+        "paper": "#F5EFE0"
+      },
+      "bytes": 195072,
+      "source": "GigaChat-2 + PIL post-process",
+      "status": "ok",
+      "optimized": "assets/art/shop-bg.jpg",
+      "bytes_src": 1416680,
+      "src_moved_to": "backups/art-src/shop-bg.png",
+      "optimized_format": "JPEG q85 1600x900, 4:4:4, PIL optimize=True"
+    },
+    {
+      "file": "assets/art/victory-bg.png",
+      "purpose": "victory screen background",
+      "suggested_size": "1920x1080",
+      "layout": "16:9, sunset silhouette, text sits in the sky area",
+      "palette": {
+        "sand": "#E8DCC0",
+        "khaki": "#6B7A4F",
+        "dark": "#2B2F26",
+        "rust": "#C0553A",
+        "gold": "#E0B800",
+        "paper": "#F5EFE0"
+      },
+      "bytes": 145962,
+      "source": "GigaChat-2 + PIL post-process",
+      "status": "ok",
+      "optimized": "assets/art/victory-bg.jpg",
+      "bytes_src": 1076675,
+      "src_moved_to": "backups/art-src/victory-bg.png",
+      "optimized_format": "JPEG q85 1600x900, 4:4:4, PIL optimize=True"
+    },
+    {
+      "file": "assets/art/sector-01.png",
+      "purpose": "campaign map thumbnail — hangar",
+      "suggested_size": "768x768",
+      "layout": "1:1, top-down toy diorama",
+      "palette": {
+        "sand": "#E8DCC0",
+        "khaki": "#6B7A4F",
+        "dark": "#2B2F26",
+        "rust": "#C0553A",
+        "gold": "#E0B800",
+        "paper": "#F5EFE0"
+      },
+      "bytes": 62934,
+      "source": "GigaChat-2 + PIL post-process",
+      "status": "ok",
+      "optimized": "assets/art/sector-01.jpg",
+      "bytes_src": 748119,
+      "src_moved_to": "backups/art-src/sector-01.png",
+      "optimized_format": "JPEG q85 512x512, 4:4:4, PIL optimize=True"
+    },
+    {
+      "file": "assets/art/sector-02.png",
+      "purpose": "campaign map thumbnail: pine log causeway",
+      "suggested_size": "768x768",
+      "palette": {
+        "sand": "#E8DCC0",
+        "khaki": "#6B7A4F",
+        "dark": "#2B2F26",
+        "rust": "#C0553A",
+        "gold": "#E0B800",
+        "paper": "#F5EFE0"
+      },
+      "status": "failed",
+      "error": "GigaChat HTTP 429 Too Many Requests: free-tier image quota (~5 images/day) exhausted; prompt saved in README.md, to be re-generated later"
+    },
+    {
+      "file": "assets/art/sector-03.png",
+      "purpose": "campaign map thumbnail: windmill",
+      "suggested_size": "768x768",
+      "palette": {
+        "sand": "#E8DCC0",
+        "khaki": "#6B7A4F",
+        "dark": "#2B2F26",
+        "rust": "#C0553A",
+        "gold": "#E0B800",
+        "paper": "#F5EFE0"
+      },
+      "status": "failed",
+      "error": "GigaChat HTTP 429 Too Many Requests: free-tier image quota (~5 images/day) exhausted; prompt saved in README.md, to be re-generated later"
+    },
+    {
+      "file": "assets/art/sector-04.png",
+      "purpose": "campaign map thumbnail: river bridge",
+      "suggested_size": "768x768",
+      "palette": {
+        "sand": "#E8DCC0",
+        "khaki": "#6B7A4F",
+        "dark": "#2B2F26",
+        "rust": "#C0553A",
+        "gold": "#E0B800",
+        "paper": "#F5EFE0"
+      },
+      "status": "failed",
+      "error": "GigaChat HTTP 429 Too Many Requests: free-tier image quota (~5 images/day) exhausted; prompt saved in README.md, to be re-generated later"
+    },
+    {
+      "file": "assets/art/sector-05.png",
+      "purpose": "campaign map thumbnail: railway siding",
+      "suggested_size": "768x768",
+      "palette": {
+        "sand": "#E8DCC0",
+        "khaki": "#6B7A4F",
+        "dark": "#2B2F26",
+        "rust": "#C0553A",
+        "gold": "#E0B800",
+        "paper": "#F5EFE0"
+      },
+      "status": "failed",
+      "error": "GigaChat HTTP 429 Too Many Requests: free-tier image quota (~5 images/day) exhausted; prompt saved in README.md, to be re-generated later"
+    },
+    {
+      "file": "assets/art/sector-06.png",
+      "purpose": "campaign map thumbnail: fuel depot",
+      "suggested_size": "768x768",
+      "palette": {
+        "sand": "#E8DCC0",
+        "khaki": "#6B7A4F",
+        "dark": "#2B2F26",
+        "rust": "#C0553A",
+        "gold": "#E0B800",
+        "paper": "#F5EFE0"
+      },
+      "status": "failed",
+      "error": "GigaChat HTTP 429 Too Many Requests: free-tier image quota (~5 images/day) exhausted; prompt saved in README.md, to be re-generated later"
+    },
+    {
+      "file": "assets/art/sector-07.png",
+      "purpose": "campaign map thumbnail: foggy pass",
+      "suggested_size": "768x768",
+      "palette": {
+        "sand": "#E8DCC0",
+        "khaki": "#6B7A4F",
+        "dark": "#2B2F26",
+        "rust": "#C0553A",
+        "gold": "#E0B800",
+        "paper": "#F5EFE0"
+      },
+      "status": "failed",
+      "error": "GigaChat HTTP 429 Too Many Requests: free-tier image quota (~5 images/day) exhausted; prompt saved in README.md, to be re-generated later"
+    },
+    {
+      "file": "assets/art/sector-08.png",
+      "purpose": "campaign map thumbnail: abandoned factory",
+      "suggested_size": "768x768",
+      "palette": {
+        "sand": "#E8DCC0",
+        "khaki": "#6B7A4F",
+        "dark": "#2B2F26",
+        "rust": "#C0553A",
+        "gold": "#E0B800",
+        "paper": "#F5EFE0"
+      },
+      "status": "failed",
+      "error": "GigaChat HTTP 429 Too Many Requests: free-tier image quota (~5 images/day) exhausted; prompt saved in README.md, to be re-generated later"
+    },
+    {
+      "file": "assets/art/sector-09.png",
+      "purpose": "campaign map thumbnail: minefield",
+      "suggested_size": "768x768",
+      "palette": {
+        "sand": "#E8DCC0",
+        "khaki": "#6B7A4F",
+        "dark": "#2B2F26",
+        "rust": "#C0553A",
+        "gold": "#E0B800",
+        "paper": "#F5EFE0"
+      },
+      "status": "failed",
+      "error": "GigaChat HTTP 429 Too Many Requests: free-tier image quota (~5 images/day) exhausted; prompt saved in README.md, to be re-generated later"
+    },
+    {
+      "file": "assets/art/sector-10.png",
+      "purpose": "campaign map thumbnail: final line",
+      "suggested_size": "768x768",
+      "palette": {
+        "sand": "#E8DCC0",
+        "khaki": "#6B7A4F",
+        "dark": "#2B2F26",
+        "rust": "#C0553A",
+        "gold": "#E0B800",
+        "paper": "#F5EFE0"
+      },
+      "status": "failed",
+      "error": "GigaChat HTTP 429 Too Many Requests: free-tier image quota (~5 images/day) exhausted; prompt saved in README.md, to be re-generated later"
+    },
+    {
+      "file": "assets/art/tex-paper.png",
+      "purpose": "seamless paper texture for panels",
+      "suggested_size": "1024x1024",
+      "layout": "tileable, mirror-quadrant seam removal",
+      "palette": {
+        "sand": "#E8DCC0",
+        "khaki": "#6B7A4F",
+        "dark": "#2B2F26",
+        "rust": "#C0553A",
+        "gold": "#E0B800",
+        "paper": "#F5EFE0"
+      },
+      "bytes": 79163,
+      "source": "procedural (PIL, seamless)",
+      "status": "ok",
+      "optimized": "assets/art/tex-paper.png",
+      "bytes_src": 79163,
+      "src_moved_to": null,
+      "optimized_format": "PNG 1024x1024, optimize=True",
+      "seam_check": {
+        "wrap_grey_x": 0.259,
+        "wrap_grey_y": 0.3,
+        "seamless": true
+      }
+    },
+    {
+      "file": "assets/art/tex-sand.png",
+      "purpose": "seamless sand texture for panels",
+      "suggested_size": "1024x1024",
+      "layout": "tileable, mirror-quadrant seam removal",
+      "palette": {
+        "sand": "#E8DCC0",
+        "khaki": "#6B7A4F",
+        "dark": "#2B2F26",
+        "rust": "#C0553A",
+        "gold": "#E0B800",
+        "paper": "#F5EFE0"
+      },
+      "bytes": 195659,
+      "source": "procedural (PIL, seamless)",
+      "status": "ok",
+      "optimized": "assets/art/tex-sand.png",
+      "bytes_src": 311195,
+      "src_moved_to": null,
+      "optimized_format": "PNG 704x704, optimize=True, downscale via periodic 3x3 tile",
+      "seam_check": {
+        "wrap_grey_x": 0.457,
+        "wrap_grey_y": 0.531,
+        "seamless": true
+      }
+    },
+    {
+      "file": "assets/art/tex-metal.png",
+      "purpose": "seamless painted tin texture for panels",
+      "suggested_size": "1024x1024",
+      "layout": "tileable, mirror-quadrant seam removal",
+      "palette": {
+        "sand": "#E8DCC0",
+        "khaki": "#6B7A4F",
+        "dark": "#2B2F26",
+        "rust": "#C0553A",
+        "gold": "#E0B800",
+        "paper": "#F5EFE0"
+      },
+      "bytes": 110844,
+      "source": "procedural (PIL, seamless)",
+      "status": "ok",
+      "optimized": "assets/art/tex-metal.png",
+      "bytes_src": 110844,
+      "src_moved_to": null,
+      "optimized_format": "PNG 1024x1024, optimize=True",
+      "seam_check": {
+        "wrap_grey_x": 0.183,
+        "wrap_grey_y": 0.03,
+        "seamless": true
+      }
+    }
+  ],
+  "notes": [
+    "GigaChat returns 1024x1024 JPG; 16:9 backgrounds are centre-band crops upscaled to 1920x1080.",
+    "Only 5 of the 17 requested images could be generated on 2026-12-07: the GigaChat free tier answered HTTP 429 Too Many Requests after the 5th image, and did not recover over the next 65 minutes of retries.",
+    "sector-01.png is the only sector thumbnail delivered; sector-02..10 are 'failed' with their prompts stored in README.md and are ready to re-run when the quota resets.",
+    "tex-*.png are procedural PIL textures (periodic noise), not GigaChat output: genuinely seamless, on-palette, but plainer than generated art. Replace with GigaChat output when quota allows.",
+    "No text, flags, insignia or real countries were requested or produced.",
+    "Backgrounds ship as JPEG q85 1600x900 4:4:4 (menu-bg.jpg, map-bg.jpg, shop-bg.jpg, victory-bg.jpg); the source PNGs live in backups/art-src/ which is gitignored. Recompression is tools/optimize_art.py.",
+    "The .jpg files are drop-in replacements for the old .png paths: any url('assets/art/<name>.png') in the code has to become <name>.jpg. As of this pass index.html still loads sector-01.png from openSectorCard(); that url needs to become sector-01.jpg.",
+    "sector-01.jpg ships at 512x512 q85 4:4:4 (61 KB against 748 KB for the PNG); the source PNG is in backups/art-src/sector-01.png. It is still the only delivered sector thumbnail."
+  ],
+  "optimization": {
+    "script": "tools/optimize_art.py",
+    "run_at": "2026-12-07",
+    "backgrounds": "JPEG, 1600x900, quality 82-85, optimize=True",
+    "sectors": "JPEG, 512x512, quality 82-85, optimize=True",
+    "textures": "PNG optimize=True, downscale to 768x768 only above 200 KB",
+    "sources": "backups/art-src/ (gitignored)"
+  },
+  "raw_sources": {
+    "moved_to": "backups/art-src/_raw",
+    "files": [
+      "map-bg.jpg",
+      "menu-bg.jpg",
+      "sector-01.jpg",
+      "shop-bg.jpg",
+      "victory-bg.jpg"
+    ],
+    "bytes": 881241,
+    "moved": true,
+    "note": "assets/art/_raw/ (the 1024x1024 GigaChat originals) is a working folder: it was moved out of the shipped art folder to backups/art-src/_raw, which is gitignored. Safe to delete once the sector art is finalised."
+  }
+}

@@ -120,7 +120,7 @@ canvas.grayscale{filter:grayscale(100%) brightness(0.5)}
 #cloudStatus.fail{border-color:#c44;color:#f88}
 .gp-focus{outline:2px solid #ffd700 !important;outline-offset:2px;box-shadow:0 0 12px rgba(255,215,0,0.6) !important;z-index:5;position:relative}
 .gp-focus::before{content:none !important}
-#achievementPanel,#dailyPanel,#settingsPanel{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:linear-gradient(180deg,rgba(10,15,25,0.98),rgba(20,30,20,0.98));padding:18px 18px 24px 18px;border-radius:14px;border:2px solid #ffd700;display:none;flex-direction:column;gap:10px;width:min(520px,94vw);max-height:88vh;z-index:200;box-shadow:0 0 60px rgba(255,215,0,0.4);overflow-y:auto}
+#achievementPanel,#dailyPanel,#settingsPanel{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:linear-gradient(180deg,rgba(10,15,25,0.98),rgba(20,30,20,0.98));padding:18px 18px 24px 18px;border-radius:14px;border:2px solid #ffd700;display:none;flex-direction:column;gap:10px;width:min(520px,94vw);max-height:88vh;z-index:600;box-shadow:0 0 60px rgba(255,215,0,0.4);overflow-y:auto}
 #achievementPanel .title,#dailyPanel .title,#settingsPanel .title{font-size:22px;font-weight:bold;color:#ffd700;text-align:center;margin-bottom:6px;text-shadow:0 0 15px #ff8800}
 .ach-item{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,0.05);border:1px solid #444;border-radius:8px;padding:10px 14px;transition:.15s}
 .ach-item.unlocked{border-color:#4caf50;background:rgba(40,120,40,0.2)}
@@ -201,7 +201,7 @@ canvas.grayscale{filter:grayscale(100%) brightness(0.5)}
 @media (max-width:520px){.bigBtn{min-width:240px;font-size:16px;padding:10px 24px}.smallBtn,.dailyBtn{min-width:200px}.langRow{font-size:13px;padding:5px 10px}.rateBtn{right:62px;font-size:11px;padding:5px 10px}.shopTabs .tab{font-size:10px;min-width:56px}}
 /* [P16] Отключаем смену языка — игра только на русском */
 #langRow{display:none !important}
-#buyCoinsPanel{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:200}
+#buyCoinsPanel{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:600}
 .buyCoinsBox{background:#1e2a38;color:#fff;padding:18px 20px;border-radius:14px;min-width:260px;max-width:92vw;display:flex;flex-direction:column;gap:10px;position:relative}
 .coinPacks{display:flex;flex-direction:column;gap:8px}
 #buyCoinsCloseBtn{position:absolute;top:10px;right:10px;width:24px;height:24px;min-width:24px;max-width:24px;padding:0;border:0;background:transparent;color:#ffd700;font-size:20px;line-height:24px;cursor:pointer;}
@@ -330,6 +330,15 @@ html,body{background:#eef2e9;color:#22302a}
 <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.3l6.1-.7z"/></symbol>
 <symbol id="i-pierce" viewBox="0 0 24 24"><path d="M4 12h13M14 8l5 4-5 4M8 8v8"/></symbol>
 <symbol id="i-regen" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/></symbol>
+<symbol id="i-tankmark" viewBox="0 0 48 26"><path d="M4 17h40v6H4z"/><path d="M9 17v-6h20v6"/><path d="M29 8h14v3H29z"/><circle cx="10" cy="23" r="2.6"/><circle cx="19" cy="23" r="2.6"/><circle cx="33" cy="23" r="2.6"/><circle cx="41" cy="23" r="2.6"/></symbol>
+<symbol id="i-sec-crate" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="13" rx="1.5"/><path d="M4 6l16 13M20 6L4 19"/></symbol>
+<symbol id="i-sec-tree" viewBox="0 0 24 24"><path d="M12 3l5 7h-3l4 6H6l4-6H7z"/><path d="M12 16v5"/></symbol>
+<symbol id="i-sec-house" viewBox="0 0 24 24"><path d="M4 11l8-6 8 6"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/></symbol>
+<symbol id="i-sec-bridge" viewBox="0 0 24 24"><path d="M3 9v7M21 9v7"/><path d="M3 11c4-6 14-6 18 0"/><path d="M3 16h18"/></symbol>
+<symbol id="i-sec-rails" viewBox="0 0 24 24"><path d="M8 3L6 21M16 3l2 18"/><path d="M5 8h14M4 14h16"/></symbol>
+<symbol id="i-sec-cistern" viewBox="0 0 24 24"><rect x="3" y="8" width="15" height="8" rx="3"/><path d="M18 12h3v4h-3"/><circle cx="7" cy="19" r="1.6"/><circle cx="14" cy="19" r="1.6"/></symbol>
+<symbol id="i-sec-mountain" viewBox="0 0 24 24"><path d="M3 18l5-8 4 5 3-4 6 7z"/><path d="M7.5 11.5l.9 1.5"/></symbol>
+<symbol id="i-sec-blast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2 2M16.4 16.4l2 2M18.4 5.6l-2 2M7.6 16.4l-2 2"/></symbol>
 </svg>
 <style>
 .ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px}
@@ -371,6 +380,109 @@ html,body{background:#eef2e9;color:#22302a}
 #volumePopup span{color:#3d5a3f!important}
 #volumePopup input[type=range]::-webkit-slider-thumb{background:#4f9a45!important;border-color:#fff!important}
 #levelIntro .introLbl,#levelIntro .introNum,#levelIntro .introWave,#levelIntro .introHint{color:#22302a!important;text-shadow:none!important}
+
+/* ================= КАРТА КАМПАНИИ (Э5) ================= */
+#campaignMap{position:absolute;inset:0;z-index:100;display:none;flex-direction:column;color:#2B2F26;text-shadow:none;
+  background-color:#E8DCC0;
+  background-image:linear-gradient(180deg,rgba(245,239,224,.62),rgba(245,239,224,.7));
+  background-size:cover;background-position:center;overflow:hidden}
+#cmTop{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px 6px;flex-wrap:wrap;flex:0 0 auto}
+#cmProgress{font-size:13px;font-weight:700;color:#2B2F26;background:rgba(245,239,224,.9);border:2px solid #6B7A4F;border-radius:10px;padding:6px 10px;line-height:1.25;box-shadow:0 2px 0 rgba(43,47,38,.18)}
+#cmProgress b{color:#8a5a12}
+#cmProgress .cmDotSep{margin:0 6px;color:#8f8a70}
+#cmRes{display:flex;gap:6px;align-items:center}
+.cmResItem{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:#2B2F26;background:rgba(245,239,224,.9);border:2px solid #6B7A4F;border-radius:9px;padding:5px 9px;line-height:1}
+.cmResItem .ico{width:16px;height:16px;stroke:#8a5a12;color:#8a5a12}
+#cmRouteWrap{flex:1 1 auto;min-height:0;display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;padding:4px 10px;scrollbar-width:thin;scrollbar-color:#8f8a70 transparent;overscroll-behavior-x:contain;touch-action:pan-x}
+#cmRouteWrap::-webkit-scrollbar{height:6px}
+#cmRouteWrap::-webkit-scrollbar-thumb{background:#8f8a70;border-radius:4px}
+#cmRoute{position:relative;display:flex;align-items:flex-start;margin:auto;padding:30px 0 6px;--cmnode:104px}
+#cmRoute::before{content:'';position:absolute;left:calc(var(--cmnode)/2);right:calc(var(--cmnode)/2);top:60px;height:5px;border-radius:3px;background:repeating-linear-gradient(90deg,#9a9174 0 9px,transparent 9px 17px);opacity:.85}
+.cmNode{position:relative;flex:0 0 var(--cmnode);width:var(--cmnode);display:flex;flex-direction:column;align-items:center;gap:3px;padding:0 2px 4px;background:transparent;border:0;color:inherit;font:inherit;cursor:pointer;border-radius:12px;min-width:0}
+.cmDot{position:relative;z-index:1;width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#F5EFE0;border:3px solid #2B2F26;box-shadow:0 3px 0 rgba(43,47,38,.3);color:#2B2F26;font-weight:800;font-size:22px;transition:transform .12s}
+.cmNode:hover .cmDot{transform:translateY(-2px)}
+.cmNode.done .cmDot{background:#6B7A4F;color:#F5EFE0;border-color:#3f4a2d}
+.cmNode.current .cmDot{background:#E0B800;border-color:#2B2F26;animation:cmPulse 1.15s infinite alternate}
+.cmNode.locked .cmDot{background:#cfc6ad;color:#7c7561;border-color:#8f8a70;box-shadow:none}
+.cmNode.locked .cmName,.cmNode.locked .cmStars{opacity:.62}
+@keyframes cmPulse{from{box-shadow:0 0 0 0 rgba(224,184,0,.55),0 3px 0 rgba(43,47,38,.3)}to{box-shadow:0 0 0 9px rgba(224,184,0,0),0 3px 0 rgba(43,47,38,.3)}}
+.cmStamp{position:absolute;top:-6px;right:-6px;z-index:3;width:24px;height:24px;border-radius:50%;display:none;align-items:center;justify-content:center;background:#C0553A;border:2px solid #F5EFE0;color:#F5EFE0;font-size:15px;line-height:1;transform:rotate(-10deg);box-shadow:0 2px 0 rgba(43,47,38,.25)}
+.cmNode.done .cmStamp{display:flex}
+.cmLock{position:absolute;right:-5px;bottom:-3px;width:22px;height:22px;border-radius:50%;background:#F5EFE0;border:2px solid #8f8a70;display:none;align-items:center;justify-content:center}
+.cmLock svg{width:11px;height:11px;stroke:#6b6450;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.cmNode.locked .cmLock{display:flex}
+.cmIco{position:absolute;left:-6px;bottom:-3px;z-index:2;width:23px;height:23px;border-radius:50%;background:#F5EFE0;border:2px solid #6B7A4F;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 rgba(43,47,38,.18)}
+.cmIco svg{width:13px;height:13px;fill:none;stroke:#3f4a2d;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cmNode.locked .cmIco{border-color:#8f8a70}
+.cmNode.locked .cmIco svg{stroke:#7c7561;opacity:.75}
+.cmName{max-width:100%;font-size:11.5px;line-height:1.18;font-weight:700;color:#2B2F26;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:27px;padding:0 2px;text-shadow:0 1px 0 rgba(255,255,255,.55)}
+.cmStars{display:flex;gap:1px;font-size:13px;line-height:1;color:#9c9378}
+.cmStars .on{color:#E0B800;text-shadow:0 1px 0 rgba(43,47,38,.25)}
+.cmTank{position:absolute;top:-24px;left:50%;transform:translateX(-50%);width:42px;height:24px;color:#C0553A;display:none;filter:drop-shadow(0 2px 2px rgba(43,47,38,.35))}
+.cmTank svg{width:100%;height:100%;fill:currentColor;stroke:#2B2F26;stroke-width:1.4}
+.cmNode.current .cmTank{display:block;animation:cmBob 1.1s infinite alternate}
+@keyframes cmBob{from{transform:translate(-50%,0)}to{transform:translate(-50%,-3px)}}
+#campaignMap button:focus-visible,#campaignVictory button:focus-visible{outline:3px solid #E0B800;outline-offset:2px}
+#cloudOffline{margin:0 12px 6px;font-size:11px;color:#6b6450;text-align:center;flex:0 0 auto}
+#cmHub{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px 12px;width:100%;max-width:860px;margin:0 auto;flex:0 0 auto}
+.cmBtn{font:inherit;font-size:14px;font-weight:800;letter-spacing:.2px;padding:11px 10px;border-radius:10px;border:2px solid #6B7A4F;background:#F5EFE0;color:#2B2F26;box-shadow:0 3px 0 #b3a887;cursor:pointer;line-height:1.1}
+.cmBtn:active{transform:translateY(1px);box-shadow:0 2px 0 #b3a887}
+.cmBtn.primary{grid-column:1/-1;background:linear-gradient(180deg,#7f9a5a,#4f6b33);border-color:#3f4a2d;color:#fff;box-shadow:0 3px 0 #2c3a20;font-size:16px;padding:13px}
+.cmBtn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+#dailyBtn{min-width:0;grid-column:1/-1}
+@media(min-width:820px){
+  #cmHub{grid-template-columns:1.6fr 1fr 1fr 1fr 1fr;max-width:1040px;padding-bottom:16px}
+  .cmBtn.primary{grid-column:auto}
+  #dailyBtn{grid-column:1/-1;justify-self:center;width:min(280px,100%)}
+  #cmRoute{--cmnode:124px}
+  .cmDot{width:66px;height:66px;font-size:24px}
+  #cmRoute::before{top:63px}
+}
+@media(max-width:400px){
+  #cmRoute{--cmnode:92px}
+  .cmDot{width:56px;height:56px;font-size:20px}
+  #cmRoute::before{top:58px}
+  #cmTop{padding:8px 8px 4px}
+  #cmProgress{font-size:12px;padding:5px 8px}
+  .cmResItem{font-size:12px;padding:5px 7px}
+}
+/* Карточка сектора */
+#cmCard{position:absolute;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(43,47,38,.55);padding:16px}
+#cmCard.show{display:flex}
+.cmCardBox{position:relative;width:min(430px,100%);max-height:84vh;overflow-y:auto;background:#F5EFE0;border:3px solid #2B2F26;border-radius:14px;padding:18px 16px 16px;box-shadow:0 14px 40px rgba(20,24,18,.45);text-align:left;color:#2B2F26}
+#cmCardClose{position:absolute;top:5px;right:7px;width:30px;height:30px;border:0;background:transparent;color:#2B2F26;font-size:24px;line-height:1;cursor:pointer}
+.cmCardKicker{font-size:11px;font-weight:800;letter-spacing:1.5px;color:#C0553A;text-transform:uppercase}
+.cmCardHead{display:flex;align-items:center;gap:9px;margin-bottom:2px}
+.cmCardIco{flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:#F5EFE0;border:2px solid #6B7A4F;display:flex;align-items:center;justify-content:center}
+.cmCardIco svg{width:19px;height:19px;fill:none;stroke:#3f4a2d;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cmCardArt{display:none;width:100%;height:112px;border-radius:9px;border:2px solid #cdc3a8;margin:0 0 8px;background-size:cover;background-position:center}
+#cmCardTitle{font-size:21px;line-height:1.2;margin:2px 0 6px;color:#2B2F26;letter-spacing:.2px}
+.cmCardMeta{font-size:12.5px;font-weight:700;color:#4a4a3a;margin-bottom:4px}
+.cmCardNew{font-size:12.5px;color:#8a5a12;margin-bottom:8px}
+.cmCardCond{list-style:none;margin:6px 0 10px;padding:0;display:flex;flex-direction:column;gap:5px}
+.cmCardCond li{display:flex;gap:7px;align-items:flex-start;font-size:13px;line-height:1.25;color:#3b4030}
+.cmCardCond li .st{color:#b3aa8f;font-size:15px;line-height:1}
+.cmCardCond li.on .st{color:#E0B800}
+.cmCardCond li.done{color:#2B2F26}
+.cmCardJournal{font-size:12.5px;line-height:1.4;color:#5a5340;background:rgba(255,255,255,.45);border-left:3px solid #C0553A;padding:7px 9px;margin-bottom:12px}
+#cmCardAction{width:100%;background:linear-gradient(180deg,#7f9a5a,#4f6b33);border-color:#3f4a2d;color:#fff;box-shadow:0 3px 0 #2c3a20}
+#cmCardAction:disabled{background:#d8d1bb;border-color:#a8a08a;color:#6b6450;box-shadow:none}
+/* Экран «Вышел к своим» */
+#campaignVictory{position:absolute;inset:0;z-index:120;display:none;align-items:center;justify-content:center;padding:18px;
+  background-color:#E8DCC0;background-image:linear-gradient(180deg,rgba(245,239,224,.62),rgba(245,239,224,.72));background-size:cover;background-position:center}
+#campaignVictory.show{display:flex}
+.cvBox{width:min(440px,100%);max-height:88vh;overflow-y:auto;background:#F5EFE0;border:3px solid #2B2F26;border-radius:16px;padding:22px 18px;box-shadow:0 16px 44px rgba(20,24,18,.4);text-align:center;color:#2B2F26}
+.cvKicker{font-size:11px;font-weight:800;letter-spacing:1.5px;color:#C0553A}
+.cvBox h1{font-size:clamp(24px,7vw,34px);line-height:1.15;margin:4px 0 6px;color:#2B2F26;letter-spacing:.3px}
+.cvSub{font-size:13px;line-height:1.4;color:#5a5340;margin-bottom:12px}
+.cvStats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 16px}
+.cvStat{background:rgba(255,255,255,.55);border:2px solid #cdc3a8;border-radius:10px;padding:8px 6px;display:flex;flex-direction:column;gap:2px}
+.cvStat b{font-size:19px;color:#4f6b33;line-height:1.1}
+.cvStat span{font-size:11px;color:#6b6450;line-height:1.2}
+.cvBtns{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.cvBtns .bigBtn,.cvBtns .smallBtn{min-width:0;width:100%}
+#welcomeGear{position:absolute;top:14px;right:14px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.85);border:2px solid #cddcc3;color:#33502f;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px rgba(50,80,50,.14);z-index:2}
+#welcomeGear:hover{background:#fff}
 </style>
 
 <div id="gameContainer">
@@ -464,6 +576,19 @@ html,body{background:#eef2e9;color:#22302a}
 <button id="shareWinBtn" class="smallBtn" style="display:none;margin-top:12px">Поделиться победой</button>
 </div>
 
+<div id="campaignVictory">
+  <div class="cvBox">
+    <div class="cvKicker">СЕКТОР 10 · РОДНОЙ РУБЕЖ</div>
+    <h1>Вышел к своим</h1>
+    <div class="cvSub" id="cvSub">Кампания пройдена. Звёзды и монеты остаются с тобой, реликвии — на новый забег.</div>
+    <div class="cvStats" id="cvStats"></div>
+    <div class="cvBtns">
+      <button id="cvNgPlus" class="bigBtn">Начать забег+</button>
+      <button id="cvToMap" class="smallBtn">На карту</button>
+    </div>
+  </div>
+</div>
+
 <div id="gameOver">
 <h2 id="gameOverTitle">ИГРА ОКОНЧЕНА</h2>
 <div id="gameOverReason" style="font-size:13px;color:#ff8888;margin-bottom:4px;min-height:18px"></div>
@@ -552,6 +677,7 @@ html,body{background:#eef2e9;color:#22302a}
 </div>
 
 <div id="welcomeScreen" style="position:fixed;inset:0;z-index:500;display:none;flex-direction:column;justify-content:space-between;align-items:center;background-color:#eef2e9;background-image:radial-gradient(58% 38% at 50% 44%,rgba(255,255,255,0.90),rgba(255,255,255,0) 72%),linear-gradient(180deg,rgba(255,255,255,0.24),rgba(238,244,233,0.50)),url('assets/ui/welcome-art.jpg');background-size:cover;background-position:center;padding:10vh 20px;">
+  <button id="welcomeGear" title="Настройки" aria-label="Настройки"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7"/></svg></button>
   <div style="text-align:center;margin-top:auto;">
     <h1 style="font-size:clamp(30px,7vw,66px);color:#22302a;text-shadow:0 3px 0 rgba(255,255,255,.95),0 10px 30px rgba(255,255,255,.95);letter-spacing:1px;margin:0;font-family:'Segoe UI',Arial,sans-serif;">Танковый Рубеж</h1>
   </div>
@@ -560,40 +686,37 @@ html,body{background:#eef2e9;color:#22302a}
   </div>
 </div>
 
-<div id="menu">
-<div id="menuLoading" style="font-size:14px;color:#ffd700;padding:6px 14px;background:rgba(0,0,0,0.5);border-radius:8px;margin-bottom:6px">Загрузка…</div>
-<h1 id="menuTitle">Танковый Рубеж</h1>
-<div class="record-box" id="recordBox">
-<span class="rec-item"><span data-i18n="recLevel">Рекорд ур.:</span> <b id="recLevel">1</b></span>
-<span class="rec-item"><span data-i18n="recCoins">Всего:</span> <b id="recCoins">0</b></span>
-<span class="rec-item"><span data-i18n="recKills">Убийств:</span> <b id="recKills">0</b></span>
-</div>
-
-<div id="cloudOffline" data-i18n="cloudOffline" style="display:none;font-size:11px;color:#999;padding:4px 10px;background:rgba(0,0,0,0.4);border-radius:6px;margin:4px 0"></div>
-<div class="menu-btns">
-<button class="bigBtn" id="startBtn"><svg class="ico"><use href="#i-chevron"/></svg><span data-i18n="newGame">НОВАЯ ИГРА</span></button>
-<button class="bigBtn cont" id="continueGameBtn" style="display:none"><svg class="ico"><use href="#i-chevron"/></svg><span data-i18n="continueGame">ПРОДОЛЖИТЬ</span></button>
-</div>
-
-<div class="menu-btns">
-<button class="smallBtn" id="achBtn" data-i18n="achBtn">Достижения</button>
-<button class="smallBtn" id="ctrlBtn" data-i18n="settingsBtn">Настройки</button>
-<button class="smallBtn" id="supportBtn" data-i18n="supportBtn">Поддержка</button>
-<button class="smallBtn" id="buyCoinsBtn" data-i18n="buyCoinsBtn">Купить монеты</button>
-</div>
-<button class="dailyBtn" id="dailyBtn" style="display:none" data-i18n="dailyBtn">Ежедневная награда</button>
-
-<div class="langRow" id="langRow">
-<span><span data-i18n="langLbl">Язык:</span></span>
-<button class="langArrow" id="langPrev">‹</button>
-<span class="langVal" id="langValue">Авто</span>
-<button class="langArrow" id="langNext">›</button>
-</div>
-
-<div class="hint-text" data-i18n-html="hintText" style="display:none">Мышь — башня · ЛКМ — огонь · WASD — движение · Tab — магазин</div>
-</div>
-
-<button class="rateBtn" id="rateBtn" data-i18n="rateBtn">⭐ Оценить</button>
+<div id="campaignMap">
+  <div id="cmTop">
+    <div id="cmProgress">Сектор <b id="cmSecNum">1</b> из 10 <span class="cmDotSep">·</span> до своих <b id="cmLeft">9</b></div>
+    <div id="cmRes">
+      <span class="cmResItem"><svg class="ico"><use href="#i-coin"/></svg><b id="cmCoins">0</b></span>
+      <span class="cmResItem"><svg class="ico"><use href="#i-star"/></svg><b id="cmStars">0/30</b></span>
+    </div>
+  </div>
+  <div id="cmRouteWrap"><div id="cmRoute" role="group" aria-label="Маршрут кампании"></div></div>
+  <div id="cloudOffline" data-i18n="cloudOffline" style="display:none">Автономный режим: прогресс не синхронизируется</div>
+  <div id="cmHub">
+    <button id="cmFight" class="cmBtn primary">В бой</button>
+    <button id="ctrlBtn" class="cmBtn" data-i18n="settingsBtn">Настройки</button>
+    <button id="achBtn" class="cmBtn" data-i18n="achBtn">Достижения</button>
+    <button id="buyCoinsBtn" class="cmBtn" data-i18n="buyCoinsBtn">Купить монеты</button>
+    <button id="supportBtn" class="cmBtn" data-i18n="supportBtn">Поддержка</button>
+    <button class="dailyBtn" id="dailyBtn" style="display:none" data-i18n="dailyBtn">Ежедневная награда</button>
+  </div>
+  <div id="cmCard" role="dialog" aria-modal="true" aria-labelledby="cmCardTitle">
+    <div class="cmCardBox">
+      <button id="cmCardClose" aria-label="Закрыть">×</button>
+      <div class="cmCardHead"><span class="cmCardIco" id="cmCardIco" aria-hidden="true"></span><div class="cmCardKicker" id="cmCardKicker">СЕКТОР 1</div></div>
+      <h2 id="cmCardTitle">Брошенный ангар</h2>
+      <div class="cmCardArt" id="cmCardArt"></div>
+      <div class="cmCardMeta" id="cmCardMeta"></div>
+      <div class="cmCardNew" id="cmCardNew"></div>
+      <ul class="cmCardCond" id="cmCardCond"></ul>
+      <div class="cmCardJournal" id="cmCardJournal"></div>
+      <button id="cmCardAction" class="cmBtn primary">В бой</button>
+    </div>
+  </div>
 </div>
 
 <div id="vkBanner" style="position:fixed; bottom:0; left:0; right:0; z-index:90; pointer-events:auto; display:none;"></div>
@@ -921,7 +1044,7 @@ ab_mines_d:'3 мины за кормой, взрыв и урон 120',
 abCd:'КД', abBuy:'Купить', abSlot1:'В слот 1', abSlot2:'В слот 2', abInSlot:'В слоте',
 abAfter1:'После сектора 1', abAfter2:'После сектора 2', abNoCoins:'Не хватает монет',
 abHint:'Два слота Q и E. Смена способностей бесплатная, платные открываются за монеты.',
-btnContinue:'ПРОДОЛЖИТЬ', btnExit:'В МЕНЮ',
+btnContinue:'ПРОДОЛЖИТЬ', btnExit:'НА КАРТУ',
 buyOnce:'Купить один раз',
 owned:'КУПЛЕНО', lvlShort:'Ур.', maxLbl:'МАКС',
 achTitle:'ДОСТИЖЕНИЯ',
@@ -931,12 +1054,13 @@ volMaster:'Общая громкость:', volStreak:'Серии убийств
 ctrl_up:'Вверх', ctrl_down:'Вниз', ctrl_left:'Влево', ctrl_right:'Вправо', ctrl_fire:'Огонь',
 lvlDone:'УРОВЕНЬ ПРОЙДЕН!', chooseRelic:'Выбери реликвию:',
 nextLvl:'Следующий уровень:',
-gameOverTitle:'ИГРА ОКОНЧЕНА', noCoinsReason:'Не хватает монет для возрождения', reviveBtn:'Переиграть волну', toMenuBtn:'В меню',
+gameOverTitle:'ИГРА ОКОНЧЕНА', noCoinsReason:'Не хватает монет для возрождения', reviveBtn:'Переиграть волну', toMenuBtn:'На карту',
 baseDestroyed:'База уничтожена',
 bossWarning:'БОСС ',
-exitConfirmTitle:'ВЫЙТИ В МЕНЮ?',
-exitConfirmText:'Прогресс текущего боя будет потерян безвозвратно.',
-exitConfirmYes:'ВЫЙТИ', exitConfirmNo:'ОСТАТЬСЯ В БОЮ',
+exitConfirmTitle:'ВЫЙТИ НА КАРТУ?',
+exitConfirmText:'Прогресс текущего боя будет потерян. Сектор можно начать заново с карты.',
+exitConfirmYes:'НА КАРТУ', exitConfirmNo:'ОСТАТЬСЯ В БОЮ',
+mapBtn:'На карту', fightBtn:'В бой',
 s_damage:'Урон +6 за уровень', s_fireRate:'Скорострельность', s_speed:'Скорость',
 s_maxHp:'HP', s_armor:'Броня', s_bulletSpeed:'Скор. снаряда',
 s_pierce:'Пробивание', s_crit:'Крит', s_regen:'Регенерация',
@@ -1008,7 +1132,7 @@ ab_mines_d:'3 mines astern, blast and 120 damage',
 abCd:'CD', abBuy:'Buy', abSlot1:'To slot 1', abSlot2:'To slot 2', abInSlot:'Equipped',
 abAfter1:'After sector 1', abAfter2:'After sector 2', abNoCoins:'Not enough coins',
 abHint:'Two slots, Q and E. Swapping abilities is free; paid ones unlock with coins.',
-btnContinue:'CONTINUE', btnExit:'TO MENU',
+btnContinue:'CONTINUE', btnExit:'TO MAP',
 buyOnce:'Buy once',
 owned:'OWNED', lvlShort:'Lv.', maxLbl:'MAX',
 achTitle:'ACHIEVEMENTS',
@@ -1018,12 +1142,13 @@ volMaster:'Master volume:', volStreak:'Kill streak:',
 ctrl_up:'Up', ctrl_down:'Down', ctrl_left:'Left', ctrl_right:'Right', ctrl_fire:'Fire',
 lvlDone:'LEVEL COMPLETE!', chooseRelic:'Choose a relic:',
 nextLvl:'Next level:',
-gameOverTitle:'GAME OVER', noCoinsReason:'Not enough coins to revive', reviveBtn:'Replay Wave', toMenuBtn:'To Menu',
+gameOverTitle:'GAME OVER', noCoinsReason:'Not enough coins to revive', reviveBtn:'Replay Wave', toMenuBtn:'To map',
 baseDestroyed:'Base destroyed',
 bossWarning:'BOSS',
-exitConfirmTitle:'EXIT TO MENU?',
-exitConfirmText:'Current battle progress will be lost forever.',
-exitConfirmYes:'EXIT', exitConfirmNo:'STAY',
+exitConfirmTitle:'EXIT TO MAP?',
+exitConfirmText:'Current battle progress will be lost. The sector can be restarted from the map.',
+exitConfirmYes:'TO MAP', exitConfirmNo:'STAY',
+mapBtn:'To map', fightBtn:'Into battle',
 s_damage:'Damage +6 per level', s_fireRate:'Fire rate', s_speed:'Speed',
 s_maxHp:'HP', s_armor:'Armor', s_bulletSpeed:'Bullet speed',
 s_pierce:'Pierce', s_crit:'Crit', s_regen:'Regen',
@@ -1119,7 +1244,7 @@ function applyLang(){
   lang = pickLang();
   document.documentElement.lang = lang;
   document.title = t('title');
-  UI.menuTitle.textContent = t('title');
+  if(UI.menuTitle)UI.menuTitle.textContent = t('title');
   UI.lvlDoneH1.textContent = t('lvlDone');
   UI.gameOverTitle.textContent = t('gameOverTitle');
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
@@ -1914,7 +2039,8 @@ let daily={lastClaim:0,streak:0};
 let metaCoins=0;
 // Кампания v2: звёзды по секторам, текущий сектор, забег+ и реликвии забега.
 let stars={}, sector=1, ngPlus=0, relicsRun=[];
-let save={tutorialDone:false,pendingBonus:0,money:0,lastFreeBonusDay:'',seenEnemies:{artillery:false,spook:false,pt:false,fast:false,flanker:false,boss:false,heavy:false},seenDeathTip:false,seenBossTip:false,purchasedWeapons:{},abilities:{owned:[],slots:[null,null]}};
+let playingSector=1, mapFocus=-1;
+let save={tutorialDone:false,pendingBonus:0,money:0,lastFreeBonusDay:'',seenEnemies:{artillery:false,spook:false,pt:false,fast:false,flanker:false,boss:false,heavy:false},seenDeathTip:false,seenBossTip:false,purchasedWeapons:{},abilities:{owned:[],slots:[null,null]},journal:{}};
 let savedRun=null;
 let gamepadCooldown=0;
 let _uiTick=0;
@@ -3386,8 +3512,12 @@ function drawTreeTile(x,y){
 const UI={};
 function cacheUI(){
   ['welcomeScreen','welcomePlayBtn','hpDisplay','waveNum','waveTotal','coinsDisplay','livesDisplay','bossWarning','shopPanel','shopCoins','shopStats','continueBtn','shopExitBtn','gameOver','gameOverReason','statsContainer','flash','menu','levelComplete','relicGrid','lcNext','lcNextLine','lcSectorName','lcStars','lcStarHint','lcCoins','lcRelicTitle','lcNextBtn','musicBtn','tabContent','shopTabs','weaponBar','recordBox','recLevel','recCoins','recKills','continueGameBtn','startBtn','achBtn','ctrlBtn','achList','controlsList','winOverlay','killStreak','upgradeFlash','achievementPanel','settingsPanel','stabControls','stabSound','volMasterSlider','volStreakSlider','volMasterLabel','volStreakLabel','restartBtn','menuTitle','lvlDoneH1','gameOverTitle','exitConfirm','exitConfirmTitle','exitConfirmText','exitConfirmYes','exitConfirmNo','levelIntro','introLbl','introNum','introWave','introHint',
-   'diffRow','diffPrev','diffNext','diffValue','langRow','langPrev','langNext','langValue','rateBtn','cloudOffline','supportBtn','buyCoinsBtn','buyCoinsPanel','buyCoinsCloseBtn','achCloseX','statsToggle','dailyBtn','dailyPanel','claimDailyBtn','dailyGrid','dailyCloseX']
+   'diffRow','diffPrev','diffNext','diffValue','langRow','langPrev','langNext','langValue','rateBtn','cloudOffline','supportBtn','buyCoinsBtn','buyCoinsPanel','buyCoinsCloseBtn','achCloseX','statsToggle','dailyBtn','dailyPanel','claimDailyBtn','dailyGrid','dailyCloseX',
+   'campaignMap','cmTop','cmProgress','cmSecNum','cmLeft','cmCoins','cmStars','cmRouteWrap','cmRoute','cmFight','cmCard','cmCardClose','cmCardIco','cmCardArt','cmCardKicker','cmCardTitle','cmCardMeta','cmCardNew','cmCardCond','cmCardJournal','cmCardAction','campaignVictory','cvStats','cvSub','cvNgPlus','cvToMap','welcomeGear']
    .forEach(id => { UI[id] = document.getElementById(id); });
+  // Старый экран #menu заменён картой кампании: сохраняем алиас,
+  // чтобы существующие вызовы UI.menu продолжали работать.
+  UI.menu = UI.campaignMap;
 }
 function formatNumber(n){
   if(n >= 1000000) return (n/1000000).toFixed(n%1000000===0?0:1).replace('.0','')+'кк';
@@ -3432,12 +3562,12 @@ function sectorFail(){
   if(!gameRunning||sectorFailed)return;
   sectorFailed=true;
   gameRunning=false; gamePaused=false; shopOpen=false; gameplayStop();
-  try { Stats.track('sector_fail', { sector, wave, waveTotal, deaths:sectorDeaths }); } catch(e){}
+  try { Stats.track('sector_fail', { sector:playingSector, wave, waveTotal, deaths:sectorDeaths }); } catch(e){}
   UI.bossWarning.style.display='none';
   canvas.classList.add('grayscale'); UI.gameOver.classList.add('gray-bg'); UI.gameOver.style.display='flex';
   if(UI.gameOverTitle) UI.gameOverTitle.textContent = t('sectorFailed');
   if(UI.gameOverReason){
-    const sec=SECTORS[sector-1];
+    const sec=SECTORS[playingSector-1];
     UI.gameOverReason.textContent = (sec?sec.name:'')+' · '+t('hud_wave')+' '+Math.max(1,wave)+'/'+waveTotal;
   }
   if(UI.statsContainer){
@@ -3458,8 +3588,8 @@ function hideGameOver(){
   syncOverlayPointer();
 }
 function showLevelIntro(callback){
-  const sec=SECTORS[sector-1];
-  UI.introNum.textContent=sector;
+  const sec=SECTORS[playingSector-1];
+  UI.introNum.textContent=playingSector;
   UI.introNum.style.display='';
   UI.introWave.textContent=t('introWaveLbl')+' '+waveTotal;
   UI.introLbl.textContent=t('sectorLbl');
@@ -3883,7 +4013,7 @@ function claimDaily(){
   coins+=reward; stats.totalCoinsEarned+=reward;
   daily.lastClaim=Math.floor(Date.now()/86400000);
   daily.streak=(daily.streak+1)%7;
-  sfxDaily(); checkAch(); saveAll(); updateDailyBtn(); renderDaily(); updateDailyClaimBtn(); updateMetaCoinsDisplay(); updateUI();
+  sfxDaily(); checkAch(); saveAll(); updateDailyBtn(); renderDaily(); updateDailyClaimBtn(); updateMetaCoinsDisplay(); updateUI(); updateMapHeader();
 }
 function updateDailyClaimBtn(){
   if(!UI.claimDailyBtn)return;
@@ -3935,6 +4065,18 @@ function normalizeSaveStars(src){
       if(raw===undefined||raw===null)continue;
       out[String(s)]=saveIntClamp(raw,0,3,0);
     }
+  }
+  return out;
+}
+// Журнал кампании: {sectorId: строка}. Только сектора 1..10, только строки.
+function normalizeSaveJournal(src){
+  const out={};
+  if(!src||typeof src!=='object')return out;
+  for(let s=1;s<=10;s++){
+    const raw=src[s];
+    if(typeof raw!=='string')continue;
+    const txt=raw.trim();
+    if(txt)out[String(s)]=txt.slice(0,220);
   }
   return out;
 }
@@ -4059,6 +4201,7 @@ function buildSaveV2(){
     sector:saveIntClamp(sector,1,10,1),
     stars:normalizeSaveStars(stars),
     coins:Math.max(0,Math.round(saveNum(coins,0))), // кошелёк кампании: монеты общие для боёв и магазина
+    journal:normalizeSaveJournal(save.journal),
     ngPlus:ngPlus?1:0,
     relicsRun:normalizeSaveRelics(relicsRun),
     skills:normalizeSaveSkills(skillTree),
@@ -4111,6 +4254,7 @@ function migrateSave(raw){
     sector:sectorOut,
     stars:starsOut,
     coins:Math.max(0,Math.round(saveNum(src.coins!==undefined?src.coins:src.metaCoins,0))),
+    journal:normalizeSaveJournal(src.journal),
     ngPlus:saveNum(src.ngPlus,0)?1:0,
     relicsRun:normalizeSaveRelics(src.relicsRun),
     skills,
@@ -4142,6 +4286,7 @@ function applySaveV2(s){
   coins=v2.coins;
   stars={...v2.stars};
   sector=v2.sector;
+  save.journal={...v2.journal};
   ngPlus=v2.ngPlus;
   relicsRun=[...v2.relicsRun];
   save.abilities={owned:[...v2.abilities.owned],slots:[...v2.abilities.slots]};
@@ -4181,10 +4326,11 @@ function cloudSync(){
   flushCloudNow();
 }
 function updateContinueBtn(){
-  // «Продолжить» — если кампания уже начата (сектор >1, звёзды или флаг старта).
+  // «Продолжить» больше не отдельная кнопка: карта открывается с Welcome.
+  updateProgressGates();
+  if(!UI.continueGameBtn)return;
   const started = sector>1 || !!save.tutorialDone || Object.keys(stars||{}).length>0;
   UI.continueGameBtn.style.display = started ? 'inline-block' : 'none';
-  updateProgressGates();
 }
 function updateProgressGates(){
   // Дейли и сложность открываются после 2-го сектора (с 3-го).
@@ -4194,9 +4340,9 @@ function updateProgressGates(){
 }
 function updateRecordBox(){
   const loc = getLocale();
-  UI.recLevel.textContent=stats.sectorsCleared||0;
-  UI.recCoins.textContent=(stats.totalCoinsEarned||0).toLocaleString(loc);
-  UI.recKills.textContent=(stats.totalKills||0).toLocaleString(loc);
+  if(UI.recLevel)UI.recLevel.textContent=stats.sectorsCleared||0;
+  if(UI.recCoins)UI.recCoins.textContent=(stats.totalCoinsEarned||0).toLocaleString(loc);
+  if(UI.recKills)UI.recKills.textContent=(stats.totalKills||0).toLocaleString(loc);
 }
 function openExitConfirm(){ if(!UI.exitConfirm)return; UI.exitConfirm.classList.add('show'); gamePaused=true; gamepadCooldown = 15; }
 function closeExitConfirm(){ if(!UI.exitConfirm)return; UI.exitConfirm.classList.remove('show'); gamePaused=shopOpen; gamepadCooldown = 15; }
@@ -4213,9 +4359,8 @@ function doExitToMenu(){
   if(UI.restartBtn) UI.restartBtn.textContent=t('toMenuBtn');
   hideGameOver();
   updateAbilityBar();
-  UI.menu.style.display='flex'; clearGamepadFocus();
+  showCampaignMap();
   const _sb=document.getElementById('shopOpenBtn'); if(_sb) _sb.style.display='none';
-  playBgm(bgmMenu);
   updateContinueBtn(); updateRecordBox(); updateMetaCoinsDisplay();
   gamepadCooldown = 20;
 }
@@ -4325,8 +4470,8 @@ function gatherInput(){
       continue;
     }
 
-    if(UI.menu.style.display!=='none'){
-      updateMainMenuNav(uiPad, pi);
+    if(mapOpen()){
+      updateMapNav(uiPad, pi);
       continue;
     }
 
@@ -4361,36 +4506,7 @@ function gatherInput(){
   }
 }
 
-function mainMenuItems(){
-  const items=[];
-  items.push({ type:'btn', el:UI.startBtn });
-  if(UI.continueGameBtn.style.display!=='none') items.push({ type:'btn', el:UI.continueGameBtn });
-  items.push({ type:'btn', el:UI.achBtn });
-  items.push({ type:'btn', el:UI.ctrlBtn });
-  items.push({ type:'row', prev:UI.langPrev, next:UI.langNext, holder:UI.langRow });
-  if(UI.rateBtn.style.display!=='none') items.push({ type:'btn', el:UI.rateBtn });
-  return items;
-}
-function updateMainMenuNav(pad, pi){
-  const items = mainMenuItems();
-  if(!items.length) return;
-  if(gamepadState.menuFocus<0||gamepadState.menuFocus>=items.length) gamepadState.menuFocus=0;
-  if(edge(pad,12,'mU_'+pi)||edgeAxis(pad,-1,'mAU_'+pi)) gamepadState.menuFocus=(gamepadState.menuFocus-1+items.length)%items.length;
-  if(edge(pad,13,'mD_'+pi)||edgeAxis(pad,1,'mAD_'+pi)) gamepadState.menuFocus=(gamepadState.menuFocus+1)%items.length;
-  const cur=items[gamepadState.menuFocus];
-  if(cur.type==='row'){
-    if(edge(pad,14,'mL_'+pi)||edgeAxis(pad,-2,'mAL_'+pi)) cur.prev && cur.prev.click();
-    if(edge(pad,15,'mR_'+pi)||edgeAxis(pad,2,'mAR_'+pi)) cur.next && cur.next.click();
-  }
-  if(edge(pad,0,'mA_'+pi)){
-    if(cur.type==='btn') cur.el.click();
-    else if(cur.type==='row' && cur.next) cur.next.click();
-  }
-  items.forEach((it,i)=>{
-    const node = it.el || it.holder;
-    if(node) node.classList.toggle('gp-focus', i===gamepadState.menuFocus);
-  });
-}
+/* Навигация по карте кампании — updateMapNav() (см. раздел Э5). */
 
 function cycleWeapon(playerIdx, dir){
   const owned=WEAPONS.filter(w=>unlockedWeapons[w.id]);
@@ -4549,6 +4665,23 @@ function setupKeyboard(){
     if(e.code==='Escape' && shopOpen){ toggleShop(false); return; }
     if(e.code==='Escape' && (UI.achievementPanel.style.display==='flex'||UI.settingsPanel.style.display==='flex')){
       closePanel('achievementPanel'); closePanel('settingsPanel'); return;
+    }
+    // Карта кампании: стрелки водят фокус, Enter открывает узел/кнопку.
+    if(mapOpen() && UI.achievementPanel.style.display!=='flex' && UI.settingsPanel.style.display!=='flex' &&
+       !(UI.buyCoinsPanel&&UI.buyCoinsPanel.style.display!=='none') && !(UI.dailyPanel&&UI.dailyPanel.style.display==='flex')){
+      const cardOpen=!!(UI.cmCard&&UI.cmCard.classList.contains('show'));
+      if(e.code==='Escape'){ if(cardOpen)closeSectorCard(); return; }
+      if(e.code==='Tab'){ mapMoveFocus(e.shiftKey?-1:1); return; }
+      if(e.code==='Enter'||e.code==='Space'){
+        const a=document.activeElement;
+        if(a&&a.closest&&a.closest('#campaignMap'))a.click();
+        return;
+      }
+      if(!cardOpen){
+        if(e.code==='ArrowLeft'||e.code==='KeyA'||e.code==='ArrowUp'||e.code==='KeyW'){ mapMoveFocus(-1); return; }
+        if(e.code==='ArrowRight'||e.code==='KeyD'||e.code==='ArrowDown'||e.code==='KeyS'){ mapMoveFocus(1); return; }
+      }
+      return;
     }
     if(e.code==='Escape' && gameRunning && !gamePaused && !shopOpen && !levelCompleteOpen && !adPlaying){
       e.preventDefault();
@@ -4939,7 +5072,7 @@ function renderRelicChoices(){
 }
 function sectorComplete(){
   if(!gameRunning)return;
-  const finished=sector, sec=SECTORS[finished-1];
+  const finished=playingSector, sec=SECTORS[finished-1];
   levelCompleteOpen=true; gameRunning=false; gamePaused=true;
   UI.bossWarning.style.display='none';
   gameplayStop();
@@ -4954,7 +5087,10 @@ function sectorComplete(){
   const sectorReward=300+200*finished;
   const starReward=starCount*150;
   coins+=sectorReward+starReward; stats.totalCoinsEarned+=sectorReward+starReward;
-  stars[String(finished)]=Math.max(stars[String(finished)]||0,starCount);
+  // Повтор: звёзды только растут, монеты начисляются всегда.
+  mergeSectorStars(finished,starCount);
+  // Журнал: строка сюжета пишется после первого прохождения сектора.
+  if(!save.journal[String(finished)] && sec.journal)save.journal[String(finished)]=sec.journal;
   // Счётчики достижений (сейв v2).
   stats.sectorsCleared=Math.max(stats.sectorsCleared||0,finished);
   stats.starsTotal=Object.keys(stars).reduce((sum,k)=>sum+(stars[k]||0),0);
@@ -4966,24 +5102,24 @@ function sectorComplete(){
     stats.campaignsCleared=(stats.campaignsCleared||0)+1;
     if(ngPlus>0)stats.ngPlusCleared=(stats.ngPlusCleared||0)+1;
   }
-  sector=isFinal?10:finished+1;
+  // Прогресс вперёд двигает только текущий сектор; повтор — не откатывает.
+  advanceCampaignSector(finished);
   grantFreeAbilities();
   checkAch();
   try { Stats.track('sector_end', { sector:finished, won:true, stars:starCount, livesLeft:livesLeft(), deaths:sectorDeaths, ng:ngPlus }); } catch(e){}
-  UI.levelComplete.style.display='flex';
-  UI.lvlDoneH1.textContent=t(isFinal?'campaignDone':'sectorDone');
-  UI.lcSectorName.textContent=t('sectorLbl')+' '+finished+' · '+sec.name;
-  UI.lcStars.innerHTML=starHtml(starCount);
-  UI.lcStarHint.textContent=t('starHints')+' '+Math.min(cratesOpened,cratesTotal)+'/'+cratesTotal;
-  UI.lcCoins.textContent='+'+sectorReward+' · '+t('starsCoins')+' +'+starReward;
-  UI.lcNext.textContent=isFinal?'—':String(sector);
-  if(UI.lcNextLine)UI.lcNextLine.style.display='none';
   if(isFinal){
     ngPlusOffer=true;
-    if(UI.lcRelicTitle)UI.lcRelicTitle.style.display='none';
-    if(UI.relicGrid){ UI.relicGrid.style.display='none'; UI.relicGrid.innerHTML=''; }
-    if(UI.lcNextBtn){ UI.lcNextBtn.style.display='inline-block'; UI.lcNextBtn.textContent=t('ngPlusBtn'); }
+    UI.levelComplete.style.display='none';
+    showCampaignVictory(finished,sectorReward+starReward);
   } else {
+    UI.levelComplete.style.display='flex';
+    UI.lvlDoneH1.textContent=t('sectorDone');
+    UI.lcSectorName.textContent=t('sectorLbl')+' '+finished+' · '+sec.name;
+    UI.lcStars.innerHTML=starHtml(starCount);
+    UI.lcStarHint.textContent=t('starHints')+' '+Math.min(cratesOpened,cratesTotal)+'/'+cratesTotal;
+    UI.lcCoins.textContent='+'+sectorReward+' · '+t('starsCoins')+' +'+starReward;
+    UI.lcNext.textContent=String(sector);
+    if(UI.lcNextLine)UI.lcNextLine.style.display='none';
     if(UI.lcRelicTitle){ UI.lcRelicTitle.style.display=''; UI.lcRelicTitle.textContent=t('chooseRelic'); }
     if(UI.lcNextBtn)UI.lcNextBtn.style.display='none';
     renderRelicChoices();
@@ -4998,6 +5134,25 @@ function sectorComplete(){
   UI.winOverlay.classList.add('on'); setTimeout(()=>UI.winOverlay.classList.remove('on'),1800);
   updateShopOpenBtnVisibility();
   saveAll(); updateContinueBtn();
+}
+/* ---------------- Победа кампании: «Вышел к своим» ---------------- */
+function showCampaignVictory(finished,reward){
+  const total=totalStars();
+  const cleared=Math.min(10,Object.keys(stars).filter(k=>Number(stars[k])>0).length);
+  if(UI.cvStats){
+    UI.cvStats.innerHTML=
+      '<div class="cvStat"><b>'+cleared+'</b><span>секторов пройдено</span></div>'+
+      '<div class="cvStat"><b>'+total+'/30</b><span>звёзд</span></div>'+
+      '<div class="cvStat"><b>'+formatNumber(coins)+'</b><span>монет</span></div>'+
+      '<div class="cvStat"><b>'+formatNumber(stats.totalKills||0)+'</b><span>убийств</span></div>';
+  }
+  if(UI.cvSub && reward>0)UI.cvSub.textContent='Кампания пройдена. За сектор +'+reward+' монет. Звёзды и монеты остаются с тобой, реликвии — на новый забег.';
+  UI.campaignVictory.classList.add('show');
+  UI.shopPanel.style.display='none';
+  setBattleChromeVisible(false);
+  playBgm(bgmMenu);
+  clearGamepadFocus();
+  if(UI.cvNgPlus)UI.cvNgPlus.focus();
 }
 function pickRelic(id){
   if(!levelCompleteOpen||relicPicked)return;
@@ -5018,24 +5173,228 @@ function pickRelic(id){
   relicsRun.push(id);
   if(UI.relicGrid)UI.relicGrid.style.display='none';
   if(UI.lcRelicTitle)UI.lcRelicTitle.style.display='none';
-  if(UI.lcNextBtn){ UI.lcNextBtn.style.display='inline-block'; UI.lcNextBtn.textContent=t('nextSector'); }
-  try { Stats.track('relic_pick', { id, sector }); } catch(e){}
+  if(UI.lcNextBtn){ UI.lcNextBtn.style.display='inline-block'; UI.lcNextBtn.textContent=t('mapBtn'); }
+  try { Stats.track('relic_pick', { id, sector:playingSector }); } catch(e){}
   saveAll();
 }
 function lcNextAction(){
   if(!levelCompleteOpen)return;
   const wasNgOffer=ngPlusOffer;
   UI.levelComplete.style.display='none'; levelCompleteOpen=false;
-  if(wasNgOffer){ startNgPlus(); return; }
-  startSector(sector);
+  if(wasNgOffer){ showCampaignVictory(10,0); return; }
+  showCampaignMap();
 }
 function startNgPlus(){
   ngPlus++;
   relicsRun=[];
   relicBuff={damage:0,maxHp:0,speed:0,coinBonus:0,fireRate:0,bulletSpeed:0,regen:0,pierce:0,crit:0};
   sector=1;
+  UI.campaignVictory.classList.remove('show');
   saveAll();
   startSector(1);
+}
+
+/* ================= КАРТА КАМПАНИИ (Э5) =================
+   Хаб между секторами: горизонтальный маршрут, звёзды, карточка сектора,
+   журнал. Прогресс: sector — первый непройденный, stars — 0..3 на сектор. */
+const TIER_LABEL={2:'скоростной танк',3:'тяжёлый танк',4:'фланкер',5:'артиллерия',6:'«призрак»',7:'ПТ-САУ',8:'бронированный тяжёлый',9:'особо тяжёлый'};
+const BOSS_LABEL={train:'Босс «Бронепоезд»',double:'Двойной босс'};
+const SECTOR_ICONS={1:'i-sec-crate',2:'i-sec-tree',3:'i-sec-house',4:'i-sec-bridge',5:'i-sec-rails',6:'i-sec-cistern',7:'i-sec-mountain',8:'i-gear',9:'i-sec-blast',10:'i-shield'};
+function sectorStars(id){ return clamp(Math.round(Number(stars[String(id)])||0),0,3); }
+function mergeSectorStars(id,n){ stars[String(id)]=Math.max(Number(stars[String(id)])||0,clamp(Math.round(n),0,3)); }
+function advanceCampaignSector(finished){
+  // Указатель кампании двигается только вперёд; повтор пройденного — не откат.
+  if(finished>=sector)sector=Math.min(10,finished>=10?10:finished+1);
+}
+function totalStars(){ let s=0; for(let i=1;i<=10;i++)s+=sectorStars(i); return s; }
+function sectorDone(id){ return sectorStars(id)>0||id<sector; }
+function sectorCurrent(id){ return id===sector; }
+function sectorLocked(id){ return !sectorDone(id)&&!sectorCurrent(id); }
+function sectorEnemyTiers(sec){
+  const set=new Set();
+  for(const w of sec.waves)for(let ti=w.tierMin;ti<=w.tierMax;ti++)if(TIER_LABEL[ti])set.add(ti);
+  return set;
+}
+// Новые враги сектора: тиры, которых не было в предыдущих секторах (+ босс).
+function sectorNewEnemies(id){
+  const sec=SECTORS[id-1]; if(!sec)return [];
+  const prev=new Set();
+  for(let i=1;i<id;i++)sectorEnemyTiers(SECTORS[i-1]).forEach(ti=>prev.add(ti));
+  const out=[...sectorEnemyTiers(sec)].filter(ti=>!prev.has(ti)).map(ti=>TIER_LABEL[ti]);
+  if(sec.boss)out.push(BOSS_LABEL[sec.boss]||'босс');
+  return out;
+}
+function updateMapHeader(){
+  if(UI.cmSecNum)UI.cmSecNum.textContent=String(Math.min(10,Math.max(1,sector)));
+  if(UI.cmLeft)UI.cmLeft.textContent=String(Math.max(0,10-sector));
+  if(UI.cmCoins)UI.cmCoins.textContent=formatNumber(coins);
+  if(UI.cmStars)UI.cmStars.textContent=totalStars()+'/30';
+}
+function renderCampaignMap(){
+  const route=UI.cmRoute;
+  if(!route)return [];
+  let html='';
+  for(const sec of SECTORS){
+    const id=sec.id;
+    const n=sectorStars(id);
+    const done=sectorDone(id), cur=sectorCurrent(id), locked=sectorLocked(id);
+    // Журнал старых сейвов: восстанавливаем строку уже пройденных секторов.
+    if(done&&!save.journal[String(id)]&&sec.journal)save.journal[String(id)]=sec.journal;
+    let starsHtml='';
+    for(let i=0;i<3;i++)starsHtml+='<span class="cmStar'+(i<n?' on':'')+'">'+(i<n?'★':'☆')+'</span>';
+    html+='<button type="button" class="cmNode'+(done?' done':'')+(cur?' current':'')+(locked?' locked':'')+'" data-sector="'+id+'" aria-label="Сектор '+id+': '+sec.name+'">'+
+      (cur?'<span class="cmTank" aria-hidden="true"><svg viewBox="0 0 48 26"><use href="#i-tankmark"/></svg></span>':'')+
+      '<span class="cmDot"><span class="cmNum">'+id+'</span><span class="cmStamp" aria-hidden="true">✓</span>'+
+      '<span class="cmLock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>'+
+      '<span class="cmIco" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#'+(SECTOR_ICONS[id]||'i-star')+'"/></svg></span></span>'+
+      '<span class="cmName">'+sec.name+'</span>'+
+      '<span class="cmStars" aria-hidden="true">'+starsHtml+'</span>'+
+      '</button>';
+  }
+  route.innerHTML=html;
+  updateMapHeader();
+  return Array.from(route.querySelectorAll('.cmNode'));
+}
+function scrollMapToCurrent(){
+  const wrap=UI.cmRouteWrap, route=UI.cmRoute;
+  if(!wrap||!route)return;
+  const node=route.querySelector('.cmNode.current')||route.querySelector('.cmNode[data-sector="'+sector+'"]')||route.lastElementChild;
+  if(!node)return;
+  const target=node.offsetLeft+node.offsetWidth/2-wrap.clientWidth/2;
+  wrap.scrollLeft=Math.max(0,target);
+}
+const MAP_BG_OVERLAY='linear-gradient(180deg,rgba(245,239,224,.62),rgba(245,239,224,.7)),';
+let mapBgReady=false;
+// Фон карты: сначала assets/art/map-bg.jpg, затем .png, иначе градиент из CSS.
+function initMapBackground(){
+  if(mapBgReady)return;
+  mapBgReady=true;
+  const els=[UI.campaignMap,UI.campaignVictory].filter(Boolean);
+  if(!els.length)return;
+  const use=src=>{ els.forEach(el=>{ el.style.backgroundImage=MAP_BG_OVERLAY+"url('"+src+"')"; }); };
+  const probe=(src,next)=>{
+    const im=new Image();
+    im.onload=()=>use(src);
+    im.onerror=()=>{ if(next)probe(next,null); };
+    im.src=src;
+  };
+  probe('assets/art/map-bg.jpg','assets/art/map-bg.png');
+}
+function showCampaignMap(){
+  gameRunning=false; gamePaused=false; levelCompleteOpen=false; shopOpen=false;
+  gameplayStop();
+  keys={}; mouseFireHeld=false;
+  if(players[0]){ players[0].input.fireHeld=false; players[0].input.firePressed=false; }
+  if(UI.shopPanel)UI.shopPanel.style.display='none';
+  if(UI.levelComplete)UI.levelComplete.style.display='none';
+  if(UI.campaignVictory)UI.campaignVictory.classList.remove('show');
+  hideGameOver();
+  clearGamepadFocus();
+  if(UI.welcomeScreen)UI.welcomeScreen.style.display='none';
+  setBattleChromeVisible(false);
+  UI.campaignMap.style.display='flex';
+  renderCampaignMap();
+  playBgm(bgmMenu);
+  updateContinueBtn(); updateRecordBox(); updateProgressGates(); updateMetaCoinsDisplay();
+  mapFocus=Math.max(0,Math.min(9,sector-1));
+  gamepadState.mapFocus=mapFocus;
+  requestAnimationFrame(scrollMapToCurrent);
+}
+function openSectorCard(id){
+  const sec=SECTORS[id-1];
+  if(!sec||!UI.cmCard)return;
+  const n=sectorStars(id), done=sectorDone(id), cur=sectorCurrent(id);
+  if(UI.cmCardKicker)UI.cmCardKicker.textContent='СЕКТОР '+id+' ИЗ 10';
+  if(UI.cmCardTitle)UI.cmCardTitle.textContent=sec.name;
+  if(UI.cmCardIco)UI.cmCardIco.innerHTML='<svg viewBox="0 0 24 24"><use href="#'+(SECTOR_ICONS[id]||'i-star')+'"/></svg>';
+  if(UI.cmCardArt){
+    if(id===1){ UI.cmCardArt.style.display='block'; UI.cmCardArt.style.backgroundImage="url('assets/art/sector-01.jpg')"; }
+    else { UI.cmCardArt.style.display='none'; UI.cmCardArt.style.backgroundImage=''; }
+  }
+  const bossText=sec.boss?(' · '+(BOSS_LABEL[sec.boss]||'босс')):'';
+  if(UI.cmCardMeta)UI.cmCardMeta.textContent='Волн: '+sec.waves.length+bossText+' · Звёзд: '+n+'/3';
+  const nw=sectorNewEnemies(id);
+  if(UI.cmCardNew)UI.cmCardNew.textContent='Новые враги: '+(nw.length?nw.join(', '):'нет — разведка боем');
+  if(UI.cmCardCond){
+    const conds=['Пройти сектор','Без потерь жизней',(sec.star3&&sec.star3.text)||'Оба груза'];
+    UI.cmCardCond.innerHTML=conds.map((text,i)=>'<li class="'+(i<n?'on done':'')+'"><span class="st">'+(i<n?'★':'☆')+'</span><span>'+text+'</span></li>').join('');
+  }
+  const j=save.journal[String(id)];
+  if(UI.cmCardJournal){
+    UI.cmCardJournal.style.display=j?'block':'none';
+    UI.cmCardJournal.textContent=j?'«'+j+'»':'';
+  }
+  const act=UI.cmCardAction;
+  if(act){
+    act.disabled=false;
+    if(cur)act.textContent='В бой';
+    else if(done)act.textContent='Повторить';
+    else { act.textContent='Закрыто'; act.disabled=true; }
+  }
+  UI.cmCard.dataset.sector=String(id);
+  UI.cmCard.classList.add('show');
+  if(act&&!act.disabled)act.focus();
+  initAudio();
+}
+function closeSectorCard(){
+  if(!UI.cmCard)return;
+  UI.cmCard.classList.remove('show');
+  const id=Number(UI.cmCard.dataset.sector)||sector;
+  const node=UI.cmRoute&&UI.cmRoute.querySelector('.cmNode[data-sector="'+id+'"]');
+  if(node)node.focus({preventScroll:true});
+}
+function mapOpen(){ return !!(UI.campaignMap&&UI.campaignMap.style.display!=='none'); }
+// Кнопки «меню» и «звук» принадлежат бою: на карте и итоговом экране их нет.
+function setBattleChromeVisible(on){
+  const mb=document.getElementById('menuBtn'), mus=document.getElementById('musicBtn');
+  if(mb)mb.style.display=on?'':'none';
+  if(mus)mus.style.display=on?'':'none';
+  if(UI.volumePopup)UI.volumePopup.style.display='none';
+}
+function mapFocusables(){
+  const route=UI.cmRoute;
+  if(!route)return [];
+  const arr=Array.from(route.querySelectorAll('.cmNode')).map(el=>({el}));
+  [UI.cmFight,UI.ctrlBtn,UI.achBtn,UI.buyCoinsBtn,UI.supportBtn,UI.dailyBtn].forEach(el=>{
+    if(el&&el.style.display!=='none'&&el.offsetParent!==null)arr.push({el});
+  });
+  return arr;
+}
+function mapMoveFocus(delta){
+  const items=mapFocusables();
+  if(!items.length)return;
+  let idx=items.findIndex(it=>it.el===document.activeElement);
+  const hadFocus=idx>=0;
+  if(!hadFocus)idx=Math.max(0,Math.min(items.length-1,mapFocus<0?(sector-1):mapFocus));
+  else idx=(idx+delta+items.length)%items.length;
+  mapFocus=idx;
+  gamepadState.mapFocus=idx;
+  const el=items[idx].el;
+  try{ el.focus({preventScroll:true}); }catch(e){ el.focus(); }
+  if(el.classList&&el.classList.contains('cmNode')&&el.scrollIntoView)el.scrollIntoView({block:'nearest',inline:'center'});
+  document.querySelectorAll('#campaignMap .gp-focus').forEach(n=>n.classList.remove('gp-focus'));
+}
+function updateMapNav(pad,pi){
+  if(UI.cmCard&&UI.cmCard.classList.contains('show')){
+    if(edge(pad,1,'mpCB_'+pi)||edge(pad,9,'mpCS_'+pi))closeSectorCard();
+    else if(edge(pad,0,'mpCA_'+pi)){
+      const a=document.activeElement;
+      if(a&&a.closest&&a.closest('#cmCard'))a.click();
+      else closeSectorCard();
+    }
+    return;
+  }
+  if(edge(pad,14,'mpL_'+pi)||edgeAxis(pad,-2,'mpAL_'+pi))mapMoveFocus(-1);
+  if(edge(pad,15,'mpR_'+pi)||edgeAxis(pad,2,'mpAR_'+pi))mapMoveFocus(1);
+  if(edge(pad,12,'mpU_'+pi)||edgeAxis(pad,-1,'mpAU_'+pi))mapMoveFocus(-1);
+  if(edge(pad,13,'mpD_'+pi)||edgeAxis(pad,1,'mpAD_'+pi))mapMoveFocus(1);
+  if(edge(pad,0,'mpA_'+pi)){
+    const a=document.activeElement;
+    if(a&&a.closest&&a.closest('#campaignMap'))a.click();
+  }
+  const a=document.activeElement;
+  document.querySelectorAll('#campaignMap .gp-focus').forEach(n=>n.classList.remove('gp-focus'));
+  if(a&&a.closest&&a.closest('#campaignMap'))a.classList.add('gp-focus');
 }
 function flashShopBtn(){
   const btn = document.getElementById('shopOpenBtn');
@@ -5077,7 +5436,7 @@ function tryShowBossTip(){
   document.body.appendChild(overlay);
 }
 function startWave(){
-  const sec=SECTORS[sector-1];
+  const sec=SECTORS[playingSector-1];
   wave=Math.max(1,wave+1);
   waveDef=sec.waves[wave-1]||sec.waves[sec.waves.length-1];
   isBossWave=!!waveDef.boss;
@@ -5115,12 +5474,12 @@ function tierForceType(ti){
   return null;
 }
 function spawnEnemy(){
-  const sec=SECTORS[sector-1];
+  const sec=SECTORS[playingSector-1];
   const points=sec.spawns;
   const normalRadius=ENEMY_TIERS[0].radius;
   if(isBossWave&&!bossSpawnedThisWave){
     bossSpawnedThisWave=true;
-    const bt=clamp(6+Math.floor(sector/3),6,9);
+    const bt=clamp(6+Math.floor(playingSector/3),6,9);
     const bossRadius=ENEMY_TIERS[bt].radius+6;
     const bs=pickSpawnPoint(points,bossRadius,20);
     if(!bs){ bossSpawnedThisWave=false; return false; }
@@ -5147,7 +5506,9 @@ function spawnEnemy(){
 function startSector(id){
   const sid=clamp(Math.round(Number(id)||1),1,10);
   const sec=SECTORS[sid-1];
-  sector=sid; level=sid;
+  // sector — указатель прогресса кампании; playingSector — что играем сейчас
+  // (повтор пройденного сектора прогресс не откатывает).
+  playingSector=sid; level=sid;
   // Способности: бесплатные догоняют прогресс; кулдауны и мины — с чистого листа.
   grantFreeAbilities();
   abilityCd=[0,0]; mines=[];
@@ -5184,6 +5545,7 @@ function startSector(id){
   UI.shopPanel.style.display='none'; UI.levelComplete.style.display='none'; UI.bossWarning.style.display='none';
   UI.exitConfirm.classList.remove('show'); UI.flash.classList.remove('on');
   UI.menu.style.display='none'; if(UI.welcomeScreen)UI.welcomeScreen.style.display='none';
+  setBattleChromeVisible(true);
   if(UI.restartBtn)UI.restartBtn.textContent=t('toMenuBtn');
   gameRunning=true; gamePaused=true; shopOpen=false;
   updateUI(); updateWeaponBar();
@@ -5266,7 +5628,7 @@ function handleBuy(packKey, btn){
       coins += pack.amount;
       metaCoins += pack.amount;
       stats.totalCoinsEarned += pack.amount;
-      cloudSync(); updateUI();
+      cloudSync(); updateUI(); updateMapHeader();
       showToast(t('buySuccess'), true);
       try { Stats.track('purchase', { item: pack.id, currency: isOK() ? 'OK' : 'votes', amount: pack.amount }); } catch(e){}
       if(UI.buyCoinsPanel) UI.buyCoinsPanel.style.display = 'none';
@@ -5312,13 +5674,13 @@ function bindUI(){
     });
   }
 
-  UI.startBtn.addEventListener('click', e=>{
+  if(UI.startBtn)UI.startBtn.addEventListener('click', e=>{
     e.preventDefault(); initAudio();
     newCampaign();
   });
-  UI.continueGameBtn.addEventListener('click', e=>{
+  if(UI.continueGameBtn)UI.continueGameBtn.addEventListener('click', e=>{
     e.preventDefault(); initAudio();
-    continueCampaign();
+    showCampaignMap();
   });
   UI.achBtn.addEventListener('click', ()=>{ initAudio(); if(UI.settingsPanel)UI.settingsPanel.style.display='none'; if(UI.buyCoinsPanel)UI.buyCoinsPanel.style.display='none'; openAchievements(); });
   UI.ctrlBtn.addEventListener('click', ()=>{ initAudio(); if(UI.achievementPanel)UI.achievementPanel.style.display='none'; if(UI.buyCoinsPanel)UI.buyCoinsPanel.style.display='none'; openSettings(); });
@@ -5340,11 +5702,35 @@ function bindUI(){
     }else location.reload();
   });
   if(UI.welcomePlayBtn)UI.welcomePlayBtn.addEventListener('click',()=>{
+    initAudio();
     UI.welcomeScreen.style.display='none';
-    // Кампания уже начата — продолжаем с текущего сектора, иначе с первого.
-    if(save.tutorialDone || sector>1 || Object.keys(stars||{}).length>0) continueCampaign();
+    // Есть прогресс — открываем карту с подсвеченным сектором, иначе сразу бой с 1-го.
+    if(save.tutorialDone || sector>1 || Object.keys(stars||{}).length>0) showCampaignMap();
     else newCampaign();
   });
+  if(UI.welcomeGear)UI.welcomeGear.addEventListener('click',()=>{ initAudio(); openSettings(); });
+  // Карта кампании: узлы, карточка сектора, кнопки хаба.
+  if(UI.cmRoute)UI.cmRoute.addEventListener('click',e=>{
+    const node=e.target.closest&&e.target.closest('.cmNode');
+    if(node)openSectorCard(Number(node.dataset.sector));
+  });
+  if(UI.cmRoute)UI.cmRoute.addEventListener('keydown',e=>{
+    const node=e.target.closest&&e.target.closest('.cmNode');
+    if(node&&(e.code==='Enter'||e.code==='Space')){ e.preventDefault(); openSectorCard(Number(node.dataset.sector)); }
+  });
+  if(UI.cmFight)UI.cmFight.addEventListener('click',()=>{ initAudio(); startSector(sector); });
+  if(UI.cmCardClose)UI.cmCardClose.addEventListener('click',()=>closeSectorCard());
+  if(UI.cmCard)UI.cmCard.addEventListener('click',e=>{ if(e.target===UI.cmCard)closeSectorCard(); });
+  if(UI.cmCardAction)UI.cmCardAction.addEventListener('click',()=>{
+    if(!UI.cmCard)return;
+    const id=Number(UI.cmCard.dataset.sector)||sector;
+    if(sectorLocked(id))return;
+    initAudio();
+    closeSectorCard();
+    startSector(id);
+  });
+  if(UI.cvNgPlus)UI.cvNgPlus.addEventListener('click',()=>{ initAudio(); startNgPlus(); });
+  if(UI.cvToMap)UI.cvToMap.addEventListener('click',()=>{ initAudio(); UI.campaignVictory.classList.remove('show'); levelCompleteOpen=false; showCampaignMap(); });
   UI.achCloseX.addEventListener('click', ()=>closePanel('achievementPanel'));
   const btl = document.getElementById('btnTrainToLevels');
   if(btl) btl.addEventListener('click', e=>{ e.preventDefault(); });
@@ -5352,14 +5738,14 @@ function bindUI(){
   if(btr) btr.addEventListener('click', e=>{ e.preventDefault(); });
   const btm = document.getElementById('btnTrainToMenu');
   if(btm) btm.addEventListener('click', e=>{ e.preventDefault(); trainToMenu(); });
-  UI.rateBtn.addEventListener('click', ()=>{ initAudio(); tryRateGame(); });
+  if(UI.rateBtn)UI.rateBtn.addEventListener('click', ()=>{ initAudio(); tryRateGame(); });
   const sb = document.getElementById('supportBtn');
   if(sb) sb.addEventListener('click', e=>{
     e.preventDefault(); initAudio(); trySupport();
   });
 
-  UI.langPrev.addEventListener('click', ()=>{ initAudio(); cycleLang(-1); });
-  UI.langNext.addEventListener('click', ()=>{ initAudio(); cycleLang(1); });
+  if(UI.langPrev)UI.langPrev.addEventListener('click', ()=>{ initAudio(); cycleLang(-1); });
+  if(UI.langNext)UI.langNext.addEventListener('click', ()=>{ initAudio(); cycleLang(1); });
 
   UI.diffPrev.addEventListener('click', ()=>{ initAudio(); cycleDiff(-1); });
   UI.diffNext.addEventListener('click', ()=>{ initAudio(); cycleDiff(1); });
@@ -5380,11 +5766,9 @@ function bindUI(){
   UI.exitConfirmNo.addEventListener('click', ()=>{ initAudio(); closeExitConfirm(); });
   document.getElementById('restartBtn').addEventListener('click', ()=>{
     hideGameOver();
-    // После провала — перезапуск этого же сектора, иначе выход в меню.
-    if(sectorFailed){ startSector(sector); return; }
-    UI.menu.style.display='flex';
-    gameRunning=false; gamePaused=false;
-    updateContinueBtn(); updateRecordBox();
+    // После провала — перезапуск того же сектора, иначе на карту.
+    if(sectorFailed){ sectorFailed=false; startSector(playingSector); return; }
+    showCampaignMap();
   });
   if(UI.lcNextBtn) UI.lcNextBtn.addEventListener('click', e=>{
     e.preventDefault(); initAudio(); lcNextAction();
@@ -5629,6 +6013,56 @@ function runSelfTest(){
   applySaveV2(bakAb);
   add(coins===bakAb.coins,'selftest: состояние восстановлено после проверки покупки');
 
+  // 8. Карта кампании (Э5): узлы, звёзды, состояния, карточка, повтор, журнал.
+  const bakSector=sector, bakStars={...stars}, bakJournal={...save.journal};
+  sector=4; stars={'1':3,'2':2,'3':1}; save.journal={};
+  const mapNodes=renderCampaignMap();
+  add(mapNodes.length===10,'карта: узлов 10');
+  add(mapNodes.length===SECTORS.length&&mapNodes.every((n,i)=>Number(n.dataset.sector)===SECTORS[i].id&&n.querySelector('.cmName').textContent===SECTORS[i].name),'карта: узлы соответствуют SECTORS');
+  add(mapNodes[0].classList.contains('done')&&mapNodes[0].querySelectorAll('.cmStar.on').length===3,'карта: сектор 1 пройден, 3 звезды');
+  add(mapNodes[1].querySelectorAll('.cmStar.on').length===2,'карта: сектор 2 — 2 звезды');
+  add(mapNodes[3].classList.contains('current')&&!mapNodes[3].classList.contains('done'),'карта: сектор 4 текущий, пульсирует');
+  add(mapNodes[4].classList.contains('locked'),'карта: сектор 5 закрыт');
+  add(totalStars()===6,'карта: сумма звёзд 6');
+  openSectorCard(4);
+  add(UI.cmCard.classList.contains('show')&&UI.cmCardAction.textContent==='В бой','карточка сектора 4: кнопка «В бой»');
+  add(UI.cmCardMeta.textContent.indexOf('Волн: 4')===0,'карточка сектора 4: 4 волны');
+  add(UI.cmCardCond.querySelectorAll('li').length===3,'карточка: три условия звёзд');
+  closeSectorCard();
+  add(sectorNewEnemies(5).some(x=>x.indexOf('Бронепоезд')>=0),'карточка: в секторе 5 новый босс «Бронепоезд»');
+  // Повтор пройденного сектора: прогресс не откатывается, звёзды не уменьшаются.
+  sector=7; stars={'1':3,'2':3};
+  mergeSectorStars(2,1); advanceCampaignSector(2);
+  add(sector===7&&sectorStars(2)===3,'повтор: sector не откатился, звёзды не уменьшились');
+  mergeSectorStars(2,2);
+  add(sectorStars(2)===3,'повтор: звёзды обновляются только вверх');
+  // Журнал: только сектора 1..10 и только строки.
+  const mJ=migrateSave({v:2,sector:4,journal:{1:'строка',7:'семь',99:'нет',2:123}});
+  add(mJ.journal['1']==='строка'&&mJ.journal['7']==='семь'&&mJ.journal['99']===undefined&&mJ.journal['2']===undefined,'сейв: journal — только сектора 1..10 и строки');
+  add(same(mJ,migrateSave(mJ)),'сейв: journal миграция идемпотентна');
+  const fullJournal={};
+  for(const sec of SECTORS)fullJournal[sec.id]=sec.journal;
+  const allStars={}; for(let i=1;i<=10;i++)allStars[String(i)]=3;
+  const allSkills={}; for(const sk of SAVE_SKILLS)allSkills[sk.id]=9;
+  const allWeapons={}; for(const w of WEAPONS)allWeapons[w.id]=true;
+  const allAch={}; for(const a of ACHIEVEMENTS)allAch[a.id]=true;
+  const fullSave=migrateSave({
+    v:2,sector:10,stars:allStars,coins:999999999,ngPlus:1,journal:fullJournal,relicsRun:RELIC_IDS.slice(),
+    skills:allSkills,weapons:allWeapons,weaponId:'laser',
+    abilities:{owned:ABILITY_IDS.slice(),slots:['mines','repair']},
+    achievements:allAch,
+    stats:{totalKills:99999,totalCoins:999999,totalCoinsEarned:999999,totalBossKills:999,maxLevel:10,sectorsCleared:10,starsTotal:30,bossFlawless:9,campaignsCleared:9,ngPlusCleared:9,noDamageWins:9,noDeathWins:9,bestStreak:999,weaponKills:{cannon:99,mg:99,sniper:99,flame:99,rocket:99,laser:99}},
+    settings:{volMaster:.5,volStreak:.5,volMusicMenu:.5,volMusicBattle:.5,volMusic:.5,music:true,lang:'ru',difficulty:'hard',selectedDifficulty:'hard'},
+    tutorialFlags:{tutorialDone:true,sector1Done:true,seenEnemies:{artillery:true,spook:true,pt:true,fast:true,flanker:true,boss:true,heavy:true},seenDeathTip:true,seenBossTip:true},
+    daily:{lastClaim:999999,streak:6},
+    purchasedWeapons:allWeapons,
+    controls:{p1Control:'gp1',keyCfg:{p1:{up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',fire:'Space'}},padCfg:{gp1:{fire:7,interact:0,prevW:4,nextW:6}}}
+  });
+  const fullLen=JSON.stringify(fullSave).length;
+  add(fullLen<4000,'сейв: '+fullLen+' байт с полным журналом (<4000)');
+  sector=bakSector; stars=bakStars; save.journal=bakJournal;
+  renderCampaignMap();
+
   return selftestWrite(lines);
 }
 
@@ -5639,6 +6073,7 @@ window.addEventListener('load', async ()=>{
   resizeOverlay();
   window.addEventListener('resize',resizeOverlay);
   cacheUI();
+  initMapBackground();
 
   // [iOS-FIX] UI не блокируем — Platform.init и loadProgress идут в фоне
 
@@ -5683,11 +6118,11 @@ window.addEventListener('load', async ()=>{
   lastFrameTs=0;
   window._rafId=requestAnimationFrame(gameLoop);
 
-  // [iOS-FIX] Показываем Welcome сразу, до await. Если tutorialDone подтянется из облака — переключим на menu ниже.
+  // [iOS-FIX] Показываем Welcome сразу, до await. Прогресс догрузим ниже.
   const ml = document.getElementById('menuLoading');
   if(ml) ml.remove();
   UI.welcomeScreen.style.display='flex';
-  UI.menu.style.display='none';
+  UI.campaignMap.style.display='none';
 
   // === 2. АСИНХРОННАЯ ИНИЦИАЛИЗАЦИЯ VK — не блокирует UI ===
   try{ await Platform.init(); }catch(e){ log('Platform.init error:', e); }
@@ -5701,12 +6136,7 @@ window.addEventListener('load', async ()=>{
     updateContinueBtn();
   }
 
-  // [iOS-FIX] Кампания уже начата — сразу в меню, иначе остаёмся на Welcome.
-  if(!gameRunning && (sector>1 || Object.keys(stars||{}).length>0)){
-    UI.welcomeScreen.style.display='none';
-    UI.menu.style.display='flex';
-    const _sb=document.getElementById('shopOpenBtn'); if(_sb) _sb.style.display='none';
-  }
+  // Прогресс есть — Welcome остаётся, карта откроется по «Играть» (Э5).
   if(!isVK() && !isOK()){
     const co = document.getElementById('cloudOffline');
     if(co) co.style.display = 'inline-block';
@@ -5715,9 +6145,23 @@ window.addEventListener('load', async ()=>{
     try{ runSelfTest(); }
     catch(e){ selftestWrite(['FAIL selftest: '+((e&&e.message)||String(e))]); }
   }
-  // ?sector=N — сразу начать бой с сектора N (отладка).
-  const sectorParam=Math.round(Number(new URLSearchParams(location.search).get('sector')));
-  if(sectorParam>=1&&sectorParam<=10){
+  // Отладка карты: ?sector=N&stars=K — прогресс N и K звёзд, открыть карту.
+  // ?map=1 — открыть карту как есть.
+  const params=new URLSearchParams(location.search);
+  const starsParam=params.has('stars')?Math.round(Number(params.get('stars'))):null;
+  const sectorParam=Math.round(Number(params.get('sector')));
+  if(sectorParam>=1&&sectorParam<=10&&starsParam!==null){
+    sector=clamp(sectorParam,1,10);
+    stars={};
+    let left=clamp(starsParam,0,30);
+    for(let i=1;i<=10&&left>0;i++){ const put=Math.min(3,left); stars[String(i)]=put; left-=put; }
+    save.journal={};
+    for(const sec of SECTORS)if(sectorDone(sec.id)&&sec.journal)save.journal[String(sec.id)]=sec.journal;
+    try{ showCampaignMap(); }catch(e){ log('map param error:', e); }
+  } else if(params.get('map')==='1'){
+    try{ showCampaignMap(); }catch(e){ log('map param error:', e); }
+  } else if(sectorParam>=1&&sectorParam<=10){
+    // ?sector=N — сразу начать бой с сектора N (отладка).
     try{ startSector(sectorParam); }catch(e){ log('sector param error:', e); }
   }
   log('Boot OK — tanks-vk v1 (Platform)');

@@ -28,6 +28,8 @@
   var extra = [];
   if(q.get('touch') === '1') extra.push('touch=1');
   if(q.get('sector')) extra.push('sector=' + encodeURIComponent(q.get('sector')));
+  if(q.get('stars')) extra.push('stars=' + encodeURIComponent(q.get('stars')));
+  if(q.get('map')) extra.push('map=' + encodeURIComponent(q.get('map')));
   if(extra.length) stage.src = '../index.html?' + extra.join('&');
 
   stage.width = W; stage.height = H;
@@ -115,12 +117,12 @@
     });
   }
 
-  // Из боя в меню: #menuBtn -> подтверждение выхода -> меню.
+  // Из боя на карту кампании: #menuBtn -> подтверждение выхода -> карта.
   function toMenu(){
     return startBattle()
       .then(function(){ return clickWhenVisible('#menuBtn', 8000, 'menuBtn'); })
       .then(function(){ return clickWhenVisible('#exitConfirmYes', 8000, 'exitConfirmYes'); })
-      .then(function(){ return waitFor(function(){ return vs('#menu'); }, 12000, 'menu visible'); });
+      .then(function(){ return waitFor(function(){ return vs('#campaignMap'); }, 12000, 'campaignMap visible'); });
   }
 
   // Бой на заданном секторе с прогрессом (Э3б: способности).
@@ -146,6 +148,191 @@
       return boot().then(function(){
         return waitFor(function(){ return vs('#welcomePlayBtn'); }, 12000, 'welcomePlayBtn visible');
       });
+    },
+    // Отладочный параметр ?sector=4&stars=12: карта сразу на секторе 4 с 12 звёздами.
+    mapparam: function(){
+      return waitFor(function(){ return vs('#campaignMap') && all('#cmRoute .cmNode').length === 10; }, 25000, 'campaignMap from URL')
+        .then(function(){ return waitGameMs(300); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({sector:sector,stars:totalStars(),cur:(document.querySelector("#cmRoute .cmNode.current")||{dataset:{}}).dataset.sector,label:document.getElementById("cmStars").textContent})'));
+          hlog('mapparam ' + JSON.stringify(s));
+          if(s.sector !== 4 || s.stars !== 12 || s.cur !== '4' || s.label !== '12/30') throw new Error('map param wrong: ' + JSON.stringify(s));
+        });
+    },
+    welcomegear: function(){
+      return scenarios.welcome()
+        .then(function(){ return clickWhenVisible('#welcomeGear', 6000, 'welcomeGear'); })
+        .then(function(){ return waitFor(function(){ return vs('#settingsPanel'); }, 8000, 'settingsPanel'); });
+    },
+    // «Купить монеты» с карты открывает панель покупки.
+    buycoins: function(){
+      return scenarios.map()
+        .then(function(){ return clickWhenVisible('#buyCoinsBtn', 6000, 'buyCoinsBtn'); })
+        .then(function(){ return waitFor(function(){ return vs('#buyCoinsPanel'); }, 8000, 'buyCoinsPanel'); });
+    },
+    // Карта кампании: новый игрок, сектор 1.
+    map: function(){
+      return boot()
+        .then(function(){ stage.contentWindow.eval('showCampaignMap()'); hlog('showCampaignMap()'); })
+        .then(function(){ return waitFor(function(){ return vs('#campaignMap') && all('#cmRoute .cmNode').length === 10; }, 10000, 'campaignMap 10 nodes'); })
+        .then(function(){ return waitGameMs(350); });
+    },
+    // Карта на секторе 4 с 12 звёздами (пройденные узлы 1-4).
+    map4: function(){
+      return boot()
+        .then(function(){
+          stage.contentWindow.eval('sector=4; stars={1:3,2:3,3:3,4:3}; save.journal={}; for(var i=1;i<=4;i++)save.journal[String(i)]=SECTORS[i-1].journal; showCampaignMap()');
+          hlog('sector=4 stars=12');
+        })
+        .then(function(){ return waitFor(function(){ return vs('#campaignMap') && all('#cmRoute .cmNode').length === 10; }, 10000, 'campaignMap 10 nodes'); })
+        .then(function(){ return waitGameMs(350); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({sector:sector,stars:totalStars(),nodes:document.querySelectorAll("#cmRoute .cmNode").length,done:document.querySelectorAll("#cmRoute .cmNode.done").length,cur:document.querySelectorAll("#cmRoute .cmNode.current").length})'));
+          hlog('map4 ' + JSON.stringify(s));
+          if(s.stars !== 12 || s.nodes !== 10 || s.cur !== 1) throw new Error('map4 state wrong: ' + JSON.stringify(s));
+        });
+    },
+    // Карточка сектора 1 (новый игрок): иллюстрация и «В бой».
+    mapcard1: function(){
+      return scenarios.map()
+        .then(function(){ stage.contentWindow.eval('openSectorCard(1)'); hlog('openSectorCard(1)'); })
+        .then(function(){ return waitFor(function(){ var el=$('#cmCard'); return el && el.classList.contains('show'); }, 8000, 'sector card'); })
+        .then(function(){ return waitGameMs(250); });
+    },
+    // Карточка пройденного сектора 3: звёзды, условия, журнал, «Повторить».
+    mapcard: function(){
+      return scenarios.map4()
+        .then(function(){ return waitGameMs(150); })
+        .then(function(){ stage.contentWindow.eval('openSectorCard(3)'); hlog('openSectorCard(3)'); })
+        .then(function(){ return waitFor(function(){ var el=$('#cmCard'); return el && el.classList.contains('show'); }, 8000, 'sector card'); })
+        .then(function(){
+          var t = stage.contentWindow.eval('document.getElementById("cmCardAction").textContent');
+          hlog('card action=' + t);
+          if(t !== 'Повторить') throw new Error('card action should be Повторить, got ' + t);
+        });
+    },
+    // Финальный экран «Вышел к своим»: сектор 10 пройден.
+    victory: function(){
+      return startBattle()
+        .then(function(){ return waitGameMs(900); })
+        .then(function(){
+          stage.contentWindow.eval('playingSector=10; sector=10; stars={1:3,2:3,3:3,4:3,5:3,6:3,7:3,8:3,9:3}; cratesOpened=2; sectorDeaths=0; save.journal={}; for(var i=1;i<=9;i++)save.journal[String(i)]=SECTORS[i-1].journal; sectorComplete()');
+          hlog('sectorComplete(10)');
+        })
+        .then(function(){ return waitFor(function(){ return vs('#campaignVictory'); }, 8000, 'campaignVictory'); })
+        .then(function(){ return waitGameMs(300); });
+    },
+    // Поток с прогрессом: Welcome → «Играть» → карта, текущий узел подсвечен.
+    flow: function(){
+      return boot()
+        .then(function(){
+          stage.contentWindow.eval('applySaveV2({v:2,sector:4,stars:{1:3,2:2,3:1},coins:5000}); saveAll()');
+          hlog('progress sector=4');
+        })
+        .then(function(){ return clickWhenVisible('#welcomePlayBtn', 8000, 'welcomePlayBtn'); })
+        .then(function(){ return waitFor(function(){ return vs('#campaignMap'); }, 10000, 'campaignMap'); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({sector:sector,cur:(document.querySelector("#cmRoute .cmNode.current")||{dataset:{}}).dataset.sector,shown:document.getElementById("cmProgress").textContent})'));
+          hlog('flow ' + JSON.stringify(s));
+          if(s.cur !== '4') throw new Error('current node ' + s.cur);
+        });
+    },
+    // Магазин → «На карту» (через подтверждение) ведёт на карту.
+    shopexit: function(){
+      return startBattle()
+        .then(function(){ return waitGameMs(700); })
+        .then(function(){ return clickWhenVisible('#shopOpenBtn', 6000, 'shopOpenBtn'); })
+        .then(function(){ return waitFor(function(){ return vs('#shopPanel'); }, 8000, 'shopPanel'); })
+        .then(function(){ return clickWhenVisible('#shopExitBtn', 6000, 'shopExitBtn'); })
+        .then(function(){ return clickWhenVisible('#exitConfirmYes', 6000, 'exitConfirmYes'); })
+        .then(function(){ return waitFor(function(){ return vs('#campaignMap'); }, 10000, 'campaignMap'); });
+    },
+    // Клавиатура на карте: стрелки водят фокус по узлам, Enter открывает карточку, Esc закрывает.
+    keyboard: function(){
+      function key(code){
+        stage.contentWindow.eval('document.dispatchEvent(new KeyboardEvent("keydown",{code:"'+code+'",bubbles:true,cancelable:true}))');
+      }
+      return scenarios.map4()
+        .then(function(){ key('ArrowRight'); key('ArrowRight'); return waitGameMs(120); })
+        .then(function(){
+          var f = stage.contentWindow.eval('(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.sector)||""');
+          hlog('focus after 2x right=' + f);
+          if(f !== '5') throw new Error('keyboard focus ' + f);
+          key('Enter'); return waitGameMs(200);
+        })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({open:document.getElementById("cmCard").classList.contains("show"),act:document.getElementById("cmCardAction").textContent,dis:document.getElementById("cmCardAction").disabled})'));
+          hlog('locked card ' + JSON.stringify(s));
+          if(!s.open || s.act !== 'Закрыто' || s.dis !== true) throw new Error('locked card wrong');
+          key('Escape'); return waitGameMs(150);
+        })
+        .then(function(){
+          var open = stage.contentWindow.eval('document.getElementById("cmCard").classList.contains("show")');
+          if(open) throw new Error('card did not close on Escape');
+          key('ArrowLeft'); key('Enter'); return waitGameMs(200);
+        })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({open:document.getElementById("cmCard").classList.contains("show"),act:document.getElementById("cmCardAction").textContent})'));
+          hlog('current card ' + JSON.stringify(s));
+          if(!s.open || s.act !== 'В бой') throw new Error('current card wrong: ' + JSON.stringify(s));
+        });
+    },
+    // После сектора: итог → реликвия → «На карту» → карта, следующий узел текущий.
+    afterwin: function(){
+      return startBattle()
+        .then(function(){ return waitGameMs(700); })
+        .then(function(){ stage.contentWindow.eval('cratesOpened=2; sectorDeaths=0; sectorComplete()'); hlog('sectorComplete'); })
+        .then(function(){ return waitFor(function(){ return vs('#levelComplete'); }, 8000, 'levelComplete'); })
+        .then(function(){ stage.contentWindow.eval('pickRelic(RELIC_IDS[0])'); hlog('relic picked'); })
+        .then(function(){ return clickWhenVisible('#lcNextBtn', 6000, 'lcNextBtn'); })
+        .then(function(){ return waitFor(function(){ return vs('#campaignMap'); }, 10000, 'campaignMap'); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({sector:sector,cur:(document.querySelector("#cmRoute .cmNode.current")||{dataset:{}}).dataset.sector,done:document.querySelectorAll("#cmRoute .cmNode.done").length,relics:relicsRun.length})'));
+          hlog('afterwin ' + JSON.stringify(s));
+          if(s.sector !== 2 || s.cur !== '2') throw new Error('after win state ' + JSON.stringify(s));
+        });
+    },
+    // «Вышел к своим» → «Начать забег+»: реликвии сброшены, ngPlus++, сектор 1, звёзды целы.
+    ngplus: function(){
+      return scenarios.victory()
+        .then(function(){ return clickWhenVisible('#cvNgPlus', 6000, 'cvNgPlus'); })
+        .then(function(){ return waitFor(function(){ return vs('#shopOpenBtn'); }, 10000, 'sector 1 battle'); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({ng:ngPlus,sector:sector,relics:relicsRun.length,stars:totalStars(),playing:playingSector})'));
+          hlog('ngplus ' + JSON.stringify(s));
+          if(s.ng !== 1 || s.sector !== 1 || s.playing !== 1 || s.relics !== 0 || s.stars < 27) throw new Error('ng+ state ' + JSON.stringify(s));
+        });
+    },
+    // Повтор пройденного сектора не откатывает прогресс и не снижает звёзды.
+    retry: function(){
+      return startBattle()
+        .then(function(){ return waitGameMs(600); })
+        .then(function(){
+          stage.contentWindow.eval('sector=7; stars={1:3,2:1}; saveAll(); showCampaignMap(); openSectorCard(2)');
+          hlog('replay sector 2 at progress 7');
+        })
+        .then(function(){
+          var act = stage.contentWindow.eval('document.getElementById("cmCardAction").textContent');
+          if(act !== 'Повторить') throw new Error('replay card action=' + act);
+          stage.contentWindow.eval('closeSectorCard(); startSector(2)');
+        })
+        .then(function(){
+          return waitFor(function(){
+            var el = $('#levelIntro');
+            return el && !el.classList.contains('show');
+          }, 10000, 'sector intro closed');
+        })
+        .then(function(){
+          stage.contentWindow.eval('cratesOpened=2; sectorDeaths=0; sectorComplete()');
+          hlog('sectorComplete(2) replay');
+        })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({sector:sector,stars:sectorStars(2),saved:JSON.parse(localStorage.getItem(getSaveKey())).sector})'));
+          hlog('retry ' + JSON.stringify(s));
+          if(s.sector !== 7) throw new Error('sector rolled back to ' + s.sector);
+          if(s.stars < 1) throw new Error('stars lost: ' + s.stars);
+          if(s.saved !== 7) throw new Error('saved sector rolled back to ' + s.saved);
+        });
     },
     menu: function(){
       return toMenu();
