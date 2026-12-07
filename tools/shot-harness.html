@@ -24,6 +24,12 @@
   var stage = document.getElementById('stage');
   var errBox = document.getElementById('err');
 
+  // ?touch=1 (и ?sector=N) прокидываем в игру — нужно для тач-эмуляции кадров.
+  var extra = [];
+  if(q.get('touch') === '1') extra.push('touch=1');
+  if(q.get('sector')) extra.push('sector=' + encodeURIComponent(q.get('sector')));
+  if(extra.length) stage.src = '../index.html?' + extra.join('&');
+
   stage.width = W; stage.height = H;
   stage.style.width = W + 'px'; stage.style.height = H + 'px';
 
@@ -117,6 +123,24 @@
       .then(function(){ return waitFor(function(){ return vs('#menu'); }, 12000, 'menu visible'); });
   }
 
+  // Бой на заданном секторе с прогрессом (Э3б: способности).
+  function startBattleAt(sectorNo, starsObj){
+    return startBattle()
+      .then(function(){ return waitGameMs(500); })
+      .then(function(){
+        var w = stage.contentWindow;
+        w.eval('sector=' + sectorNo + '; stars=' + JSON.stringify(starsObj) + '; grantFreeAbilities(); startSector(' + sectorNo + ')');
+        hlog('startSector(' + sectorNo + ')');
+      })
+      .then(function(){
+        return waitFor(function(){
+          var el = $('#levelIntro');
+          return el && !el.classList.contains('show');
+        }, 10000, 'sector intro closed');
+      })
+      .then(function(){ return waitGameMs(500); });
+  }
+
   var scenarios = {
     welcome: function(){
       return boot().then(function(){
@@ -165,6 +189,82 @@
       return scenarios.shop()
         .then(function(){ return clickWhenVisible('#shopTabs .tab[data-tab="supply"]', 6000, 'supply tab'); })
         .then(function(){ return waitFor(function(){ return $('#tabContent .skill-btn'); }, 8000, 'supply skills'); });
+    },
+    // Магазин на вкладке «Умения» (Э3б).
+    shopabilities: function(){
+      return startBattleAt(5, {1:3,2:3})
+        .then(function(){ stage.contentWindow.eval('coins=12000'); return waitGameMs(100); })
+        .then(function(){ return clickWhenVisible('#shopOpenBtn', 6000, 'shopOpenBtn click'); })
+        .then(function(){ return waitFor(function(){ return vs('#shopPanel'); }, 8000, 'shopPanel'); })
+        .then(function(){ return clickWhenVisible('#shopTabs .tab[data-tab="abilities"]', 6000, 'abilities tab'); })
+        .then(function(){ return waitFor(function(){ return $('#tabContent .skill-btn'); }, 8000, 'ability rows'); });
+    },
+    // Магазин «Умения» в первом секторе: вкладка видна, бесплатные заперты, платные доступны.
+    shopabilities1: function(){
+      return startBattle()
+        .then(function(){ return waitGameMs(800); })
+        .then(function(){ return clickWhenVisible('#shopOpenBtn', 6000, 'shopOpenBtn click'); })
+        .then(function(){ return waitFor(function(){ return vs('#shopPanel'); }, 8000, 'shopPanel'); })
+        .then(function(){ return clickWhenVisible('#shopTabs .tab[data-tab="abilities"]', 6000, 'abilities tab'); })
+        .then(function(){ return waitFor(function(){ return $('#tabContent .skill-btn'); }, 8000, 'ability rows'); });
+    },
+    // Сектор 1: кнопок способностей нет вообще.
+    abilities1: function(){
+      return startBattle()
+        .then(function(){ return waitGameMs(800); })
+        .then(function(){
+          var w = stage.contentWindow;
+          var res = JSON.parse(w.eval('JSON.stringify({equipped:abilitySlots().filter(Boolean).length,owned:save.abilities.owned.length,bar:(function(){var b=document.getElementById("abilityBar");return b?getComputedStyle(b).display:"none";})()})'));
+          hlog('sector1 ' + JSON.stringify(res));
+          if(res.equipped !== 0 || res.owned !== 0) throw new Error('sector 1 should have no abilities');
+          if(res.bar !== 'none') throw new Error('ability bar visible in sector 1');
+        });
+    },
+    // Сектор 2: одна способность (Рывок) в HUD.
+    abilities2: function(){
+      return startBattleAt(2, {1:3})
+        .then(function(){
+          var n = stage.contentWindow.eval('abilitySlots().filter(Boolean).length');
+          hlog('sector2 equipped=' + n);
+          if(n !== 1) throw new Error('sector 2 expected 1 ability, got ' + n);
+        });
+    },
+    // Сектор 3: две способности и кулдаун на первой.
+    abilities3: function(){
+      return startBattleAt(3, {1:3,2:3})
+        .then(function(){
+          stage.contentWindow.eval('abilityCd=[7.4,3.2]; updateAbilityBar()');
+          hlog('cooldowns set');
+          return waitGameMs(150);
+        })
+        .then(function(){
+          var n = stage.contentWindow.eval('abilitySlots().filter(Boolean).length');
+          hlog('sector3 equipped=' + n + ' cd=' + stage.contentWindow.eval('abilityCd[0].toFixed(1)'));
+          if(n !== 2) throw new Error('sector 3 expected 2 abilities, got ' + n);
+        });
+    },
+    // ПК: направление снаряда строго по корпусу.
+    pcaim: function(){
+      return startBattle()
+        .then(function(){ return waitGameMs(900); })
+        .then(function(){
+          var w = stage.contentWindow;
+          var res = JSON.parse(w.eval('(function(){var p=players[0];p.bodyAngle=0;bullets=[];p.fireCooldown=0;p.fire();var b=bullets[bullets.length-1];return JSON.stringify({diff:Math.abs(Math.atan2(b.vy,b.vx)-p.bodyAngle)});})()'));
+          hlog('pc aim diff=' + res.diff);
+          if(res.diff > 1e-6) throw new Error('PC bullet not along body: ' + res.diff);
+        });
+    },
+    // Тач (?touch=1): ассист доводит снаряд по врагу в пределах ±8°.
+    touchassist: function(){
+      return startBattle()
+        .then(function(){ return waitGameMs(900); })
+        .then(function(){
+          var w = stage.contentWindow;
+          var res = JSON.parse(w.eval('(function(){var p=players[0];p.bodyAngle=0;bullets=[];enemies=[];var a=5*Math.PI/180;var e=new EnemyTank(p.x+Math.cos(a)*300,p.y+Math.sin(a)*300,0);e.spawnTime=0;enemies.push(e);p.fireCooldown=0;p.fire();var b=bullets[bullets.length-1];var ang=Math.atan2(b.vy,b.vx);enemies=[];return JSON.stringify({isTouch:IS_TOUCH,angleDeg:ang*180/Math.PI,diffDeg:Math.abs(ang-a)*180/Math.PI});})()'));
+          hlog('touch assist ' + JSON.stringify(res));
+          if(!res.isTouch) throw new Error('touch flag not applied');
+          if(res.diffDeg > 0.2) throw new Error('assist did not snap bullet: ' + res.diffDeg);
+        });
     },
     // Всплывающий текст бонуса «Ярость 8 с».
     bonus: function(){

@@ -8,6 +8,7 @@ _CONTEXT.md
 _SESSION_*.md
 memory_*.txt
 backups/
+shots/
 *.bak
 *.backup-*
 patch-*.js

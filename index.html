@@ -440,6 +440,7 @@ html,body{background:#eef2e9;color:#22302a}
 <div class="shopTabs" id="shopTabs">
 <button class="tab active" data-tab="tank" data-i18n="tabTank">Танк</button>
 <button class="tab" data-tab="supply" data-i18n="tabSupply">Снабжение</button>
+<button class="tab" data-tab="abilities" data-i18n="tabAbilities">Умения</button>
 <button class="tab" data-tab="weapons" data-i18n="tabWeapons">Пушки</button>
 <button class="tab" data-tab="vip">За голоса</button>
 </div>
@@ -910,9 +911,16 @@ easy:'Легкий', normal:'Средний', hard:'Тяжелый',
 langAuto:'Авто', langRu:'Русский', langEn:'English',
 newGame:'НОВАЯ ИГРА', continueGame:'ПРОДОЛЖИТЬ', achBtn:'Достижения', settingsBtn:'Настройки',
 recLevel:'Сектор:', recCoins:'Всего:', recKills:'Убийств:',
-hintText:'Мышь — башня · ЛКМ — огонь · WASD — движение · Tab — магазин',
+hintText:'WASD — движение · ЛКМ — огонь · Q/E — способности · Tab — магазин',
 shop:'МАГАЗИН', statsBtn:' Статистика', statsBtnHide:' Скрыть',
-tabTank:'Танк', tabSupply:'Снабжение', tabWeapons:'Пушки',
+tabTank:'Танк', tabSupply:'Снабжение', tabWeapons:'Пушки', tabAbilities:'Умения',
+ab_dash:'Рывок', ab_shield:'Щит', ab_salvo:'Залп', ab_repair:'Ремонт', ab_mines:'Мины',
+ab_dash_d:'×2 скорость на 0,8 с и неуязвимость', ab_shield_d:'4 с неуязвимости',
+ab_salvo_d:'6 снарядов веером ±15°', ab_repair_d:'Мгновенно +40 HP (не выше максимума)',
+ab_mines_d:'3 мины за кормой, взрыв и урон 120',
+abCd:'КД', abBuy:'Купить', abSlot1:'В слот 1', abSlot2:'В слот 2', abInSlot:'В слоте',
+abAfter1:'После сектора 1', abAfter2:'После сектора 2', abNoCoins:'Не хватает монет',
+abHint:'Два слота Q и E. Смена способностей бесплатная, платные открываются за монеты.',
 btnContinue:'ПРОДОЛЖИТЬ', btnExit:'В МЕНЮ',
 buyOnce:'Купить один раз',
 owned:'КУПЛЕНО', lvlShort:'Ур.', maxLbl:'МАКС',
@@ -990,9 +998,16 @@ easy:'Easy', normal:'Normal', hard:'Hard',
 langAuto:'Auto', langRu:'Russian', langEn:'English',
 newGame:'NEW GAME', continueGame:'CONTINUE', achBtn:'Achievements', settingsBtn:'Settings',
 recLevel:'Sector:', recCoins:'Total:', recKills:'Kills:',
-hintText:'Mouse — turret · LMB — fire · WASD — move · Tab — shop',
+hintText:'WASD — move · LMB — fire · Q/E — abilities · Tab — shop',
 shop:'🏗️ SHOP', statsBtn:' Stats', statsBtnHide:' Hide',
-tabTank:'Tank', tabSupply:'Supply', tabWeapons:'Weapons',
+tabTank:'Tank', tabSupply:'Supply', tabWeapons:'Weapons', tabAbilities:'Abilities',
+ab_dash:'Dash', ab_shield:'Shield', ab_salvo:'Salvo', ab_repair:'Repair', ab_mines:'Mines',
+ab_dash_d:'×2 speed for 0.8 s + invulnerability', ab_shield_d:'4 s of invulnerability',
+ab_salvo_d:'6 shells in a ±15° fan', ab_repair_d:'Instantly +40 HP (up to max)',
+ab_mines_d:'3 mines astern, blast and 120 damage',
+abCd:'CD', abBuy:'Buy', abSlot1:'To slot 1', abSlot2:'To slot 2', abInSlot:'Equipped',
+abAfter1:'After sector 1', abAfter2:'After sector 2', abNoCoins:'Not enough coins',
+abHint:'Two slots, Q and E. Swapping abilities is free; paid ones unlock with coins.',
 btnContinue:'CONTINUE', btnExit:'TO MENU',
 buyOnce:'Buy once',
 owned:'OWNED', lvlShort:'Lv.', maxLbl:'MAX',
@@ -1248,6 +1263,14 @@ function sfxUpgrade(){ if(_audioBlocked()) return;
     const g=audioCtx.createGain(); g.gain.setValueAtTime(0.09,n); g.gain.exponentialRampToValueAtTime(0.001,n+0.18);
     o.connect(g).connect(masterGain||audioCtx.destination); o.start(n); o.stop(n+0.18);
   });
+}
+function sfxAbility(id){ if(_audioBlocked()) return;
+  const cfg={dash:[520,920],shield:[420,680],salvo:[320,940],repair:[660,1040],mines:[180,120]}[id]||[440,660];
+  const n=audioCtx.currentTime, d=0.18;
+  const o=audioCtx.createOscillator(); o.type=id==='mines'?'square':'triangle';
+  o.frequency.setValueAtTime(cfg[0],n); o.frequency.exponentialRampToValueAtTime(cfg[1],n+d);
+  const g=audioCtx.createGain(); g.gain.setValueAtTime(0.12,n); g.gain.exponentialRampToValueAtTime(0.001,n+d);
+  o.connect(g).connect(masterGain||audioCtx.destination); o.start(n); o.stop(n+d);
 }
 function sfxBoss(){ if(_audioBlocked()) return;
   const n=audioCtx.currentTime;
@@ -1805,12 +1828,26 @@ const ACHIEVEMENTS=[
 {id:'w1',cat:'arsenal',goal:6,reward:5000},
 {id:'n1',cat:'ngplus',goal:1,reward:15000}
 ];
+/* ================= ABILITIES (Э3б) =================
+   Два слота активных способностей. Бесплатные (dash, shield) выдаются
+   по прогрессу кампании: после секторов 1 и 2. Платные покупаются за
+   игровые монеты в любой момент — привязки к номеру сектора у них нет. */
+const ABILITY_DEFS=[
+ {id:'dash',   cd:10, price:0,    grantSector:1},
+ {id:'shield', cd:25, price:0,    grantSector:2},
+ {id:'salvo',  cd:20, price:4000},
+ {id:'repair', cd:30, price:6000},
+ {id:'mines',  cd:25, price:8000}
+];
+const ABILITY_IDS=ABILITY_DEFS.map(a=>a.id);
+function getAbilityDef(id){ return ABILITY_DEFS.find(a=>a.id===id)||null; }
 const gamepadState={
   connected:false, pads:[],
   menuFocus:0, shopTabFocus:0, shopItemFocus:0, shopFocusZone:'tabs',
   relicFocus:0, goFocus:0
 };
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const BODY_TURN_RATE=0.55;
 const rand=(a,b)=>Math.random()*(b-a)+a;
 const randInt=(a,b)=>Math.floor(rand(a,b+1));
 const dist=(x1,y1,x2,y2)=>Math.hypot(x2-x1,y2-y1);
@@ -1847,6 +1884,8 @@ let relicPicked=false, ngPlusOffer=false;
 let tiles=[], brickHp=[], concreteHp=[];
 let enemies=[], bullets=[], enemyBullets=[], particles=[], floaters=[], powerups=[], laserBeams=[], damageNumbers=[];
 let crates=[], cratesOpened=0;
+let mines=[];
+let abilityCd=[0,0];
 // ?crates=N — только для кадров/отладки: считает N грузов собранными в секторе.
 const FORCE_CRATES=Math.max(0,Math.min(2,Math.round(Number(new URLSearchParams(location.search).get('crates'))||0)));
 let artilleryShells=[];
@@ -1858,7 +1897,6 @@ let isBossWave=false, bossSpawnedThisWave=false;
   let forcedEnemyType=null, forcedEnemySpawned=false;
 let damageFlashTime=0;
 let skillTree={};
-let mouseX=W/2, mouseY=H/2-100;
 let mouseFireHeld=false;
 let relicBuff={damage:0,maxHp:0,speed:0,coinBonus:0,fireRate:0,bulletSpeed:0,regen:0,pierce:0,crit:0};
 let lastFrameTs=0;
@@ -1876,7 +1914,7 @@ let daily={lastClaim:0,streak:0};
 let metaCoins=0;
 // Кампания v2: звёзды по секторам, текущий сектор, забег+ и реликвии забега.
 let stars={}, sector=1, ngPlus=0, relicsRun=[];
-let save={tutorialDone:false,pendingBonus:0,money:0,lastFreeBonusDay:'',seenEnemies:{artillery:false,spook:false,pt:false,fast:false,flanker:false,boss:false,heavy:false},seenDeathTip:false,seenBossTip:false,purchasedWeapons:{}};
+let save={tutorialDone:false,pendingBonus:0,money:0,lastFreeBonusDay:'',seenEnemies:{artillery:false,spook:false,pt:false,fast:false,flanker:false,boss:false,heavy:false},seenDeathTip:false,seenBossTip:false,purchasedWeapons:{},abilities:{owned:[],slots:[null,null]}};
 let savedRun=null;
 let gamepadCooldown=0;
 let _uiTick=0;
@@ -2248,21 +2286,23 @@ class Tank{
   constructor(id,x,y,color){
     this.id=id; this.x=x; this.y=y; this.spawnX=x; this.spawnY=y;
     this.radius=18; this.color=color;
-    this.bodyAngle=-Math.PI/2; this.turretAngle=-Math.PI/2;
+    this.bodyAngle=-Math.PI/2;
     this.hp=100; this.maxHp=100; this.alive=true;
     this.respawnTimer=0;
     this.fireCooldown=0; this.invincible=120; this.kills=0;
     this.input={left:false,right:false,up:false,down:false,fireHeld:false,firePressed:false,interact:false,rotateCW:false,rotateCCW:false};
     this.stunTimer=0;
     this.effects={shield:0,fury:0,boost:0};
-    this.gpAimUsed=false; this.gpAimAngle=-Math.PI/2;
+    // Способности игрока (Э3б): таймеры эффектов в секундах.
+    this.ab={dash:0,shield:0};
     this.wasFiring=false;
     this.burstCount=0; this.burstCooldown=0;
   }
   get weapon(){ return WEAPONS.find(w=>w.id===currentWeaponIds[this.id])||WEAPONS[0]; }
   get baseSpeed(){ const sM=1+(skillTree.speed||0)*0.06; const rM=1+relicBuff.speed*0.15;
     const boostM=this.effects.boost>0?1.3:1;
-    const wM=isInWater(this.x,this.y)?0.5:1; return 1.0*sM*rM*boostM*wM; }
+    const dashM=this.ab.dash>0?2:1;
+    const wM=isInWater(this.x,this.y)?0.5:1; return 1.0*sM*rM*boostM*dashM*wM; }
   get damage(){ const w=this.weapon; const base=w.damage+(skillTree.damage||0)*6;
     const furyM=this.effects.fury>0?1.5:1;
     return Math.round(base*(1+relicBuff.damage*0.25)*furyM); }
@@ -2275,7 +2315,11 @@ class Tank{
   get bulletSpeed(){ return this.weapon.bulletSpeed+(skillTree.bulletSpeed||0)*0.3+relicBuff.bulletSpeed; }
   fire(){
     mobileVibrate(10);
-    const a=this.turretAngle,w=this.weapon;
+    // Орудие закреплено в корпусе: снаряд летит по bodyAngle.
+    // Мягкий ассист только на тач-экране (доводит сам снаряд, не корпус).
+    let a=this.bodyAngle;
+    if(IS_TOUCH)a=touchAssistAngle(this,a);
+    const w=this.weapon;
     if(w.isLaser){ fireLaser(this,a,false); sfxLaser(); return; }
     const pierce=(w.pierce||0)+(skillTree.pierce||0)+relicBuff.pierce;
     const cc=(skillTree.crit||0)*0.05+relicBuff.crit*0.10;
@@ -2297,6 +2341,8 @@ class Tank{
     if(this.effects.shield>0)this.effects.shield-=dt;
     if(this.effects.fury>0)this.effects.fury-=dt;
     if(this.effects.boost>0)this.effects.boost-=dt;
+    if(this.ab.dash>0)this.ab.dash=Math.max(0,this.ab.dash-dt/60);
+    if(this.ab.shield>0)this.ab.shield=Math.max(0,this.ab.shield-dt/60);
     if(this.invincible>0)this.invincible-=dt;
     if(this.fireCooldown>0)this.fireCooldown-=dt;
     if(this.stunTimer>0)this.stunTimer-=dt;
@@ -2311,9 +2357,12 @@ class Tank{
     if(dx!==0||dy!==0){
       const l=Math.hypot(dx,dy); dx/=l; dy/=l;
       const targetBodyAngle=Math.atan2(dy,dx);
+      // Корпус сам разворачивается по направлению ввода. На ПК — мгновенно,
+      // на тач-экране — быстро (0.55 за кадр; было 0.22). Без ввода угол
+      // сохраняется: орудие смотрит туда, куда развернули корпус.
       if(IS_TOUCH&&this.id===0){
         const delta=Math.atan2(Math.sin(targetBodyAngle-this.bodyAngle),Math.cos(targetBodyAngle-this.bodyAngle));
-        this.bodyAngle+=delta*Math.min(1,0.22*dt);
+        this.bodyAngle+=delta*Math.min(1,BODY_TURN_RATE*dt);
       } else this.bodyAngle=targetBodyAngle;
       const sp=this.baseSpeed*dt; const nx=this.x+dx*sp,ny=this.y+dy*sp;
       if(!this.collidesAny(nx,ny)){ this.x=nx; this.y=ny; }
@@ -2321,25 +2370,6 @@ class Tank{
     }
     this.x=clamp(this.x,this.radius+2,W-this.radius-2);
     this.y=clamp(this.y,this.radius+2,H-this.radius-2);
-    const myCtrl=p1Control;
-    if(IS_TOUCH&&this.id===0){
-      const tgt=nearestAutoTarget(this.x,this.y);
-      if(tgt){
-        const want=Math.atan2(tgt.y-this.y,tgt.x-this.x);
-        const d=Math.atan2(Math.sin(want-this.turretAngle),Math.cos(want-this.turretAngle));
-        this.turretAngle+=d*Math.min(1,0.30*dt);
-      } else {
-        const d=Math.atan2(Math.sin(this.bodyAngle-this.turretAngle),Math.cos(this.bodyAngle-this.turretAngle));
-        this.turretAngle+=d*Math.min(1,0.16*dt);
-      }
-    }
-    else if(myCtrl==='kb'){
-      const want=Math.atan2(mouseY-this.y,mouseX-this.x);
-      const d=Math.atan2(Math.sin(want-this.turretAngle),Math.cos(want-this.turretAngle));
-      this.turretAngle+=d*Math.min(1,0.12*dt);
-    }
-    else if(this.gpAimUsed){ this.turretAngle=this.gpAimAngle; }
-    else { this.turretAngle=this.bodyAngle; }
     const w=this.weapon;
     const effDelay=this.stunTimer>0?this.fireDelay*2:this.fireDelay;
     const isFiringNow=this.input.fireHeld||this.input.firePressed;
@@ -2371,6 +2401,8 @@ class Tank{
   }
   takeDamage(d){
     if(this.invincible>0||!this.alive)return;
+    // Неуязвимость способностей: Рывок и Щит.
+    if(this.ab.dash>0||this.ab.shield>0)return;
     if(this.effects.shield>0){ this.effects.shield=0; this.invincible=40; return; }
     const real=this.takeDamageFromEnemy(d);
     this.hp-=real; damageFlashTime=6; mobileVibrate(30);
@@ -2437,7 +2469,8 @@ class Tank{
     const bodyKey=this.color===PLAYER_COLORS[0]?'blue':'red';
     const tierBarrel=Math.min(3,((this.weapon.tier|0)+1));
     drawTankBody(this.x,this.y,this.bodyAngle,this.radius,bodyKey);
-    drawTankTurret(this.x,this.y,this.turretAngle,this.radius,bodyKey,tierBarrel);
+    // Орудие жёстко в корпусе: тот же угол, что и у корпуса.
+    drawTankTurret(this.x,this.y,this.bodyAngle,this.radius,bodyKey,tierBarrel);
     ctx.globalAlpha=1;
     const hpPct=this.hp/this.maxHp;
     ctx.fillStyle='rgba(0,0,0,0.6)'; ctx.fillRect(this.x-16,this.y-this.radius-10,32,4);
@@ -2445,12 +2478,213 @@ class Tank{
     ctx.fillRect(this.x-16,this.y-this.radius-10,32*hpPct,4);
     if(this.effects.shield>0){ ctx.strokeStyle='rgba(100,200,255,0.9)'; ctx.lineWidth=2;
       ctx.beginPath(); ctx.arc(this.x,this.y,this.radius+6,0,Math.PI*2); ctx.stroke(); }
+    if(this.ab.shield>0||this.ab.dash>0){ ctx.strokeStyle=this.ab.dash>0?'rgba(255,220,90,0.95)':'rgba(120,220,255,0.95)'; ctx.lineWidth=3;
+      ctx.beginPath(); ctx.arc(this.x,this.y,this.radius+10,0,Math.PI*2); ctx.stroke(); }
     if(this.stunTimer>0){ const pl=0.6+0.4*Math.sin(Date.now()/70);
       ctx.strokeStyle='rgba(255,60,60,'+pl+')'; ctx.lineWidth=3;
       ctx.beginPath(); ctx.arc(this.x,this.y,this.radius+9,0,Math.PI*2); ctx.stroke(); }
   }
 }
 
+/* ================= ABILITIES: state, effects, HUD (Э3б) ================= */
+function abilityCleared(n){ return (Number(stars[String(n)])||0)>0 || sector>n; }
+function abilityOwned(id){ return !!(save.abilities&&save.abilities.owned&&save.abilities.owned.indexOf(id)>=0); }
+function abilitySlots(){ return (save.abilities&&Array.isArray(save.abilities.slots))?save.abilities.slots:[null,null]; }
+function abilityEquipFree(id){
+  // Ставим в первый свободный слот. Способность не может «пропасть»:
+  // если слотов нет, она остаётся owned и её можно поставить вручную.
+  if(!abilityOwned(id))return false;
+  const slots=abilitySlots();
+  if(slots.indexOf(id)>=0)return false;
+  const free=slots.indexOf(null);
+  if(free<0)return false;
+  slots[free]=id;
+  return true;
+}
+function grantAbility(id){
+  const def=getAbilityDef(id); if(!def)return false;
+  if(!abilityOwned(id))save.abilities.owned.push(id);
+  return abilityEquipFree(id);
+}
+function grantFreeAbilities(){
+  // Постепенное введение (требование ВК): Рывок после сектора 1, Щит после 2.
+  if(abilityCleared(1))grantAbility('dash');
+  if(abilityCleared(2))grantAbility('shield');
+}
+function purchaseAbility(id){
+  // Покупка платной способности: без ограничения по сектору.
+  const def=getAbilityDef(id); if(!def)return false;
+  if(def.price<=0||abilityOwned(id))return false;
+  if(coins<def.price)return false;
+  coins-=def.price;
+  save.abilities.owned.push(id);
+  abilityEquipFree(id);
+  return true;
+}
+function buyAbility(id){
+  const def=getAbilityDef(id); if(!def||abilityOwned(id))return;
+  if(coins<def.price){ showToast(t('abNoCoins'),false); return; }
+  if(!purchaseAbility(id))return;
+  sfxUpgrade(); playUpgradeEffect(); saveAll(); renderShop(); updateUI(); updateAbilityBar();
+}
+function equipAbility(id,slot){
+  if(!abilityOwned(id)||slot<0||slot>=2)return;
+  const slots=abilitySlots();
+  const cur=slots.indexOf(id);
+  if(cur===slot)return;
+  // Меняем способности местами, чтобы не было дублей в двух слотах.
+  if(cur>=0)slots[cur]=slots[slot];
+  slots[slot]=id;
+  saveAll(); updateAbilityBar(); renderShop();
+}
+function fireSalvo(p){
+  const w=p.weapon;
+  const pierce=(w.pierce||0)+(skillTree.pierce||0)+relicBuff.pierce;
+  const sp=p.bulletSpeed, dmg=p.damage;
+  for(let k=0;k<6;k++){
+    const a=p.bodyAngle+(-15+6*k)*Math.PI/180;
+    const bl=new Bullet(p.x+Math.cos(a)*(p.radius+6),p.y+Math.sin(a)*(p.radius+6),a,sp,dmg,'player'+p.id,pierce,w.tier||0,false,w.aoe||0,w.life||180,w.id==='flame');
+    bl.weaponId=w.id; bl.isRocket=w.id==='rocket'; bullets.push(bl);
+  }
+  if(w.id==='flame')sfxFlame(); else if(w.id==='rocket')sfxRocket(); else sfxShot(w.tier||0);
+}
+class AbilityMine{
+  constructor(x,y){ this.x=x; this.y=y; this.life=1500; this.arm=0.25; }
+  update(dt){
+    this.life-=dt;
+    if(this.arm>0)this.arm=Math.max(0,this.arm-dt/60);
+    if(this.life<=0||this.arm>0)return;
+    for(const e of enemies){
+      if(e.hp<=0||e.spawnTime>0)continue;
+      if(dist(this.x,this.y,e.x,e.y)<30){ this.explode(); return; }
+    }
+  }
+  explode(){
+    this.life=0;
+    for(const e of enemies){
+      if(e.hp<=0||e.spawnTime>0)continue;
+      if(dist(this.x,this.y,e.x,e.y)<60){ e.takeDamage(120); if(e.hp<=0)checkAch(); }
+    }
+    for(let k=0;k<14;k++)particles.push(new Particle(this.x,this.y,4,k%2?'#ffaa33':'#ff5522',0.6));
+    mobileVibrate(25); sfxExplosion();
+  }
+  draw(){
+    const blink=this.arm>0||Math.floor(Date.now()/180)%2===0;
+    ctx.save(); ctx.translate(this.x,this.y);
+    ctx.fillStyle='#2b2f26'; ctx.beginPath(); ctx.arc(0,0,8,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle=blink?'#ffd24a':'#8a6a2b'; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle=blink?'#ff6644':'#a33'; ctx.beginPath(); ctx.arc(0,0,3,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+}
+function touchAssistAngle(p,a){
+  // Тач-ассист: ±8°, ближе 700 px — доводим угол снаряда по врагу.
+  const lim=8*Math.PI/180, maxD=700;
+  let best=null,bestD=maxD;
+  for(const e of enemies){
+    if(!e||e.hp<=0||e.spawnTime>0)continue;
+    const d=dist(p.x,p.y,e.x,e.y);
+    if(d>maxD||d>=bestD)continue;
+    const want=Math.atan2(e.y-p.y,e.x-p.x);
+    if(Math.abs(Math.atan2(Math.sin(want-a),Math.cos(want-a)))<=lim){ best=want; bestD=d; }
+  }
+  return best===null?a:best;
+}
+function activateAbility(slot){
+  if(slot<0||slot>=2)return false;
+  if(!gameRunning||gamePaused||shopOpen||levelCompleteOpen||adPlaying)return false;
+  const p=players[0]; if(!p||!p.alive)return false;
+  const id=abilitySlots()[slot];
+  if(!id||!abilityOwned(id))return false;
+  if(abilityCd[slot]>0)return false;
+  const def=getAbilityDef(id); if(!def||def.cd<=0)return false;
+  abilityCd[slot]=def.cd;
+  if(id==='dash'){
+    p.ab.dash=0.8;
+    for(let k=0;k<12;k++)particles.push(new Particle(p.x,p.y,3,'#ffe680',0.35));
+  } else if(id==='shield'){
+    p.ab.shield=4;
+    for(let k=0;k<16;k++)particles.push(new Particle(p.x,p.y,3,'#9be7ff',0.45));
+  } else if(id==='salvo'){
+    fireSalvo(p);
+  } else if(id==='repair'){
+    const heal=Math.min(40,p.maxHp-p.hp);
+    p.hp=Math.min(p.maxHp,p.hp+40);
+    floaters.push(new Floater(p.x,p.y-32,'+'+heal+' HP','#66ff88'));
+    for(let k=0;k<14;k++)particles.push(new Particle(p.x,p.y,3,'#66ff88',0.6));
+    updateUI();
+  } else if(id==='mines'){
+    const back=p.bodyAngle+Math.PI;
+    for(let i=0;i<3;i++){
+      const off=(i-1)*20;
+      const mx=p.x+Math.cos(back)*(p.radius+12)+Math.cos(back+Math.PI/2)*off;
+      const my=p.y+Math.sin(back)*(p.radius+12)+Math.sin(back+Math.PI/2)*off;
+      mines.push(new AbilityMine(mx,my));
+    }
+  }
+  mobileVibrate(18); sfxAbility(id); updateAbilityBar();
+  return true;
+}
+const ABILITY_SVG={
+  dash:'<path d="M4 12h9M9 7l5 5-5 5M19 6v12"/>',
+  shield:'<path d="M12 3l7 3v6c0 4.4-2.9 7.4-7 9-4.1-1.6-7-4.6-7-9V6z"/>',
+  salvo:'<path d="M4 20L20 4M14 4h6v6M4 12l8-8"/>',
+  repair:'<path d="M12 5v14M5 12h14"/>',
+  mines:'<circle cx="7" cy="16" r="2.4"/><circle cx="15" cy="17" r="2.4"/><circle cx="12" cy="8" r="2.4"/>'
+};
+function abilitySvg(id){
+  const body=ABILITY_SVG[id]||ABILITY_SVG.repair;
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="#fff6c8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:22px;height:22px">'+body+'</svg>';
+}
+function ensureAbilityBar(){
+  let bar=document.getElementById('abilityBar');
+  if(bar)return bar;
+  bar=document.createElement('div');
+  bar.id='abilityBar';
+  bar.style.cssText='position:absolute;right:14px;bottom:14px;display:none;gap:8px;z-index:36;pointer-events:auto';
+  for(let i=0;i<2;i++){
+    const btn=document.createElement('button');
+    btn.type='button'; btn.dataset.slot=String(i); btn.setAttribute('aria-label',i===0?'Q':'E');
+    btn.style.cssText='position:relative;width:40px;height:40px;padding:0;border-radius:9px;border:2px solid #7f9b6a;background:linear-gradient(180deg,#5d7a4f,#3d5735);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 rgba(0,0,0,.35);overflow:hidden';
+    btn.innerHTML='<span class="abKey" style="position:absolute;top:0;left:3px;font-size:9px;font-weight:bold;color:#fff2b8;line-height:1.2;text-shadow:0 1px 2px #000;z-index:2">'+(i===0?'Q':'E')+'</span><span class="abIco" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding-top:6px"></span><span class="abMask" style="position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(0,0,0,.55);pointer-events:none"></span><span class="abSec" style="position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:13px;font-weight:bold;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none"></span>';
+    btn.addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation(); activateAbility(i); });
+    bar.appendChild(btn);
+  }
+  const host=document.getElementById('gameContainer')||document.body;
+  host.appendChild(bar);
+  return bar;
+}
+function updateAbilityBar(){
+  const bar=ensureAbilityBar();
+  const slots=abilitySlots();
+  let shown=0;
+  for(let i=0;i<2;i++){
+    const btn=bar.children[i];
+    const id=slots[i], def=id?getAbilityDef(id):null;
+    if(!def){ btn.style.display='none'; continue; }
+    shown++;
+    btn.style.display=IS_TOUCH?'none':'flex';
+    btn.querySelector('.abIco').innerHTML=abilitySvg(id);
+    const left=abilityCd[i]||0;
+    btn.querySelector('.abMask').style.height=(left>0?Math.min(100,left/def.cd*100):0)+'%';
+    const sec=btn.querySelector('.abSec');
+    sec.style.display=left>0?'flex':'none';
+    sec.textContent=left>0?String(Math.ceil(left)):'';
+    btn.style.opacity=left>0?0.72:1;
+    btn.title=t('ab_'+id)+' · '+t('abCd')+' '+def.cd;
+  }
+  const inBattle=gameRunning&&!levelCompleteOpen&&!adPlaying&&!shopOpen;
+  bar.style.display=(shown>0&&!IS_TOUCH&&inBattle)?'flex':'none';
+}
+function drawAbilityGlyph(c,id,x,y,s,color){
+  c.save(); c.translate(x,y); c.strokeStyle=color; c.fillStyle=color; c.lineWidth=Math.max(2,s*0.2); c.lineCap='round'; c.lineJoin='round';
+  if(id==='dash'){ c.beginPath(); c.moveTo(-s*0.5,0); c.lineTo(s*0.35,0); c.moveTo(s*0.05,-s*0.3); c.lineTo(s*0.4,0); c.lineTo(s*0.05,s*0.3); c.stroke(); }
+  else if(id==='shield'){ c.beginPath(); c.moveTo(0,-s*0.55); c.lineTo(s*0.5,-s*0.3); c.lineTo(s*0.5,s*0.05); c.quadraticCurveTo(s*0.5,s*0.45,0,s*0.6); c.quadraticCurveTo(-s*0.5,s*0.45,-s*0.5,s*0.05); c.lineTo(-s*0.5,-s*0.3); c.closePath(); c.stroke(); }
+  else if(id==='salvo'){ for(let k=-1;k<=1;k++){ c.beginPath(); c.moveTo(-s*0.45,0); c.lineTo(s*0.45,k*s*0.35); c.stroke(); } }
+  else if(id==='repair'){ c.beginPath(); c.moveTo(0,-s*0.5); c.lineTo(0,s*0.5); c.moveTo(-s*0.5,0); c.lineTo(s*0.5,0); c.stroke(); }
+  else if(id==='mines'){ [[-0.3,0.35],[0.35,0.4],[0,-0.35]].forEach(p=>{ c.beginPath(); c.arc(p[0]*s,p[1]*s,s*0.18,0,Math.PI*2); c.fill(); }); }
+  c.restore();
+}
 function getEnemyWeaponId(lv){
   if(getDifficulty()==='easy')return null;
   if(lv>=6)return Math.random()<0.5?'rocket':'sniper';
@@ -3174,6 +3408,7 @@ function updateUI(){
   if(shopOpen)UI.shopCoins.textContent=coins;
   updateWeaponBar();
   updateShopOpenBtnVisibility();
+  updateAbilityBar();
 }
 function updateShopOpenBtnVisibility(){
   const btn=document.getElementById('shopOpenBtn');
@@ -3325,6 +3560,7 @@ function toggleShop(force){
       _edgeCache['gPW_P1']=btn(pad,padCfg.gp1.prevW); _edgeCache['gNW_P1']=btn(pad,padCfg.gp1.nextW);
     }
   }
+  updateAbilityBar();
 }
 function getSkillLevel(id){ return skillTree[id]||0; }
 function getSkillCost(s){ return Math.round(s.base*Math.pow(s.mult,getSkillLevel(s.id))); }
@@ -3364,6 +3600,11 @@ const ICO={
  flame:'<path d="M12 3c3 4 5 6.5 5 9.5A5 5 0 0 1 7 12.5c0-1.8.8-3 1.8-4 .1 1.6.9 2.6 1.8 2.6 0-3 .4-5.6 1.4-8.1z"/>',
  rocket:'<path d="M12 3c3 2.2 4.5 5.2 4.5 8.5L14 15h-4l-2.5-3.5C7.5 8.2 9 5.2 12 3z"/>',
  laser:'<path d="M13 3L6 13h5l-1 8 7-10h-5l1-8z"/>',
+ dash:'<path d="M4 12h9M9 7l5 5-5 5M19 6v12"/>',
+ shield:'<path d="M12 3l7 3v6c0 4.4-2.9 7.4-7 9-4.1-1.6-7-4.6-7-9V6z"/>',
+ salvo:'<path d="M4 20L20 4M14 4h6v6M4 12l8-8"/>',
+ repair:'<path d="M12 5v14M5 12h14"/>',
+ mines:'<circle cx="7" cy="16" r="2.4"/><circle cx="15" cy="17" r="2.4"/><circle cx="12" cy="8" r="2.4"/>',
  vip:'<path d="M12 4l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L4.8 9.3l5-.7z"/>'
 };
 function ico(name){
@@ -3377,8 +3618,61 @@ function renderShop(){
   if(currentShopTab==='tank')SKILLS_TANK.forEach(s=>div.appendChild(skillBtn(s)));
   else if(currentShopTab==='supply'||currentShopTab==='base')SKILLS_SUPPLY.forEach(s=>div.appendChild(skillBtn(s)));
   else if(currentShopTab==='weapons')WEAPONS.forEach(w=>div.appendChild(weaponBtn(w)));
+  else if(currentShopTab==='abilities')renderAbilityShop(div);
   else if(currentShopTab==='vip')VIP_WEAPONS.forEach(vw=>div.appendChild(vipWeaponBtn(vw)));
   updateStatsVisibility();
+}
+function renderAbilityShop(div){
+  const hint=document.createElement('div');
+  hint.style.cssText='font-size:11px;line-height:1.4;color:#aab;padding:2px 2px 4px';
+  hint.textContent=t('abHint');
+  div.appendChild(hint);
+  const slots=abilitySlots();
+  for(const def of ABILITY_DEFS){
+    const owned=abilityOwned(def.id), inSlot=slots.indexOf(def.id);
+    const row=document.createElement('div');
+    row.className='skill-btn'+(owned?' owned':'');
+    row.style.cssText='display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:6px 9px !important';
+    const top=document.createElement('div');
+    top.style.cssText='display:flex;justify-content:space-between;gap:8px;align-items:center';
+    const info=document.createElement('span');
+    info.style.cssText='flex:1;min-width:0;display:flex;align-items:center;gap:8px';
+    info.innerHTML=ico(def.id)+`<span style="display:block;min-width:0;flex:1"><span class="name">${t('ab_'+def.id)}</span><span class="lvl" style="font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block">${t('abCd')} ${def.cd} · ${t('ab_'+def.id+'_d')}</span></span>`;
+    top.appendChild(info);
+    const cost=document.createElement('span');
+    cost.className='cost';
+    cost.textContent=owned?(inSlot>=0?t('abInSlot'):''):(def.price>0?String(def.price):'');
+    top.appendChild(cost);
+    row.appendChild(top);
+    const actions=document.createElement('div');
+    actions.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
+    const slotBtn=(slot,label)=>{
+      const active=inSlot===slot;
+      const b=document.createElement('button');
+      b.type='button'; b.textContent=label;
+      b.style.cssText='flex:1;min-width:92px;padding:5px 8px;border-radius:7px;border:2px solid '+(active?'#c9a000':'#9fb59a')+';background:'+(active?'#ffe066':'#ffffff')+' !important;color:'+(active?'#3a2c00':'#2b3a2e')+' !important;font-size:12px;font-weight:bold;cursor:pointer';
+      b.addEventListener('click',()=>equipAbility(def.id,slot));
+      return b;
+    };
+    if(owned){
+      actions.appendChild(slotBtn(0,t('abSlot1')));
+      actions.appendChild(slotBtn(1,t('abSlot2')));
+    } else if(def.price>0){
+      const b=document.createElement('button');
+      b.type='button'; b.textContent=t('abBuy')+' '+def.price;
+      const can=coins>=def.price;
+      b.style.cssText='flex:1;padding:6px 10px;border-radius:7px;border:2px solid '+(can?'#c9a000':'#cddcc3')+';background:'+(can?'#ffe066':'#ffffff')+' !important;color:'+(can?'#3a2c00':'#8a8f86')+' !important;font-size:12px;font-weight:bold;cursor:pointer';
+      b.addEventListener('click',()=>buyAbility(def.id));
+      actions.appendChild(b);
+    } else {
+      const lock=document.createElement('span');
+      lock.style.cssText='font-size:11.5px;color:#6b7a68;padding:6px 2px';
+      lock.textContent=def.grantSector===1?t('abAfter1'):t('abAfter2');
+      actions.appendChild(lock);
+    }
+    row.appendChild(actions);
+    div.appendChild(row);
+  }
 }
 function skillBtn(s){
   const lvl=getSkillLevel(s.id), cost=getSkillCost(s);
@@ -3725,6 +4019,40 @@ function normalizeSaveRelics(src){
   for(const id of src){ if(RELIC_IDS.indexOf(id)>=0&&out.indexOf(id)<0)out.push(id); }
   return out;
 }
+function normalizeSaveAbilities(src){
+  const known=new Set(ABILITY_IDS);
+  const raw=(src&&typeof src==='object')?src:{};
+  const owned=[];
+  if(Array.isArray(raw.owned)){
+    for(const id of raw.owned){ if(typeof id==='string'&&known.has(id)&&owned.indexOf(id)<0)owned.push(id); }
+  }
+  const slots=[null,null];
+  if(Array.isArray(raw.slots)){
+    for(let i=0;i<slots.length;i++){
+      const id=raw.slots[i];
+      if(typeof id==='string'&&known.has(id)&&owned.indexOf(id)>=0)slots[i]=id;
+    }
+    if(slots[0]&&slots[0]===slots[1])slots[1]=null;
+  }
+  return {owned,slots};
+}
+function normalizeSaveAbilitiesProgress(srcAbilities,sectorVal,starsVal){
+  // Дефолты + постепенное открытие бесплатных: Рывок после сектора 1, Щит после 2.
+  const out=normalizeSaveAbilities(srcAbilities);
+  const st=(starsVal&&typeof starsVal==='object')?starsVal:{};
+  const cleared1=(Number(st['1'])>0)||(Number(sectorVal)>1);
+  const cleared2=(Number(st['2'])>0)||(Number(sectorVal)>2);
+  const ensure=id=>{
+    if(!getAbilityDef(id))return;
+    if(out.owned.indexOf(id)<0)out.owned.push(id);
+    if(out.slots.indexOf(id)>=0)return;
+    const free=out.slots.indexOf(null);
+    if(free>=0)out.slots[free]=id;
+  };
+  if(cleared1)ensure('dash');
+  if(cleared2)ensure('shield');
+  return out;
+}
 function buildSaveV2(){
   return {
     v:SAVE_VERSION,
@@ -3736,6 +4064,7 @@ function buildSaveV2(){
     skills:normalizeSaveSkills(skillTree),
     weapons:normalizeSaveWeapons(Object.assign({},save.purchasedWeapons||{},unlockedWeapons)),
     weaponId:(WEAPONS.some(w=>w.id===currentWeaponIds[0])?currentWeaponIds[0]:'cannon'),
+    abilities:normalizeSaveAbilitiesProgress(save.abilities,sector,stars),
     achievements:normalizeSaveBoolMap(achievements),
     stats:normalizeSaveStats(stats),
     settings:normalizeSaveSettings({volMaster,volStreak,volMusicMenu,volMusicBattle,volMusic,music:musicEnabled,lang:langSetting,difficulty:lastDifficulty,selectedDifficulty,autoPerc:!!save.autoPerc},null),
@@ -3776,9 +4105,10 @@ function migrateSave(raw){
   for(const k of ['artillery','spook','pt','fast','flanker','boss','heavy'])seenEnemies[k]=seenSrc[k]===true;
   const dailySrc=(src.daily&&typeof src.daily==='object')?src.daily:{};
   const controls=normalizeSaveControls(src.controls,src);
+  const sectorOut=saveIntClamp(src.sector,1,10,1);
   return {
     v:SAVE_VERSION,
-    sector:saveIntClamp(src.sector,1,10,1),
+    sector:sectorOut,
     stars:starsOut,
     coins:Math.max(0,Math.round(saveNum(src.coins!==undefined?src.coins:src.metaCoins,0))),
     ngPlus:saveNum(src.ngPlus,0)?1:0,
@@ -3786,6 +4116,7 @@ function migrateSave(raw){
     skills,
     weapons,
     weaponId,
+    abilities:normalizeSaveAbilitiesProgress(src.abilities,sectorOut,starsOut),
     achievements:normalizeSaveBoolMap(src.achievements),
     stats:normalizeSaveStats(src.stats),
     settings,
@@ -3813,6 +4144,7 @@ function applySaveV2(s){
   sector=v2.sector;
   ngPlus=v2.ngPlus;
   relicsRun=[...v2.relicsRun];
+  save.abilities={owned:[...v2.abilities.owned],slots:[...v2.abilities.slots]};
   skillTree={};
   for(const sk of SAVE_SKILLS)skillTree[sk.id]=v2.skills[sk.id]||0;
   unlockedWeapons={...v2.weapons};
@@ -3841,6 +4173,8 @@ function applySaveV2(s){
   p1Control=v2.controls.p1Control;
   keyCfg.p1={...keyCfg.p1,...v2.controls.keyCfg.p1};
   padCfg.gp1={...padCfg.gp1,...v2.controls.padCfg.gp1};
+  // Бесплатные способности догоняют прогресс (для старых сейвов без abilities).
+  grantFreeAbilities();
 }
 function cloudSync(){
   saveAll();
@@ -3878,6 +4212,7 @@ function doExitToMenu(){
   pruneInputCaches();
   if(UI.restartBtn) UI.restartBtn.textContent=t('toMenuBtn');
   hideGameOver();
+  updateAbilityBar();
   UI.menu.style.display='flex'; clearGamepadFocus();
   const _sb=document.getElementById('shopOpenBtn'); if(_sb) _sb.style.display='none';
   playBgm(bgmMenu);
@@ -3935,8 +4270,6 @@ function gatherInput(){
       const k=keyCfg.p1;
       if(keys[k.left])p.input.left=true; if(keys[k.right])p.input.right=true;
       if(keys[k.up])p.input.up=true; if(keys[k.down])p.input.down=true;
-      p.input.interact=!!keys['KeyE'];
-      p.gpAimUsed=false;
       p.input.fireHeld=mouseFireHeld||!!keys[k.fire];
     } else {
       p.input.fireHeld=false;
@@ -3946,16 +4279,11 @@ function gatherInput(){
         const ax=pad.axes[0]||0, ay=pad.axes[1]||0, dz=0.2;
         if(ax<-dz)p.input.left=true; if(ax>dz)p.input.right=true;
         if(ay<-dz)p.input.up=true; if(ay>dz)p.input.down=true;
-        let rx=pad.axes[2]||0, ry=pad.axes[3]||0;
-        if(Math.abs(rx)<dz&&Math.abs(ry)<dz&&pad.axes.length>=6){
-          if(Math.abs(pad.axes[4])>dz||Math.abs(pad.axes[5])>dz){ rx=pad.axes[4]; ry=pad.axes[5]; }
-        }
-        if(Math.abs(rx)>dz||Math.abs(ry)>dz){ p.gpAimUsed=true; p.gpAimAngle=Math.atan2(ry,rx); }
         if(btn(pad,padCfg.gp1.interact))p.input.interact=true;
         const fireDown = btn(pad, padCfg.gp1.fire);
         const eF = edge(pad, padCfg.gp1.fire, 'gf1_F');
         if(fireDown){ p.input.fireHeld=true; if(eF)p.input.firePressed=true; }
-      } else p.gpAimUsed=false;
+      }
     }
   }
 
@@ -4238,6 +4566,10 @@ function setupKeyboard(){
     }
     if(levelCompleteOpen)return;
 
+    // Активные способности: Q — слот 1, E — слот 2.
+    if(e.code==='KeyQ'&&!e.repeat){ activateAbility(0); return; }
+    if(e.code==='KeyE'&&!e.repeat){ activateAbility(1); return; }
+
     keys[e.code]=true;
     if(e.code===keyCfg.p1.fire&&!e.repeat){ if(p1Control==='kb'&&players[0]&&players[0].alive)players[0].input.firePressed=true; }
     const wk={'Digit1':WEAPONS[0],'Digit2':WEAPONS[1],'Digit3':WEAPONS[2],'Digit4':WEAPONS[3],'Digit5':WEAPONS[4],'Digit6':WEAPONS[5]};
@@ -4259,14 +4591,6 @@ function setupKeyboard(){
     if(e.deltaY>0)cycleWeapon(0,1); else if(e.deltaY<0)cycleWeapon(0,-1);
   },{passive:false});
 }
-function setupMouse(){
-  if(IS_TOUCH)return;
-  canvas.addEventListener('mousemove',e=>{
-    const r=canvas.getBoundingClientRect();
-    const sx=canvas.width/r.width, sy=canvas.height/r.height;
-    mouseX=(e.clientX-r.left)*sx; mouseY=(e.clientY-r.top)*sy;
-  });
-}
 function bindWeaponBars(){
   if(IS_TOUCH)return;
   document.querySelectorAll('#weaponBar .wslot').forEach(slot=>{
@@ -4285,6 +4609,10 @@ function update(dt){
   if(!gameRunning||gamePaused)return;
   updateStreak(dt);
   for(const p of players)p.update(dt);
+  // Кулдаун способностей идёт только в живом бою (не в паузе/магазине/после смерти).
+  if(players[0]&&players[0].alive){
+    for(let i=0;i<2;i++)if(abilityCd[i]>0)abilityCd[i]=Math.max(0,abilityCd[i]-dt/60);
+  }
   if(!spawning){
     // Пауза между волнами 3 с; первая волна стартует сразу после интро.
     waveTimer-=dt/60;
@@ -4316,6 +4644,8 @@ function update(dt){
   for(const p of powerups)p.update(dt);
   powerups=powerups.filter(p=>p.life>0);
   for(const c of crates)c.update(dt);
+  for(const m of mines)m.update(dt);
+  mines=mines.filter(m=>m.life>0);
   for(const p of particles)p.update(dt);
   particles=particles.filter(p=>p.life>0);
   for(const f of floaters)f.update(dt);
@@ -4351,6 +4681,7 @@ function draw(){
 
   for(const p of powerups)p.draw();
   for(const c of crates)c.draw();
+  for(const m of mines)m.draw();
   for(const p of players)p.draw();
   for(const e of enemies)e.draw();
   for(const b of bullets)b.draw();
@@ -4363,24 +4694,13 @@ function draw(){
   if(tiles&&tiles.length){
     for(let j=0;j<ROWS;j++)for(let i=0;i<COLS;i++){ if(tiles[j][i]===TILE.TREE)drawTreeTile(i*TILE_SIZE,j*TILE_SIZE); }
   }
-  if(IS_TOUCH)drawMobileAim();
-  if(!IS_TOUCH && gameRunning && (p1Control==='kb')){
-    ctx.strokeStyle='rgba(255,255,255,0.8)'; ctx.lineWidth=2;
-    ctx.beginPath(); ctx.arc(mouseX,mouseY,10,0,Math.PI*2); ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(mouseX-16,mouseY); ctx.lineTo(mouseX-4,mouseY);
-    ctx.moveTo(mouseX+4,mouseY); ctx.lineTo(mouseX+16,mouseY);
-    ctx.moveTo(mouseX,mouseY-16); ctx.lineTo(mouseX,mouseY-4);
-    ctx.moveTo(mouseX,mouseY+4); ctx.lineTo(mouseX,mouseY+16);
-    ctx.stroke();
-  }
 }
-const IS_TOUCH = matchMedia('(pointer: coarse) and (hover: none)').matches;
+const FORCE_TOUCH = /[?&]touch=1(?:&|$)/.test(location.search);
+const IS_TOUCH = FORCE_TOUCH || matchMedia('(pointer: coarse) and (hover: none)').matches;
 /* ================= MOBILE TOUCH ================= */
-let mobileMoveX=0, mobileMoveY=0, mobileAimAngle=-Math.PI/2;
-let mobileMoveTouch=null, mobileAimTouch=null, mobileFireTouch=null, mobileEdgeVibrated=false, mobileFireAlpha=0;
+let mobileMoveX=0, mobileMoveY=0;
+let mobileMoveTouch=null, mobileFireTouch=null, mobileEdgeVibrated=false, mobileFireAlpha=0;
 let MOBILE_MOVE_CENTER={x:0,y:0};
-let MOBILE_AIM_CENTER={x:0,y:0};
 let MOBILE_FIRE_CENTER={x:0,y:0};
 function updateMobileCenters(){
   // Игровой canvas (1000×700) масштабируется в окно по принципу
@@ -4391,7 +4711,6 @@ function updateMobileCenters(){
   const blackBarW=Math.max(0,(overlayW-canvasCssW)/2);
   const stickX=blackBarW/2;
   MOBILE_MOVE_CENTER={x:stickX,y:overlayH-100};
-  MOBILE_AIM_CENTER={x:overlayW-stickX,y:overlayH-100};
   MOBILE_FIRE_CENTER={x:overlayW-95,y:overlayH-240};
 }
 function resizeOverlay(){
@@ -4421,27 +4740,28 @@ function mobileVibrate(pattern){
   if(!IS_TOUCH||!navigator.vibrate)return;
   try{ navigator.vibrate(pattern); }catch(e){}
 }
-function nearestAutoTarget(x,y){
-  let best=null,bd=1e9;
-  for(const e of enemies){
-    if(!e||e.hp<=0||e.spawnTime>0)continue;
-    const d=dist(x,y,e.x,e.y);
-    if(d<540&&d<bd&&hasLineOfFire(x,y,e.x,e.y)){ bd=d; best=e; }
-  }
-  return best;
-}
 function mobileSetMove(pt){
   const dx=pt.x-MOBILE_MOVE_CENTER.x,dy=pt.y-MOBILE_MOVE_CENTER.y,len=Math.hypot(dx,dy);
   if(len<15){ mobileMoveX=0; mobileMoveY=0; return; }
   mobileMoveX=dx/len; mobileMoveY=dy/len;
   if(len>80&&!mobileEdgeVibrated){ mobileVibrate(5); mobileEdgeVibrated=true; }
 }
-function mobileSetAim(pt){
-  const dx=pt.x-MOBILE_AIM_CENTER.x,dy=pt.y-MOBILE_AIM_CENTER.y;
-  if(Math.hypot(dx,dy)>=15)mobileAimAngle=Math.atan2(dy,dx);
+function mobileAbilityCenters(){
+  // Два круглых слота 54 px справа над кнопкой «Огонь». В низком ландшафте,
+  // где над огнём места нет, ставим их слева от кнопки.
+  const cx=MOBILE_FIRE_CENTER.x, cy=MOBILE_FIRE_CENTER.y;
+  if(cy-72-62<36) return [{x:cx-66,y:cy},{x:cx-128,y:cy}];
+  return [{x:cx,y:cy-72},{x:cx,y:cy-72-62}];
+}
+function mobileAbilityHit(pt){
+  const centers=mobileAbilityCenters(), slots=abilitySlots();
+  for(let i=0;i<2;i++){
+    if(!slots[i])continue;
+    if(Math.hypot(pt.x-centers[i].x,pt.y-centers[i].y)<=30)return i;
+  }
+  return -1;
 }
 function mobileResetMove(){ mobileMoveTouch=null; mobileMoveX=0; mobileMoveY=0; mobileEdgeVibrated=false; }
-function mobileResetAim(){ mobileAimTouch=null; }
 function mobileFire(){
   const p=players[0];
   if(!gameRunning||gamePaused||shopOpen||levelCompleteOpen||!p||!p.alive||p.fireCooldown>0)return;
@@ -4468,8 +4788,11 @@ function mobileTouchStart(e){
   for(const touch of e.changedTouches){
     const pt={x:touch.clientX,y:touch.clientY};
     const md=Math.hypot(pt.x-MOBILE_MOVE_CENTER.x,pt.y-MOBILE_MOVE_CENTER.y);
-    const ad=Math.hypot(pt.x-MOBILE_AIM_CENTER.x,pt.y-MOBILE_AIM_CENTER.y);
-    if(Math.hypot(pt.x-MOBILE_FIRE_CENTER.x,pt.y-MOBILE_FIRE_CENTER.y)<=32){
+    const abilitySlot=mobileAbilityHit(pt);
+    if(abilitySlot>=0){
+      activateAbility(abilitySlot);
+    }
+    else if(Math.hypot(pt.x-MOBILE_FIRE_CENTER.x,pt.y-MOBILE_FIRE_CENTER.y)<=32){
       mobileFireTouch=touch.identifier;
       const p=players[0];
       if(p&&p.alive&&gameRunning&&!gamePaused&&!shopOpen){
@@ -4488,7 +4811,6 @@ function mobileTouchMove(e){
   for(const touch of e.changedTouches){
     const pt={x:touch.clientX,y:touch.clientY};
     if(touch.identifier===mobileMoveTouch)mobileSetMove(pt);
-    if(touch.identifier===mobileAimTouch)mobileSetAim(pt);
   }
 }
 function mobileTouchEnd(e){
@@ -4497,7 +4819,6 @@ function mobileTouchEnd(e){
   e.preventDefault();
   for(const touch of e.changedTouches){
     if(touch.identifier===mobileMoveTouch)mobileResetMove();
-    if(touch.identifier===mobileAimTouch)mobileResetAim();
     if(touch.identifier===mobileFireTouch){
       const p=players[0];
       if(p)p.input.fireHeld=false;
@@ -4521,13 +4842,6 @@ function setupMobileTouch(){
   uiOverlay.addEventListener('touchend',mobileTouchEnd,{passive:false});
   uiOverlay.addEventListener('touchcancel',mobileTouchEnd,{passive:false});
 }
-function drawMobileAim(){
-  const p=players[0];
-  if(!p||!p.alive)return;
-  const sx=p.x+Math.cos(p.turretAngle)*(p.radius+6),sy=p.y+Math.sin(p.turretAngle)*(p.radius+6);
-  ctx.save(); ctx.strokeStyle='rgba(255,40,40,0.5)'; ctx.lineWidth=2;
-  ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(sx+Math.cos(p.turretAngle)*250,sy+Math.sin(p.turretAngle)*250); ctx.stroke(); ctx.restore();
-}
 function drawMobileStick(c,k){
   uiCtx.save(); uiCtx.fillStyle='rgba(0,0,0,0.15)'; uiCtx.strokeStyle='rgba(255,255,255,0.25)'; uiCtx.lineWidth=3;
   uiCtx.beginPath(); uiCtx.arc(c.x,c.y,52,0,Math.PI*2); uiCtx.fill(); uiCtx.stroke();
@@ -4538,7 +4852,7 @@ function drawMobileUI(){
   uiCtx.clearRect(0,0,overlayW,overlayH);
   syncOverlayPointer();
   if(shopOpen||gamePaused||levelCompleteOpen||adPlaying)return;
-  const mdx=mobileMoveX*52,mdy=mobileMoveY*52,adx=Math.cos(mobileAimAngle)*52,ady=Math.sin(mobileAimAngle)*52;
+  const mdx=mobileMoveX*52,mdy=mobileMoveY*52;
   drawMobileStick(MOBILE_MOVE_CENTER,{x:MOBILE_MOVE_CENTER.x+(mobileMoveTouch===null?0:mdx),y:MOBILE_MOVE_CENTER.y+(mobileMoveTouch===null?0:mdy)});
   const cx=MOBILE_FIRE_CENTER.x,cy=MOBILE_FIRE_CENTER.y;
   uiCtx.save();
@@ -4554,6 +4868,29 @@ function drawMobileUI(){
     const wx=(w.side==='left')?32:overlayW-32;
     uiCtx.beginPath(); uiCtx.roundRect(wx-11,w.y-11,22,22,3); uiCtx.fill(); uiCtx.stroke();
     uiCtx.globalAlpha=owned?1:0.4; uiCtx.fillStyle='#fff'; uiCtx.fillText(String(i+1),wx,w.y); uiCtx.globalAlpha=1;
+  }
+  // Активные способности: два круглых слота над «Огнём».
+  const abSlots=abilitySlots(), abCenters=mobileAbilityCenters();
+  for(let i=0;i<2;i++){
+    const id=abSlots[i]; if(!id)continue;
+    const def=getAbilityDef(id); if(!def)continue;
+    const ac=abCenters[i], R=27, left=abilityCd[i]||0;
+    uiCtx.save();
+    uiCtx.fillStyle='rgba(20,30,20,0.55)';
+    uiCtx.beginPath(); uiCtx.arc(ac.x,ac.y,R,0,Math.PI*2); uiCtx.fill();
+    uiCtx.strokeStyle=left>0?'rgba(255,255,255,0.45)':'rgba(255,240,180,0.95)';
+    uiCtx.lineWidth=3; uiCtx.stroke();
+    if(left>0){
+      const frac=Math.min(1,left/def.cd);
+      uiCtx.strokeStyle='rgba(255,210,74,0.95)'; uiCtx.lineWidth=5;
+      uiCtx.beginPath(); uiCtx.arc(ac.x,ac.y,R-2,-Math.PI/2,-Math.PI/2+Math.PI*2*frac); uiCtx.stroke();
+    }
+    drawAbilityGlyph(uiCtx,id,ac.x,ac.y,26,left>0?'rgba(255,255,255,0.5)':'#fff6c8');
+    if(left>0){
+      uiCtx.fillStyle='#fff'; uiCtx.font='bold 16px Arial'; uiCtx.textAlign='center'; uiCtx.textBaseline='middle';
+      uiCtx.fillText(String(Math.ceil(left)),ac.x,ac.y);
+    }
+    uiCtx.restore();
   }
   uiCtx.restore();
   if(mobileFireAlpha>0.55)mobileFireAlpha=Math.max(0.55,mobileFireAlpha-0.08);
@@ -4630,6 +4967,7 @@ function sectorComplete(){
     if(ngPlus>0)stats.ngPlusCleared=(stats.ngPlusCleared||0)+1;
   }
   sector=isFinal?10:finished+1;
+  grantFreeAbilities();
   checkAch();
   try { Stats.track('sector_end', { sector:finished, won:true, stars:starCount, livesLeft:livesLeft(), deaths:sectorDeaths, ng:ngPlus }); } catch(e){}
   UI.levelComplete.style.display='flex';
@@ -4810,6 +5148,9 @@ function startSector(id){
   const sid=clamp(Math.round(Number(id)||1),1,10);
   const sec=SECTORS[sid-1];
   sector=sid; level=sid;
+  // Способности: бесплатные догоняют прогресс; кулдауны и мины — с чистого листа.
+  grantFreeAbilities();
+  abilityCd=[0,0]; mines=[];
   // Кампания начата: сохраняем флаг, чтобы «Продолжить» было доступно и в секторе 1.
   save.tutorialDone=true;
   wave=0; waveTotal=sec.waves.length; waveDef=null;
@@ -4863,6 +5204,8 @@ function newCampaign(){
   relicBuff={damage:0,maxHp:0,speed:0,coinBonus:0,fireRate:0,bulletSpeed:0,regen:0,pierce:0,crit:0};
   relicsRun=[]; unlockedWeapons={cannon:true}; currentWeaponIds=['cannon','cannon'];
   sector=1; ngPlus=0; coins=getStartCoins();
+  save.abilities={owned:[],slots:[null,null]};
+  abilityCd=[0,0]; mines=[];
   savedRun=null;
   gamepadState.menuFocus=0; gamepadState.shopFocusZone='tabs'; gamepadState.shopTabFocus=0;
   gamepadState.shopItemFocus=0; gamepadState.relicFocus=0; gamepadState.goFocus=0;
@@ -5267,6 +5610,25 @@ function runSelfTest(){
   applySaveV2(built);
   add(metaCoins===built.coins&&langSetting===built.settings.lang&&skillTree.damage===(built.skills.damage||0),'applySaveV2: исходное состояние восстановлено');
 
+  // 7. Способности (Э3б): данные, сейв, орудие в корпусе, покупка без сектора.
+  add(ABILITY_DEFS.length===5&&ABILITY_DEFS.every(a=>a.cd>0),'способности: 5 штук, КД > 0');
+  add(ABILITY_IDS.join(',')==='dash,shield,salvo,repair,mines','способности: набор id из DESIGN §6.1');
+  add(ABILITY_DEFS.filter(a=>a.price>0).every(a=>a.grantSector===undefined),'способности: у платных нет требования по сектору');
+  const abM=migrateSave({v:2,sector:1,abilities:{owned:['salvo','hack'],slots:['salvo','hack']}});
+  add(abM.abilities.owned.indexOf('hack')<0,'сейв abilities: неизвестный id отброшен');
+  add(abM.abilities.slots.every(id=>id===null||abM.abilities.owned.indexOf(id)>=0),'сейв abilities: слоты ⊆ owned');
+  add(same(abM,migrateSave(abM)),'сейв abilities: миграция идемпотентна');
+  add(same(built.abilities,migrateSave(built).abilities),'сейв v2: abilities проходят roundtrip');
+  const probeTank=new Tank(0,W/2,H/2,'#fff');
+  add(probeTank.turretAngle===undefined,'танк игрока: turretAngle удалён (орудие в корпусе)');
+  const bakAb=buildSaveV2();
+  applySaveV2({v:2,sector:1,coins:9000,stars:{},settings:{},abilities:{owned:[],slots:[null,null]}});
+  coins=9000; save.abilities={owned:[],slots:[null,null]};
+  const boughtSalvo=purchaseAbility('salvo');
+  add(boughtSalvo&&abilityOwned('salvo')&&abilitySlots()[0]==='salvo','salvo покупается в секторе 1 и встаёт в слот 1');
+  applySaveV2(bakAb);
+  add(coins===bakAb.coins,'selftest: состояние восстановлено после проверки покупки');
+
   return selftestWrite(lines);
 }
 
@@ -5282,7 +5644,6 @@ window.addEventListener('load', async ()=>{
 
   // === 1. СИНХРОННАЯ ИНИЦИАЛИЗАЦИЯ UI — ДО любых await ===
   setupKeyboard();
-  setupMouse();
   setupMobileTouch();
   bindUI();
   setupRateButton();
