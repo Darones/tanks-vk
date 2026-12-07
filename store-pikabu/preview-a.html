@@ -1,0 +1,162 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Танковый Рубеж — превью A 1920×1080</title>
+<style>
+  :root {
+    --sand:   #E8DCC0;
+    --khaki:  #6B7A4F;
+    --dark:   #2B2F26;
+    --rust:   #C0553A;
+    --gold:   #E0B800;
+    --paper:  #F5EFE0;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+  }
+
+  body {
+    position: relative;
+    background: var(--dark);
+    font-family: "Bahnschrift", "Arial Black", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- фон: финал, зеркально, сдвинут вправо под заголовок ---------- */
+  .bgclip {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 118px;
+    right: -118px;
+    overflow: hidden;
+    background: #1e2018;
+    -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,0) 0px, rgba(0,0,0,.85) 190px, #000 360px);
+    mask-image: linear-gradient(90deg, rgba(0,0,0,0) 0px, rgba(0,0,0,.85) 190px, #000 360px);
+  }
+
+  .bg {
+    position: absolute;
+    inset: 0;
+    background-image: url("../assets/art/scene-finale.jpg");
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    transform: scaleX(-1);
+  }
+
+  /* затемнение слева под текст */
+  .shade-left {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg,
+        rgba(30, 32, 24, .94) 0%,
+        rgba(30, 32, 24, .88) 22%,
+        rgba(32, 33, 25, .62) 40%,
+        rgba(34, 34, 26, .22) 54%,
+        rgba(34, 34, 26, 0) 64%),
+      linear-gradient(180deg,
+        rgba(24, 26, 20, .55) 0%,
+        rgba(24, 26, 20, .10) 26%,
+        rgba(24, 26, 20, 0) 46%,
+        rgba(24, 26, 20, .18) 82%,
+        rgba(24, 26, 20, .55) 100%);
+  }
+
+  /* бумажное зерно поверх всего кадра */
+  .grain {
+    position: absolute;
+    inset: 0;
+    opacity: .10;
+    mix-blend-mode: multiply;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='220' height='220' filter='url(%23n)' opacity='0.55'/></svg>");
+  }
+
+  /* ---------- текстовый блок ---------- */
+  .stack {
+    position: absolute;
+    left: 104px;
+    top: 176px;
+    width: 700px;
+  }
+
+  h1 {
+    font-family: "Bahnschrift", "Arial Black", Impact, sans-serif;
+    font-weight: 900;
+    font-stretch: 88%;
+    font-size: 146px;
+    line-height: .88;
+    letter-spacing: -.012em;
+    text-transform: uppercase;
+    color: #F2E5C4;
+    text-shadow:
+      0 5px 0 rgba(43, 47, 38, .55),
+      0 14px 34px rgba(24, 26, 20, .75),
+      -3px -3px 0 rgba(43, 47, 38, .55),
+      3px -3px 0 rgba(43, 47, 38, .55),
+      -3px 3px 0 rgba(43, 47, 38, .55);
+  }
+
+  /* ржавая плашка с подзаголовком */
+  .plate {
+    display: inline-block;
+    margin-top: 40px;
+    padding: 16px 40px 20px 38px;
+    background: var(--rust);
+    box-shadow:
+      8px 9px 0 rgba(24, 26, 20, .45),
+      inset 0 0 0 3px rgba(245, 239, 224, .18);
+    transform: rotate(-1.1deg);
+  }
+
+  .plate span {
+    display: block;
+    font-family: "Bahnschrift", "Segoe UI", sans-serif;
+    font-weight: 700;
+    font-size: 50px;
+    letter-spacing: .012em;
+    color: #FBF3DF;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .meta {
+    margin-top: 44px;
+    font-family: "Bahnschrift", "Segoe UI", sans-serif;
+    font-weight: 600;
+    font-size: 35px;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--sand);
+    text-shadow: 0 3px 10px rgba(20, 22, 16, .95);
+    white-space: nowrap;
+  }
+
+  .meta b {
+    color: var(--gold);
+    font-weight: 700;
+    padding: 0 6px;
+  }
+</style>
+</head>
+<body>
+  <div class="bgclip"><div class="bg"></div></div>
+  <div class="shade-left"></div>
+
+  <div class="stack">
+    <h1>Танковый<br>Рубеж</h1>
+    <div class="plate"><span>Побег из окружения</span></div>
+    <div class="meta">10 секторов <b>·</b> рикошет <b>·</b> звёзды</div>
+  </div>
+
+  <div class="grain"></div>
+</body>
+</html>

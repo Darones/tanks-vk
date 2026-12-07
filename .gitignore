@@ -20,3 +20,7 @@ match3.html
 *.md
 ответвление на АПК/
 index_before_moderation_fix.html
+
+# локальные TTS-модели (63 МБ на голос)
+models/
+_line.txt

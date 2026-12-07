@@ -4273,25 +4273,37 @@ class Crate{
   draw(){
     if(!this.alive)return;
     const x=this.x-this.w/2, y=this.y-this.h/2;
+    const img=propArt('crate');
+    const dmg=clamp(1-this.hp/this.maxHp,0,1);
     ctx.save();
     ctx.fillStyle='rgba(43,47,38,0.28)'; ctx.fillRect(x+3,y+3,this.w,this.h);
-    // Корпус — бумага (--paper-dark), доски — тёмное дерево из палитры.
-    ctx.fillStyle=this.hitFlash>0?'#F3E6C8':'#DCD0B8'; ctx.fillRect(x,y,this.w,this.h);
-    ctx.fillStyle='rgba(122,100,73,0.30)';
-    ctx.fillRect(x+2,y+7,this.w-4,3); ctx.fillRect(x+2,y+17,this.w-4,3);
-    ctx.strokeStyle='#5B4B36'; ctx.lineWidth=2; ctx.strokeRect(x+1,y+1,this.w-2,this.h-2);
-    // Тёмные доски-стяжки крестом.
-    ctx.strokeStyle='#7A6449'; ctx.lineWidth=3;
-    ctx.beginPath();
-    ctx.moveTo(x+4,y+4); ctx.lineTo(x+this.w-4,y+this.h-4);
-    ctx.moveTo(x+this.w-4,y+4); ctx.lineTo(x+4,y+this.h-4);
-    ctx.stroke();
-    ctx.strokeStyle='rgba(43,47,38,0.20)'; ctx.lineWidth=1;
-    ctx.strokeRect(x+4,y+4,this.w-8,this.h-8);
+    if(artReady(img)){
+      // Спрайт ящика (Э12). Повреждение — наклон до 2° и затемнение, без новой геометрии.
+      ctx.translate(this.x,this.y);
+      if(dmg>0)ctx.rotate(dmg*0.035);
+      ctx.drawImage(img,-this.w/2,-this.h/2,this.w,this.h);
+      if(this.hitFlash>0){ ctx.fillStyle='rgba(255,246,225,0.45)'; ctx.fillRect(-this.w/2,-this.h/2,this.w,this.h); }
+      if(dmg>0){ ctx.fillStyle='rgba(43,47,38,'+(0.30*dmg).toFixed(3)+')'; ctx.fillRect(-this.w/2,-this.h/2,this.w,this.h); }
+    } else {
+      // Фолбэк: прежний векторный ящик.
+      // Корпус — бумага (--paper-dark), доски — тёмное дерево из палитры.
+      ctx.fillStyle=this.hitFlash>0?'#F3E6C8':'#DCD0B8'; ctx.fillRect(x,y,this.w,this.h);
+      ctx.fillStyle='rgba(122,100,73,0.30)';
+      ctx.fillRect(x+2,y+7,this.w-4,3); ctx.fillRect(x+2,y+17,this.w-4,3);
+      ctx.strokeStyle='#5B4B36'; ctx.lineWidth=2; ctx.strokeRect(x+1,y+1,this.w-2,this.h-2);
+      // Тёмные доски-стяжки крестом.
+      ctx.strokeStyle='#7A6449'; ctx.lineWidth=3;
+      ctx.beginPath();
+      ctx.moveTo(x+4,y+4); ctx.lineTo(x+this.w-4,y+this.h-4);
+      ctx.moveTo(x+this.w-4,y+4); ctx.lineTo(x+4,y+this.h-4);
+      ctx.stroke();
+      ctx.strokeStyle='rgba(43,47,38,0.20)'; ctx.lineWidth=1;
+      ctx.strokeRect(x+4,y+4,this.w-8,this.h-8);
+    }
+    ctx.restore();
     // Полоска прочности.
     ctx.fillStyle='rgba(43,47,38,0.55)'; ctx.fillRect(x,y-6,this.w,4);
     ctx.fillStyle='#7ac943'; ctx.fillRect(x,y-6,this.w*Math.max(0,this.hp/this.maxHp),4);
-    ctx.restore();
   }
 }
 // Точки грузов, если в данных сектора их нет: свободные клетки без стен и воды.
@@ -4370,6 +4382,54 @@ function spawnArtillery(){
 const TILE_RES=2, TILE_PX=TILE_SIZE*TILE_RES;
 const TILE_ART={ready:false,brick:[],steel:null,concrete:[],water:[],tree:[]};
 let waterFrame=0; // 3 кадра анимации воды, обновляется раз в кадр
+/* ================= СПРАЙТЫ ПРЕПЯТСТВИЙ (Э12) =================
+   assets/art/props/*.png, 128×128 RGBA. Грузим все 12 один раз при старте.
+   Если спрайт не загрузился (нет файла/сеть) — рисуем прежний векторный
+   тайл из TILE_ART: игра не ломается, просто выглядит как до Э12.
+   propGen растёт на каждый onload/onerror — по нему пересобирается mapCache,
+   когда картинки догрузились уже после первого кадра. */
+const PROP_NAMES=['brick','brick-cracked','steel','steel-rust','concrete','concrete-cracked','sandbags','sandbag','crate','barrel','log','wire'];
+const PROP_ART={};
+let propGen=0, propSettled=0; // settled — сколько картинок уже ответили (load/error)
+function propArt(name){
+  let i=PROP_ART[name];
+  if(!i){
+    i=new Image();
+    i.onload=()=>{ i.ready=true; propGen++; propSettled++; };
+    i.onerror=()=>{ i.failed=true; propGen++; propSettled++; };
+    i.src='assets/art/props/'+name+'.png';
+    PROP_ART[name]=i;
+  }
+  return i;
+}
+function propReady(name){ return artReady(propArt(name)); }
+function preloadPropSprites(){ for(const n of PROP_NAMES)propArt(n); }
+preloadPropSprites();
+/* Детерминированная «нештампованная» раскладка: масштаб 0.94–1.06 и
+   поворот ±3° только от (i,j), поэтому между кадрами ничего не мерцает,
+   а запечённый тайл и его повреждённая версия лежат одинаково. */
+function tileHash(i,j){
+  let h=(Math.imul(i+1,374761393)^Math.imul(j+1,668265263))>>>0;
+  h=Math.imul(h^(h>>>13),1274126177)>>>0;
+  return (h^(h>>>16))>>>0;
+}
+function tileJitter(i,j){
+  const h=tileHash(i,j);
+  return { s:0.94+((h&255)/255)*0.12, a:((((h>>>8)&255)/255)*2-1)*3*Math.PI/180 };
+}
+function steelSpriteName(i,j){ return ((tileHash(i,j)>>>3)&1)?'steel-rust':'steel'; }
+// Спрайт препятствия в клетку 50×50 вокруг её центра. false — нет картинки.
+function paintProp(g,name,px,py,i,j){
+  const img=propArt(name);
+  if(!artReady(img))return false;
+  const jt=tileJitter(i,j), d=TILE_SIZE*jt.s;
+  g.save();
+  g.translate(px+TILE_SIZE/2,py+TILE_SIZE/2);
+  g.rotate(jt.a);
+  g.drawImage(img,-d/2,-d/2,d,d);
+  g.restore();
+  return true;
+}
 function tileCanvas(){
   const c=document.createElement('canvas'); c.width=TILE_PX; c.height=TILE_PX;
   const g=c.getContext('2d'); g.scale(TILE_RES,TILE_RES); return {c,g};
@@ -4492,31 +4552,85 @@ function ensureTileArt(){
   TILE_ART.tree=[makeTreeTile(0),makeTreeTile(1)];
   TILE_ART.ready=true;
 }
-/* Кэш статики: песочная текстура + сталь + целые кирпич/бетон, в 2× разрешении.
-   Целые стены запекаются, повреждённые и разрушенные перерисовываются по ячейке:
-   сравнение 280 ячеек за кадр дешевле, чем пересборка всей карты. */
-const MAP_CACHE={c:null,ctx:null,version:-1,bgReady:false,pat:null,baked:null};
-const BAKED_NONE=0, BAKED_BRICK=1, BAKED_STEEL=2, BAKED_CONCRETE=3;
+/* ================= АРТ-ФОН АРЕНЫ (Э12) =================
+   assets/art/arena-NN.jpg (01…10). Один фон на сектор: cover по миру 1000×700,
+   обрезка по центру, затемнение 8%. Собирается один раз в offscreen W×H и
+   пересобирается только при смене сектора/загрузке картинки — в кадре только
+   блит. Файла нет — остаётся прежняя песочная текстура (и векторная вода). */
+const ARENA_BG={sector:0,img:null,ready:false,failed:false,c:null};
+const ARENA_MISSING=new Set(); // сектора без арт-фона: не дёргаем сеть повторно
+function arenaFileName(n){ return 'arena-'+String(clamp(Math.round(n)||1,1,10)).padStart(2,'0')+'.jpg'; }
+function ensureArenaArt(n){
+  if(ARENA_BG.sector===n)return;
+  ARENA_BG.sector=n; ARENA_BG.img=null; ARENA_BG.ready=false; ARENA_BG.failed=false; ARENA_BG.c=null;
+  if(ARENA_MISSING.has(n)){ ARENA_BG.failed=true; return; }
+  const img=new Image();
+  img.onload=()=>{ if(ARENA_BG.img===img){ img.ready=true; ARENA_BG.ready=true; } };
+  img.onerror=()=>{ if(ARENA_BG.img===img){ img.failed=true; ARENA_MISSING.add(n); } };
+  img.src='assets/art/'+arenaFileName(n);
+  ARENA_BG.img=img;
+}
+function arenaBgCanvas(){
+  const img=ARENA_BG.img;
+  if(!artReady(img)){ if(ARENA_BG.c)ARENA_BG.c=null; return null; }
+  if(ARENA_BG.c)return ARENA_BG.c;
+  const c=document.createElement('canvas'); c.width=W; c.height=H;
+  const g=c.getContext('2d');
+  g.imageSmoothingEnabled=true;
+  if('imageSmoothingQuality' in g)g.imageSmoothingQuality='medium';
+  const s=Math.max(W/img.width,H/img.height); // cover: заполняем мир, режем центр
+  const dw=img.width*s, dh=img.height*s;
+  g.drawImage(img,(W-dw)/2,(H-dh)/2,dw,dh);
+  g.fillStyle='rgba(0,0,0,0.08)'; g.fillRect(0,0,W,H);
+  ARENA_BG.c=c;
+  return c;
+}
+/* Кэш статики: фон (арт арены или песок) + сталь, целые кирпич/бетон и брёвна,
+   в 2× разрешении. Целые стены запекаются, повреждённые и разрушенные
+   перерисовываются по ячейке: сравнение 280 ячеек за кадр дешевле, чем
+   пересборка всей карты. */
+const MAP_CACHE={c:null,ctx:null,version:-1,bgReady:false,pat:null,baked:null,arenaSig:'',propSig:''};
+const BAKED_NONE=0, BAKED_BRICK=1, BAKED_STEEL=2, BAKED_CONCRETE=3, BAKED_TREE=4;
 function bakedStageOf(i,j){
   const t=tiles[j][i];
   if(t===TILE.STEEL)return BAKED_STEEL;
+  if(t===TILE.TREE)return BAKED_TREE;
   if(t===TILE.BRICK)return brickHp[j][i]>=1.999?BAKED_BRICK:BAKED_NONE;
   if(t===TILE.CONCRETE)return concreteHp[j][i]>=5?BAKED_CONCRETE:BAKED_NONE;
   return BAKED_NONE;
 }
-function bakeMapCell(g,i,j){
-  g.save(); g.scale(TILE_RES,TILE_RES);
+// Фон под клеткой: кусок арт-фона или песочная текстура (как до Э12).
+function paintCellBg(g,i,j){
+  const arena=ARENA_BG.c;
+  if(arena){
+    g.drawImage(arena,i*TILE_SIZE,j*TILE_SIZE,TILE_SIZE,TILE_SIZE,i*TILE_SIZE,j*TILE_SIZE,TILE_SIZE,TILE_SIZE);
+    return;
+  }
   g.fillStyle=MAP_CACHE.pat||'#E8DCC0';
   g.fillRect(i*TILE_SIZE,j*TILE_SIZE,TILE_SIZE,TILE_SIZE);
-  const st=bakedStageOf(i,j);
-  if(st===BAKED_STEEL)g.drawImage(TILE_ART.steel,i*TILE_SIZE,j*TILE_SIZE,TILE_SIZE,TILE_SIZE);
-  else if(st===BAKED_BRICK)g.drawImage(TILE_ART.brick[0],i*TILE_SIZE,j*TILE_SIZE,TILE_SIZE,TILE_SIZE);
-  else if(st===BAKED_CONCRETE)g.drawImage(TILE_ART.concrete[0],i*TILE_SIZE,j*TILE_SIZE,TILE_SIZE,TILE_SIZE);
+}
+function bakeMapCell(g,i,j){
+  g.save(); g.scale(TILE_RES,TILE_RES);
+  paintCellBg(g,i,j);
+  const st=bakedStageOf(i,j), x=i*TILE_SIZE, y=j*TILE_SIZE;
+  if(st===BAKED_STEEL){
+    if(!paintProp(g,steelSpriteName(i,j),x,y,i,j))g.drawImage(TILE_ART.steel,x,y,TILE_SIZE,TILE_SIZE);
+  } else if(st===BAKED_BRICK){
+    if(!paintProp(g,'brick',x,y,i,j))g.drawImage(TILE_ART.brick[0],x,y,TILE_SIZE,TILE_SIZE);
+  } else if(st===BAKED_CONCRETE){
+    if(!paintProp(g,'concrete',x,y,i,j))g.drawImage(TILE_ART.concrete[0],x,y,TILE_SIZE,TILE_SIZE);
+  } else if(st===BAKED_TREE){
+    if(!paintProp(g,'log',x,y,i,j))g.drawImage(TILE_ART.tree[((i*7+j*13)%2+2)%2],x,y,TILE_SIZE,TILE_SIZE);
+  }
   g.restore();
 }
 function ensureMapCache(){
   const bg=spriteArt('tex-sand.png');
   const bgOk=artReady(bg);
+  const arena=arenaBgCanvas();
+  const arenaSig=arena?(ARENA_BG.sector+':'+ARENA_BG.img.src):'0';
+  // Ждём, пока все 12 спрайтов ответят: иначе карта пересобиралась бы на каждый onload.
+  const propSig=propSettled>=PROP_NAMES.length?'all':'0';
   ensureTileArt();
   if(!MAP_CACHE.c){
     MAP_CACHE.c=document.createElement('canvas');
@@ -4525,23 +4639,29 @@ function ensureMapCache(){
     MAP_CACHE.baked=new Uint8Array(ROWS*COLS);
     MAP_CACHE.version=-1;
   }
-  if(MAP_CACHE.version!==mapVersion || MAP_CACHE.bgReady!==bgOk){
+  if(MAP_CACHE.version!==mapVersion || MAP_CACHE.bgReady!==bgOk || MAP_CACHE.arenaSig!==arenaSig || MAP_CACHE.propSig!==propSig){
     const g=MAP_CACHE.ctx;
     g.setTransform(1,0,0,1,0,0);
     g.clearRect(0,0,MAP_CACHE.c.width,MAP_CACHE.c.height);
     g.save(); g.scale(TILE_RES,TILE_RES);
-    g.fillStyle='#E8DCC0'; g.fillRect(0,0,W,H);
-    if(bgOk){
-      if(!MAP_CACHE.pat)MAP_CACHE.pat=g.createPattern(bg,'repeat');
-      if(MAP_CACHE.pat){ g.fillStyle=MAP_CACHE.pat; g.fillRect(0,0,W,H); }
+    if(arena){
+      g.imageSmoothingEnabled=true;
+      g.drawImage(arena,0,0,W,H,0,0,W,H);
+    } else {
+      g.fillStyle='#E8DCC0'; g.fillRect(0,0,W,H);
+      if(bgOk){
+        if(!MAP_CACHE.pat)MAP_CACHE.pat=g.createPattern(bg,'repeat');
+        if(MAP_CACHE.pat){ g.fillStyle=MAP_CACHE.pat; g.fillRect(0,0,W,H); }
+      }
     }
     g.restore();
     MAP_CACHE.baked.fill(255); // всё «устарело»
     for(let j=0;j<ROWS;j++)for(let i=0;i<COLS;i++){
-      // Пустые ячейки уже залиты текстурой — их перерисовка не нужна.
+      // Пустые ячейки уже залиты фоном — их перерисовка не нужна.
       if(bakedStageOf(i,j)===BAKED_NONE)MAP_CACHE.baked[j*COLS+i]=BAKED_NONE;
     }
     MAP_CACHE.version=mapVersion; MAP_CACHE.bgReady=bgOk;
+    MAP_CACHE.arenaSig=arenaSig; MAP_CACHE.propSig=propSig;
   }
   if(tiles&&tiles.length){
     const baked=MAP_CACHE.baked, g=MAP_CACHE.ctx;
@@ -4567,18 +4687,18 @@ function drawTile(t,x,y,i,j){
   if(t===TILE.BRICK){
     // Целый кирпич уже запечён в карту — поверх рисуем только повреждённый.
     if(brickHp[j][i]>=1.999)return;
+    if(paintProp(ctx,'brick-cracked',x,y,i,j))return;
     ctx.drawImage(art.brick[1],x,y,TILE_SIZE,TILE_SIZE);
   } else if(t===TILE.WATER){
+    // Вода с арт-фоном запечена в нём; без арта — прежняя векторная анимация.
+    if(ARENA_BG.c)return;
     ctx.drawImage(art.water[waterFrame],x,y,TILE_SIZE,TILE_SIZE);
   } else if(t===TILE.CONCRETE){
     if(concreteHp[j][i]>=5)return; // целый — в кэше карты
+    if(paintProp(ctx,'concrete-cracked',x,y,i,j))return;
     const hp=concreteHp[j][i], stage=Math.min(3,Math.max(0,5-Math.ceil(hp)));
     ctx.drawImage(art.concrete[stage],x,y,TILE_SIZE,TILE_SIZE);
   }
-}
-function drawTreeTile(x,y,i,j){
-  const v=((i|0)*7+(j|0)*13)%2;
-  ctx.drawImage(TILE_ART.tree[v],x,y,TILE_SIZE,TILE_SIZE);
 }
 
 /* ================= UI ================= */
@@ -5955,11 +6075,6 @@ function drawWorld(){
   for(const l of laserBeams)l.draw();
   for(const f of floaters)f.draw();
   for(const dn of damageNumbers)dn.draw();
-  if(tiles&&tiles.length){
-    for(let j=r.j0;j<=r.j1;j++)for(let i=r.i0;i<=r.i1;i++){
-      if(tiles[j][i]===TILE.TREE)drawTreeTile(i*TILE_SIZE,j*TILE_SIZE,i,j);
-    }
-  }
 }
 /* Лёгкая вигнетка 0.12 к краям — заранее отрисованный слой в размер экрана.
    Градиент в реальном времени стоил ~11 мс на кадр; блит 1:1 — 0.9 мс. */
@@ -6902,6 +7017,7 @@ function startSector(id){
   artillerySpawnedThisLevel=0; keys={};
   camSnap=true; // новый сектор — камера сразу на игроке, без «пролёта»
   if(!loadMap(sec.mapId))loadMap('hangar');
+  ensureArenaArt(sid);
   spawnCratesForSector(sec);
   // Игрок один: свободная точка подальше от центра карты и врагов.
   players=[];
