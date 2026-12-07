@@ -1068,7 +1068,7 @@ easy:'Легкий', normal:'Средний', hard:'Тяжелый',
 langAuto:'Авто', langRu:'Русский', langEn:'English',
 newGame:'НОВАЯ ИГРА', continueGame:'ПРОДОЛЖИТЬ', achBtn:'Достижения', settingsBtn:'Настройки',
 recLevel:'Сектор:', recCoins:'Всего:', recKills:'Убийств:',
-hintText:'WASD — движение · ЛКМ — огонь · Q/E — способности · Tab — магазин',
+hintText:'W/S — вперёд-назад · A/D — поворот · ЛКМ — огонь · Q/E — способности · Tab — магазин',
 shop:'МАГАЗИН', statsBtn:' Статистика', statsBtnHide:' Скрыть',
 tabTank:'Танк', tabSupply:'Снабжение', tabWeapons:'Пушки', tabAbilities:'Умения',
 ab_dash:'Рывок', ab_shield:'Щит', ab_salvo:'Залп', ab_repair:'Ремонт', ab_mines:'Мины',
@@ -1085,7 +1085,7 @@ achTitle:'ДОСТИЖЕНИЯ',
 close:'ЗАКРЫТЬ',
 settingsTitle:'НАСТРОЙКИ', tabControls:'Управление', tabSound:'Звук',
 volMaster:'Общая громкость:', volStreak:'Серии убийств:',
-ctrl_up:'Вверх', ctrl_down:'Вниз', ctrl_left:'Влево', ctrl_right:'Вправо', ctrl_fire:'Огонь',
+ctrl_up:'Вперёд', ctrl_down:'Назад', ctrl_left:'Поворот влево', ctrl_right:'Поворот вправо', ctrl_fire:'Огонь',
 lvlDone:'УРОВЕНЬ ПРОЙДЕН!', chooseRelic:'Выбери реликвию:',
 nextLvl:'Следующий уровень:',
 gameOverTitle:'ИГРА ОКОНЧЕНА', noCoinsReason:'Не хватает монет для возрождения', reviveBtn:'Переиграть волну', toMenuBtn:'На карту',
@@ -1156,7 +1156,7 @@ easy:'Easy', normal:'Normal', hard:'Hard',
 langAuto:'Auto', langRu:'Russian', langEn:'English',
 newGame:'NEW GAME', continueGame:'CONTINUE', achBtn:'Achievements', settingsBtn:'Settings',
 recLevel:'Sector:', recCoins:'Total:', recKills:'Kills:',
-hintText:'WASD — move · LMB — fire · Q/E — abilities · Tab — shop',
+hintText:'W/S — forward/reverse · A/D — turn · LMB — fire · Q/E — abilities · Tab — shop',
 shop:'МАГАЗИН', statsBtn:'Статистика', statsBtnHide:'Скрыть',
 tabTank:'Tank', tabSupply:'Supply', tabWeapons:'Weapons', tabAbilities:'Abilities',
 ab_dash:'Dash', ab_shield:'Shield', ab_salvo:'Salvo', ab_repair:'Repair', ab_mines:'Mines',
@@ -1173,7 +1173,7 @@ achTitle:'ACHIEVEMENTS',
 close:'CLOSE',
 settingsTitle:'SETTINGS', tabControls:'Controls', tabSound:'Sound',
 volMaster:'Master volume:', volStreak:'Kill streak:',
-ctrl_up:'Up', ctrl_down:'Down', ctrl_left:'Left', ctrl_right:'Right', ctrl_fire:'Fire',
+ctrl_up:'Forward', ctrl_down:'Reverse', ctrl_left:'Turn left', ctrl_right:'Turn right', ctrl_fire:'Fire',
 lvlDone:'LEVEL COMPLETE!', chooseRelic:'Choose a relic:',
 nextLvl:'Next level:',
 gameOverTitle:'GAME OVER', noCoinsReason:'Not enough coins to revive', reviveBtn:'Replay Wave', toMenuBtn:'To map',
@@ -2075,7 +2075,11 @@ const gamepadState={
   relicFocus:0, goFocus:0
 };
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const BODY_TURN_RATE=0.55;
+// Э9: танковое управление. Поворот корпуса — 3.2 рад/с (~0.053 рад за кадр
+// при 60 FPS), масштабируется dt в Tank.update. Задний ход медленнее и курс
+// не меняет: орудие в корпусе всегда смотрит по bodyAngle.
+const BODY_TURN_RATE=3.2/60;
+const REVERSE_SPEED_FACTOR=0.65;
 const rand=(a,b)=>Math.random()*(b-a)+a;
 const randInt=(a,b)=>Math.floor(rand(a,b+1));
 const dist=(x1,y1,x2,y2)=>Math.hypot(x2-x1,y2-y1);
@@ -2156,8 +2160,17 @@ let _uiTick=0;
    camX/camY — центр обзора в мировых координатах. Камера плавно догоняет игрока
    (lerp 0.12 за кадр) и прижимается к границам карты, чтобы за краем не было пустоты.
    HUD живёт на отдельном uiOverlay-канвасе и под трансформ не попадает. */
-const ZOOM_WIDE=1.6, ZOOM_PORTRAIT=1.7;
+const ZOOM_WIDE=1.6, ZOOM_PORTRAIT=1.7, ZOOM_TRAIN_PORTRAIT=1.15;
 let camZoom=ZOOM_WIDE, camX=W/2, camY=H/2, camSnap=true, canvasCssW=W, canvasCssH=H, canvasDpr=1;
+/* Целевой зум нормальный: 1.7 на узких, 1.6 на широких. Пока жив бронепоезд
+   (состав 420 мира), на узком экране уводим зум до 1.15, иначе состав не
+   помещается в 360 px. На десктопе зум не меняется. */
+function baseCamZoom(){ return isPortraitView()?ZOOM_PORTRAIT:ZOOM_WIDE; }
+function targetCamZoom(){
+  if(canvasCssW<480 && trainBoss && trainBoss.alive) return ZOOM_TRAIN_PORTRAIT;
+  return baseCamZoom();
+}
+
 /* Внутренний размер канваса = CSS-размер контейнера × devicePixelRatio (не больше 2).
    Мир по-прежнему 1000×700: экран показывает окно viewW×viewH мировых единиц. */
 function resizeGameCanvas(){
@@ -2171,7 +2184,7 @@ function resizeGameCanvas(){
   const bw=Math.round(cw*dpr), bh=Math.round(ch*dpr);
   if(canvas.width!==bw)canvas.width=bw;
   if(canvas.height!==bh)canvas.height=bh;
-  camZoom=isPortraitView()?ZOOM_PORTRAIT:ZOOM_WIDE;
+  camZoom=targetCamZoom();
 }
 function isPortraitView(){ return canvasCssW<480||canvasCssH>canvasCssW; }
 function viewW(){ return canvasCssW/camZoom; }
@@ -2182,7 +2195,11 @@ function screenToWorld(clientX,clientY){
   return {x:camX+((clientX-r.left)-canvasCssW/2)/camZoom, y:camY+((clientY-r.top)-canvasCssH/2)/camZoom};
 }
 function updateCamera(){
-  camZoom = isPortraitView() ? ZOOM_PORTRAIT : ZOOM_WIDE;
+  // Зум плавно едет к цели: при живом поезде на телефоне — к 1.15, после
+  // смерти состава возвращается. Камера при этом продолжает следить за игроком.
+  const tz=targetCamZoom();
+  camZoom+=(tz-camZoom)*0.08;
+  if(Math.abs(tz-camZoom)<0.001)camZoom=tz;
   const p = players && players[0];
   const vw=viewW(), vh=viewH();
   let tx = p?p.x:W/2, ty = p?p.y:H/2;
@@ -2648,22 +2665,26 @@ class Tank{
     if(this.burstCooldown>0)this.burstCooldown-=dt;
     const regenTotal=(skillTree.regen||0)*0.3+relicBuff.regen*0.5;
     if(regenTotal>0&&this.hp<this.maxHp)this.hp=Math.min(this.hp+regenTotal*dt/60,this.maxHp);
-    let dx=0,dy=0;
+    // Танковое управление (Э9): W/S — ход по текущему курсу, A/D — поворот
+    // корпуса. Курс больше не задаётся вектором ввода: при реверсе он
+    // сохраняется, а орудие стреляет строго по bodyAngle.
+    // Джойстик: вертикаль — газ (вперёд/назад), горизонталь — поворот.
+    let throttle=0,steer=0;
     if(this.stunTimer<=0){
-      if(IS_TOUCH&&this.id===0){ dx=mobileMoveX; dy=mobileMoveY; }
-      else { if(this.input.left)dx=-1; if(this.input.right)dx=1; if(this.input.up)dy=-1; if(this.input.down)dy=1; }
+      if(IS_TOUCH&&this.id===0){ throttle=-mobileMoveY; steer=mobileMoveX; }
+      else {
+        if(this.input.up)throttle+=1;
+        if(this.input.down)throttle-=1;
+        if(this.input.left)steer-=1;
+        if(this.input.right)steer+=1;
+      }
     }
-    if(dx!==0||dy!==0){
-      const l=Math.hypot(dx,dy); dx/=l; dy/=l;
-      const targetBodyAngle=Math.atan2(dy,dx);
-      // Корпус сам разворачивается по направлению ввода. На ПК — мгновенно,
-      // на тач-экране — быстро (0.55 за кадр; было 0.22). Без ввода угол
-      // сохраняется: орудие смотрит туда, куда развернули корпус.
-      if(IS_TOUCH&&this.id===0){
-        const delta=Math.atan2(Math.sin(targetBodyAngle-this.bodyAngle),Math.cos(targetBodyAngle-this.bodyAngle));
-        this.bodyAngle+=delta*Math.min(1,BODY_TURN_RATE*dt);
-      } else this.bodyAngle=targetBodyAngle;
-      const sp=this.baseSpeed*dt; const nx=this.x+dx*sp,ny=this.y+dy*sp;
+    throttle=clamp(throttle,-1,1); steer=clamp(steer,-1,1);
+    if(steer!==0)this.bodyAngle+=steer*BODY_TURN_RATE*dt;
+    if(throttle!==0){
+      const rev=throttle<0?REVERSE_SPEED_FACTOR:1;
+      const sp=this.baseSpeed*rev*throttle*dt;
+      const nx=this.x+Math.cos(this.bodyAngle)*sp,ny=this.y+Math.sin(this.bodyAngle)*sp;
       if(!this.collidesAny(nx,ny)){ this.x=nx; this.y=ny; }
       else { if(!this.collidesAny(nx,this.y))this.x=nx; if(!this.collidesAny(this.x,ny))this.y=ny; }
     }
@@ -6852,6 +6873,51 @@ function runSelfTest(){
   add(tb.hp===tbHp-100,'бронепоезд: урон снимает общий HP');
   add(tb.hitTest(tb.x+TRAIN_HALF_LEN-4,TRAIN_RAIL_Y-20,0)&&!tb.hitTest(tb.x+TRAIN_HALF_LEN+30,TRAIN_RAIL_Y-20,0),'бронепоезд: хитбокс по всей длине состава');
   players=bakPlayers;
+
+  // 10. Управление Э9: танковые клавиши, реверс без разворота, курс в корпусе.
+  // Проба на id=1, чтобы не зависеть от тач-режима (у id=0 джойстик).
+  const bakEnemiesCtrl=enemies, bakPlayersCtrl=players;
+  enemies=[]; players=[];
+  const turnProbe=new Tank(1,W/2,H/2,'#fff');
+  turnProbe.bodyAngle=0; turnProbe.invincible=0; turnProbe.input.left=true;
+  for(let i=0;i<60;i++)turnProbe.update(1);
+  const turned=Math.abs(turnProbe.bodyAngle);
+  add(Math.abs(turned-3.2)<0.15,'управление: A за 1 с поворачивает корпус на '+turned.toFixed(2)+' рад (~3.2)');
+
+  // Свободная площадка: танк и дуга W+A (радиус ~19 px) помещаются целиком.
+  let ctrlSpot=null;
+  for(let j=4;j<ROWS-4&&!ctrlSpot;j++)for(let i=4;i<COLS-4;i++){
+    const px=i*TILE_SIZE+TILE_SIZE/2, py=j*TILE_SIZE+TILE_SIZE/2;
+    let free=!collidesWithTiles(px,py,20)&&!collidesWithTiles(px-50,py,20)&&!collidesWithTiles(px+50,py,20);
+    for(let a=0;a<Math.PI*2&&free;a+=Math.PI/8)free=!collidesWithTiles(px+Math.cos(a)*55,py+Math.sin(a)*55,20);
+    if(free){ ctrlSpot={x:px,y:py}; break; }
+  }
+  let revOk=false, revMsg='нет свободной площадки для пробы';
+  if(ctrlSpot){
+    const rev=new Tank(1,ctrlSpot.x,ctrlSpot.y,'#fff');
+    rev.bodyAngle=0; rev.invincible=0; rev.input.down=true;
+    const rx0=rev.x, ra0=rev.bodyAngle;
+    for(let i=0;i<60;i++)rev.update(1);
+    const movedBack=rx0-rev.x;
+    revOk=(rev.bodyAngle===ra0)&&movedBack>10;
+    revMsg='S за 1 с: курс '+(rev.bodyAngle===ra0?'не изменился':'ИЗМЕНИЛСЯ')+', назад '+movedBack.toFixed(1)+' px (ждали ~39)';
+    // W+A: едет по дуге, корпус поворачивает вместе с ходом.
+    const arc=new Tank(1,ctrlSpot.x,ctrlSpot.y,'#fff');
+    arc.bodyAngle=0; arc.invincible=0; arc.input.up=true; arc.input.right=true;
+    const ax0=arc.x, ay0=arc.y;
+    for(let i=0;i<60;i++)arc.update(1);
+    const arcMoved=Math.hypot(arc.x-ax0,arc.y-ay0);
+    add(Math.abs(arc.bodyAngle-3.2)<0.15&&arcMoved>5,'управление: W+A за 1 с — дуга, поворот '+arc.bodyAngle.toFixed(2)+' рад, путь '+arcMoved.toFixed(1)+' px');
+  }
+  add(revOk,'управление: '+revMsg);
+  // Курс не привязан к вектору ввода: после реверса стрельба идёт по bodyAngle.
+  const aimProbe=new Tank(1,300,300,'#fff');
+  aimProbe.bodyAngle=Math.PI/2; bullets=[];
+  aimProbe.fireCooldown=0; aimProbe.fire();
+  const aimB=bullets[bullets.length-1];
+  add(!!aimB&&Math.abs(Math.atan2(aimB.vy,aimB.vx)-Math.PI/2)<1e-6,'управление: снаряд летит по bodyAngle корпуса');
+  bullets=[];
+  players=bakPlayersCtrl; enemies=bakEnemiesCtrl;
 
   return selftestWrite(lines);
 }
