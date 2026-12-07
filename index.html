@@ -33,7 +33,7 @@ canvas.grayscale{filter:grayscale(100%) brightness(0.5)}
 .bigBtn{background:linear-gradient(180deg,#4caf50,#2e7d32);border:none;padding:12px 32px;font-size:18px;border-radius:10px;cursor:pointer;color:#fff;font-weight:bold;box-shadow:0 4px 0 #1b5e20;transition:transform .1s;min-width:280px}
 .bigBtn.cont{background:linear-gradient(180deg,#ff9800,#e65100);box-shadow:0 4px 0 #bf360c}
 #achievementPanel{position:relative}
-#achCloseX{position:absolute;top:6px;right:6px;width:24px;height:24px;min-width:24px;padding:0;border:0;background:transparent;color:#ffd700;font-size:20px;line-height:24px;cursor:pointer;border-radius:50%}
+#achCloseX,#dailyCloseX{position:absolute;top:6px;right:6px;width:24px;height:24px;min-width:24px;padding:0;border:0;background:transparent;color:#ffd700;font-size:20px;line-height:24px;cursor:pointer;border-radius:50%}
 .bigBtn:disabled{opacity:.45;cursor:not-allowed}
 .smallBtn{background:linear-gradient(180deg,#4a5a7a,#2e3a52);border:none;padding:10px 22px;font-size:14px;border-radius:8px;cursor:pointer;color:#fff;font-weight:bold;box-shadow:0 3px 0 #1a2438;min-width:220px}
 #supportBtn{display:inline-block !important}
@@ -130,6 +130,8 @@ canvas.grayscale{filter:grayscale(100%) brightness(0.5)}
 .ach-item.unlocked .ach-progress{color:#4caf50;font-size:14px}
 .ach-reward{flex:0 0 auto;font-size:13px;font-weight:bold;color:#ffd700;background:rgba(255,215,0,0.12);padding:4px 10px;border-radius:6px;white-space:nowrap;min-width:70px;text-align:center;letter-spacing:1px}
 .ach-reward.done{color:#4caf50;background:rgba(76,175,80,0.15)}
+/* Список достижений не вылезает из панели: своя прокрутка и предел высоты. */
+#achList{max-height:min(56vh,420px);overflow-y:auto}
 .daily-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .daily-cell{background:rgba(255,255,255,0.05);border:2px solid #444;border-radius:8px;padding:12px 6px;text-align:center;position:relative}
 .daily-cell.claimed{border-color:#4caf50;background:rgba(40,120,40,0.3);opacity:0.6}
@@ -378,8 +380,6 @@ html,body{background:#eef2e9;color:#22302a}
 
 <div id="ui">
 <div>
-<span class="hud-item-kills" style="display:none !important"><span data-i18n="hud_kills">Уб.:</span> <b id="killsDisplay">0</b></span>
-<span style="display:none !important"><span data-i18n="hud_level">Ур.</span><b id="levelNum">1</b></span>
 <span><span data-i18n="hud_wave">Волна</span> <b id="waveNum">0</b>/<b id="waveTotal">10</b></span>
 <span class="hud-item-hp"><span data-i18n="hud_hp">HP:</span> <b id="hpDisplay">100</b></span>
 <span id="livesDisplay" style="color:#e0553a;letter-spacing:2px;font-weight:bold">♥♥♥</span>
@@ -439,7 +439,7 @@ html,body{background:#eef2e9;color:#22302a}
 <div class="shop-stats" id="shopStats"></div>
 <div class="shopTabs" id="shopTabs">
 <button class="tab active" data-tab="tank" data-i18n="tabTank">Танк</button>
-<button class="tab" data-tab="base" data-i18n="tabBase">База</button>
+<button class="tab" data-tab="supply" data-i18n="tabSupply">Снабжение</button>
 <button class="tab" data-tab="weapons" data-i18n="tabWeapons">Пушки</button>
 <button class="tab" data-tab="vip">За голоса</button>
 </div>
@@ -479,6 +479,13 @@ html,body{background:#eef2e9;color:#22302a}
 <button class="bigBtn" data-i18n="close" onclick="closePanel('achievementPanel')" style="margin-top:8px">ЗАКРЫТЬ</button>
 </div>
 
+<div id="dailyPanel">
+<button id="dailyCloseX" aria-label="Закрыть">×</button>
+<div class="title" data-i18n="dailyTitle">ЕЖЕДНЕВНАЯ НАГРАДА</div>
+<div class="daily-grid" id="dailyGrid"></div>
+<button class="bigBtn" id="claimDailyBtn" data-i18n="claimDaily">ЗАБРАТЬ</button>
+</div>
+
 <div id="settingsPanel">
 <div class="title" data-i18n="settingsTitle">НАСТРОЙКИ</div>
 <div class="set-tabs">
@@ -487,6 +494,12 @@ html,body{background:#eef2e9;color:#22302a}
 </div>
 <div class="set-tab-content active" id="stabControls">
 <div id="controlsList"></div>
+<div class="langRow" id="diffRow" style="display:none">
+<span><span data-i18n="ngDiffLbl">Сложность:</span></span>
+<button class="langArrow" id="diffPrev">‹</button>
+<span class="langVal" id="diffValue">Средний</span>
+<button class="langArrow" id="diffNext">›</button>
+</div>
 </div>
 <div class="set-tab-content" id="stabSound">
 <div class="vol-row">
@@ -561,19 +574,13 @@ html,body{background:#eef2e9;color:#22302a}
 <button class="bigBtn cont" id="continueGameBtn" style="display:none"><svg class="ico"><use href="#i-chevron"/></svg><span data-i18n="continueGame">ПРОДОЛЖИТЬ</span></button>
 </div>
 
-<div class="langRow" id="diffRow">
-<span><span data-i18n="ngDiffLbl">Сложность:</span></span>
-<button class="langArrow" id="diffPrev">‹</button>
-<span class="langVal" id="diffValue">Легкий</span>
-<button class="langArrow" id="diffNext">›</button>
-</div>
-
 <div class="menu-btns">
 <button class="smallBtn" id="achBtn" data-i18n="achBtn">Достижения</button>
 <button class="smallBtn" id="ctrlBtn" data-i18n="settingsBtn">Настройки</button>
 <button class="smallBtn" id="supportBtn" data-i18n="supportBtn">Поддержка</button>
 <button class="smallBtn" id="buyCoinsBtn" data-i18n="buyCoinsBtn">Купить монеты</button>
 </div>
+<button class="dailyBtn" id="dailyBtn" style="display:none" data-i18n="dailyBtn">Ежедневная награда</button>
 
 <div class="langRow" id="langRow">
 <span><span data-i18n="langLbl">Язык:</span></span>
@@ -902,10 +909,10 @@ hud_kills:'Уб.:', hud_level:'Ур.', hud_wave:'Волна', hud_hp:'HP:', lang
 easy:'Легкий', normal:'Средний', hard:'Тяжелый',
 langAuto:'Авто', langRu:'Русский', langEn:'English',
 newGame:'НОВАЯ ИГРА', continueGame:'ПРОДОЛЖИТЬ', achBtn:'Достижения', settingsBtn:'Настройки',
-recLevel:'Рекорд ур.:', recCoins:'Всего:', recKills:'Убийств:',
+recLevel:'Сектор:', recCoins:'Всего:', recKills:'Убийств:',
 hintText:'Мышь — башня · ЛКМ — огонь · WASD — движение · Tab — магазин',
 shop:'МАГАЗИН', statsBtn:' Статистика', statsBtnHide:' Скрыть',
-tabTank:'Танк', tabBase:'База', tabWeapons:'Пушки',
+tabTank:'Танк', tabSupply:'Снабжение', tabWeapons:'Пушки',
 btnContinue:'ПРОДОЛЖИТЬ', btnExit:'В МЕНЮ',
 buyOnce:'Купить один раз',
 owned:'КУПЛЕНО', lvlShort:'Ур.', maxLbl:'МАКС',
@@ -925,8 +932,7 @@ exitConfirmYes:'ВЫЙТИ', exitConfirmNo:'ОСТАТЬСЯ В БОЮ',
 s_damage:'Урон +6 за уровень', s_fireRate:'Скорострельность', s_speed:'Скорость',
 s_maxHp:'HP', s_armor:'Броня', s_bulletSpeed:'Скор. снаряда',
 s_pierce:'Пробивание', s_crit:'Крит', s_regen:'Регенерация',
-s_concrete:'Пробитие бетона', s_water:'Аква-ход',
-s_baseHp:'HP базы', s_baseRegen:'Рег. базы', s_wallHp:'Стены', s_coinBonus:'Доход',
+s_startShield:'Стартовый щит', s_startLives:'Ремкомплект', s_coinBonus:'Доход', s_medkit:'Аптечка',
 w_cannon:'Пушка', w_mg:'Пулемёт', w_sniper:'Снайперка',
 w_flame:'Огнемёт', w_rocket:'Ракетница', w_laser:'Лазер',
 st_dmg:'Урон', st_fr:'Скоростр.', st_spd:'Скорость', st_hp:'HP',
@@ -937,27 +943,24 @@ r_dmg:'Кровожадность', r_hp:'Стальные нервы', r_speed:
 r_fire:'Пулемётчик', r_bullet:'Ускоритель', r_regen:'Восстановление', r_pierce:'Бронебой',
 r_base:'Ремонт базы', r_crit:'Крит-удар',
 r_dmg_d:'+25% урона', r_hp_d:'+30 HP', r_speed_d:'+15% скорость', r_coins_d:'+25% монет',
-r_fire_d:'-15% кд', r_bullet_d:'+0.5 скорость', r_regen_d:'+0.5 HP/сек',
+r_fire_d:'-15% кд', r_bullet_d:'+0.5 скорость снаряда', r_regen_d:'+0.5 HP/сек',
 r_pierce_d:'+1 пробивание', r_base_d:'+25% HP базы', r_crit_d:'+10% шанс x2',
-ach_k1:'Первая кровь', ach_k1_d:'1 убийство',
-ach_k2:'Рядовой', ach_k2_d:'100 убийств',
-ach_k3:'Сержант', ach_k3_d:'500 убийств',
-ach_k4:'Лейтенант', ach_k4_d:'2000 убийств',
-ach_k5:'Полковник', ach_k5_d:'10000 убийств',
-ach_l1:'Рядовой базы', ach_l1_d:'Пройти уровень 1',
-ach_l2:'Ветеран', ach_l2_d:'Пройти 5 уровней',
-ach_l3:'Легенда', ach_l3_d:'Пройти 10 уровней',
-ach_d1:'Непробиваемый', ach_d1_d:'Победить без урона базы',
-ach_d2:'Неубиваемый', ach_d2_d:'Победить без смертей',
-ach_w1:'Коллекционер', ach_w1_d:'3 оружия куплено',
-ach_w2:'Арсенал', ach_w2_d:'Всё оружие куплено',
-ach_w3:'Мастер лазера', ach_w3_d:'100 убийств лазером',
-ach_w4:'Снайпер', ach_w4_d:'100 убийств снайперкой',
-ach_w5:'Огнемётчик', ach_w5_d:'100 убийств огнемётом',
-ach_m1:'Богач', ach_m1_d:'Набрать 100K монет',
-ach_b1:'Боссоруб', ach_b1_d:'Убить 5 боссов',
-ach_b2:'Убийца драконов', ach_b2_d:'Убить 20 боссов',
-ach_s1:'Godlike', ach_s1_d:'10+ убийств подряд',
+ach_k1:'Первая вмятина', ach_k1_d:'1 убийство',
+ach_k2:'Ветеран', ach_k2_d:'100 убийств',
+ach_k3:'Гроза тыла', ach_k3_d:'500 убийств',
+ach_c1:'Из ангара', ach_c1_d:'Сектор 1 пройден',
+ach_c2:'Полпути', ach_c2_d:'Сектор 5 пройден',
+ach_c3:'Свои', ach_c3_d:'Кампания пройдена',
+ach_s1:'Десятка', ach_s1_d:'10 звёзд',
+ach_s2:'Все рубежи', ach_s2_d:'30 звёзд',
+ach_b1:'Без царапины', ach_b1_d:'Босс без потери жизни',
+ach_b2:'Охотник на бронепоезда', ach_b2_d:'10 боссов',
+ach_w1:'Арсенал', ach_w1_d:'Все 6 пушек куплены',
+ach_n1:'Круг второй', ach_n1_d:'Забег+ пройден',
+dailyBtn:'Ежедневная награда', dailyTitle:'ЕЖЕДНЕВНАЯ НАГРАДА',
+claimDaily:'ЗАБРАТЬ', dailyClaimed:'УЖЕ ЗАБРАНО', dayLbl:'День',
+cratesLbl:'Грузы', bonus_shield:'Щит 5 с', bonus_fury:'Ярость 8 с', bonus_boost:'Ускорение 10 с',
+bonus_health:'Ремонт +25', bonus_freeze:'Заморозка 4 с', bonus_bomb:'Бомба', bonus_coins:'+150',
 introLabel:'УРОВЕНЬ', introWaveLbl:'Волн:', introHint:'Приготовься!',
 sectorLbl:'СЕКТОР', sectorDone:'СЕКТОР ПРОЙДЕН', sectorFailed:'СЕКТОР ПРОВАЛЕН',
 campaignDone:'ВЫШЕЛ К СВОИМ', nextSector:'Следующий сектор', ngPlusBtn:'Начать забег+',
@@ -986,10 +989,10 @@ hud_kills:'Kills:', hud_level:'Lv.', hud_wave:'Wave', hud_hp:'HP:', langLbl:'Lan
 easy:'Easy', normal:'Normal', hard:'Hard',
 langAuto:'Auto', langRu:'Russian', langEn:'English',
 newGame:'NEW GAME', continueGame:'CONTINUE', achBtn:'Achievements', settingsBtn:'Settings',
-recLevel:'Best Lv.:', recCoins:'Total:', recKills:'Kills:',
+recLevel:'Sector:', recCoins:'Total:', recKills:'Kills:',
 hintText:'Mouse — turret · LMB — fire · WASD — move · Tab — shop',
 shop:'🏗️ SHOP', statsBtn:' Stats', statsBtnHide:' Hide',
-tabTank:'Tank', tabBase:'Base', tabWeapons:'Weapons',
+tabTank:'Tank', tabSupply:'Supply', tabWeapons:'Weapons',
 btnContinue:'CONTINUE', btnExit:'TO MENU',
 buyOnce:'Buy once',
 owned:'OWNED', lvlShort:'Lv.', maxLbl:'MAX',
@@ -1002,15 +1005,14 @@ lvlDone:'LEVEL COMPLETE!', chooseRelic:'Choose a relic:',
 nextLvl:'Next level:',
 gameOverTitle:'GAME OVER', noCoinsReason:'Not enough coins to revive', reviveBtn:'Replay Wave', toMenuBtn:'To Menu',
 baseDestroyed:'Base destroyed',
-bossWarning:'пёЏ BOSS пёЏ',
-exitConfirmTitle:'пёЏ EXIT TO MENU?',
+bossWarning:'BOSS',
+exitConfirmTitle:'EXIT TO MENU?',
 exitConfirmText:'Current battle progress will be lost forever.',
 exitConfirmYes:'EXIT', exitConfirmNo:'STAY',
 s_damage:'Damage +6 per level', s_fireRate:'Fire rate', s_speed:'Speed',
 s_maxHp:'HP', s_armor:'Armor', s_bulletSpeed:'Bullet speed',
 s_pierce:'Pierce', s_crit:'Crit', s_regen:'Regen',
-s_concrete:'Concrete pierce', s_water:'Water walk',
-s_baseHp:'Base HP', s_baseRegen:'Base regen', s_wallHp:'Walls', s_coinBonus:'Income',
+s_startShield:'Starting shield', s_startLives:'Repair kit', s_coinBonus:'Income', s_medkit:'Medkit',
 w_cannon:'Cannon', w_mg:'Machine gun', w_sniper:'Sniper',
 w_flame:'Flamethrower', w_rocket:'Rocket', w_laser:'Laser',
 st_dmg:'Dmg', st_fr:'Fire rate', st_spd:'Speed', st_hp:'HP',
@@ -1021,34 +1023,31 @@ r_dmg:'Bloodthirst', r_hp:'Steel nerves', r_speed:'Boost', r_coins:'Goldmine',
 r_fire:'Machine gunner', r_bullet:'Accelerator', r_regen:'Recovery', r_pierce:'AP rounds',
 r_base:'Base repair', r_crit:'Crit strike',
 r_dmg_d:'+25% damage', r_hp_d:'+30 HP', r_speed_d:'+15% speed', r_coins_d:'+25% coins',
-r_fire_d:'-15% cooldown', r_bullet_d:'+0.5 speed', r_regen_d:'+0.5 HP/s',
+r_fire_d:'-15% cooldown', r_bullet_d:'+0.5 projectile speed', r_regen_d:'+0.5 HP/s',
 r_pierce_d:'+1 pierce', r_base_d:'+25% base HP', r_crit_d:'+10% chance x2',
-ach_k1:'️ First Blood', ach_k1_d:'1 kill',
-ach_k2:'️ Private', ach_k2_d:'100 kills',
-ach_k3:'️ Sergeant', ach_k3_d:'500 kills',
-ach_k4:'️ Lieutenant', ach_k4_d:'2000 kills',
-ach_k5:'️ Colonel', ach_k5_d:'10000 kills',
-ach_l1:'Base Private', ach_l1_d:'Complete level 1',
-ach_l2:'Veteran', ach_l2_d:'Complete 5 levels',
-ach_l3:'Legend', ach_l3_d:'Complete 10 levels',
-ach_d1:'Impregnable', ach_d1_d:'Win without base damage',
-ach_d2:'Immortal', ach_d2_d:'Win without dying',
-ach_w1:'Collector', ach_w1_d:'Buy 3 weapons',
-ach_w2:'Arsenal', ach_w2_d:'Buy all weapons',
-ach_w3:'Laser master', ach_w3_d:'100 laser kills',
-ach_w4:'Sniper', ach_w4_d:'100 sniper kills',
-ach_w5:'Flamer', ach_w5_d:'100 flamethrower kills',
-ach_m1:'Rich', ach_m1_d:'Earn 100K coins',
-ach_b1:'Boss slayer', ach_b1_d:'Kill 5 bosses',
-ach_b2:'Dragonslayer', ach_b2_d:'Kill 20 bosses',
-ach_s1:'Godlike', ach_s1_d:'10+ kill streak',
+ach_k1:'First Dent', ach_k1_d:'1 kill',
+ach_k2:'Veteran', ach_k2_d:'100 kills',
+ach_k3:'Rear Storm', ach_k3_d:'500 kills',
+ach_c1:'Out of the Hangar', ach_c1_d:'Sector 1 cleared',
+ach_c2:'Halfway', ach_c2_d:'Sector 5 cleared',
+ach_c3:'Home Lines', ach_c3_d:'Campaign complete',
+ach_s1:'Perfect Ten', ach_s1_d:'10 stars',
+ach_s2:'All Frontiers', ach_s2_d:'30 stars',
+ach_b1:'No Scratches', ach_b1_d:'Boss beaten without losing a life',
+ach_b2:'Armored Train Hunter', ach_b2_d:'10 bosses',
+ach_w1:'Arsenal', ach_w1_d:'All 6 guns bought',
+ach_n1:'Second Circle', ach_n1_d:'Run+ complete',
+dailyBtn:'Daily reward', dailyTitle:'DAILY REWARD',
+claimDaily:'CLAIM', dailyClaimed:'ALREADY CLAIMED', dayLbl:'Day',
+cratesLbl:'Crates', bonus_shield:'Shield 5 s', bonus_fury:'Fury 8 s', bonus_boost:'Boost 10 s',
+bonus_health:'Repair +25', bonus_freeze:'Freeze 4 s', bonus_bomb:'Bomb', bonus_coins:'+150',
 introLabel:'LEVEL', introWaveLbl:'Waves:', introHint:'Get ready!',
 sectorLbl:'SECTOR', sectorDone:'SECTOR CLEARED', sectorFailed:'SECTOR LOST',
 campaignDone:'YOU REACHED YOUR LINES', nextSector:'Next sector', ngPlusBtn:'Start run+',
 starHints:'Cleared · No deaths · Crates', starsCoins:'Stars',
 coinsLbl:'Coins:', livesLbl:'Lives:', tryAgain:'Try again',
 ngTitle:'NEW GAME',
-ngDiffLbl:'Сложность:',
+ngDiffLbl:'Difficulty:',
 rateBtn:'⭐ Rate',
 buyCoinsBtn:'Buy coins', shopCoinsTitle:'Buy coins',
 coinsPackSmall:'10,000 coins — 5 votes', coinsPackMedium:'25,000 coins — 10 votes', coinsPackLarge:'60,000 coins — 20 votes',
@@ -1477,7 +1476,7 @@ const SECTORS=[
       {count:4,tierMin:0,tierMax:2},
       {count:4,tierMin:0,tierMax:2}
     ],
-    crates:[{x:275,y:225},{x:775,y:475}],
+    crates:[{x:225,y:175},{x:675,y:175}],
     spawns:[{x:525,y:75},{x:75,y:325},{x:925,y:325},{x:525,y:625}],
     journal:'Гать вывела к просёлку: за деревьями уже слышен двигатель колонны.',
     star3:{id:'crates',text:'Оба груза'}
@@ -1763,8 +1762,7 @@ const SKILLS_TANK=[
 {id:'speed',base:40,mult:1.45},{id:'maxHp',base:70,mult:1.40},
 {id:'armor',base:100,mult:1.50},{id:'bulletSpeed',base:60,mult:1.40},
 {id:'crit',base:160,mult:1.50},{id:'regen',base:200,mult:1.50},
-{id:'pierce',base:300,mult:1.70},{id:'concrete',base:800,mult:2.50,max:1},
-{id:'water',base:600,mult:2.50,max:1}
+{id:'pierce',base:300,mult:1.70}
 ];
 const VIP_WEAPONS=[
   {id:'mg',     item:'tanks_weapon_mg',     name:'Пулемёт',     price:1, desc:'Стреляет очередями. Высокая скорострельность.'},
@@ -1773,9 +1771,12 @@ const VIP_WEAPONS=[
   {id:'rocket', item:'tanks_weapon_rocket', name:'Ракетница',    price:3, desc:'Мощный взрыв по площади. Бьет по всем врагам рядом.'},
   {id:'laser',  item:'tanks_weapon_laser',  name:'Лазер',        price:5, desc:'Уничтожает всех на линии огня. Бесконечное пробивание.'}
 ];
-const SKILLS_BASE=[
-{id:'baseHp',base:120,mult:1.50,max:15},{id:'baseRegen',base:160,mult:1.55,max:10},
-{id:'coinBonus',base:70,mult:1.45,max:10},{id:'wallHp',base:80,mult:1.40,max:6}
+/* Снабжение (Э3): вместо базы — расходники и стартовые бонусы сектора. */
+const SKILLS_SUPPLY=[
+{id:'startShield',base:300,mult:1.60,max:2},
+{id:'coinBonus',base:70,mult:1.45,max:10},
+{id:'startLives',base:1500,mult:1.00,max:1},
+{id:'medkit',base:200,mult:1.50,max:3}
 ];
 const RELIC_IDS=['r_dmg','r_hp','r_speed','r_coins','r_fire','r_bullet','r_regen','r_pierce','r_crit'];
 function uiIco(id,cls){return '<svg class="ico '+(cls||'')+'" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-'+id+'"/></svg>';}
@@ -1791,18 +1792,18 @@ const STREAKS=[
 {n:10,eng:'GODLIKE',ru:'БОЖЕСТВЕННО!',color:'#ffcc00'}
 ];
 const ACHIEVEMENTS=[
-{id:'k1',cat:'kill',goal:1,reward:100},{id:'k2',cat:'kill',goal:100,reward:2000},
-{id:'k3',cat:'kill',goal:500,reward:5000},{id:'k4',cat:'kill',goal:2000,reward:10000},
-{id:'k5',cat:'kill',goal:10000,reward:30000},
-{id:'l1',cat:'level',goal:1,reward:1000},{id:'l2',cat:'level',goal:5,reward:3000},
-{id:'l3',cat:'level',goal:10,reward:10000},
-{id:'d1',cat:'def',goal:1,reward:5000},{id:'d2',cat:'def',goal:1,reward:5000},
-{id:'w1',cat:'wpn',goal:3,reward:2000},{id:'w2',cat:'wpn',goal:6,reward:10000},
-{id:'w3',cat:'wpn',goal:100,reward:5000},{id:'w4',cat:'wpn',goal:100,reward:3000},
-{id:'w5',cat:'wpn',goal:100,reward:3000},
-{id:'m1',cat:'money',goal:100000,reward:5000},
-{id:'b1',cat:'boss',goal:5,reward:3000},{id:'b2',cat:'boss',goal:20,reward:10000},
-{id:'s1',cat:'streak',goal:10,reward:8000}
+{id:'k1',cat:'kill',goal:1,reward:100},
+{id:'k2',cat:'kill',goal:100,reward:2000},
+{id:'k3',cat:'kill',goal:500,reward:5000},
+{id:'c1',cat:'sector',goal:1,reward:500},
+{id:'c2',cat:'sector',goal:5,reward:2000},
+{id:'c3',cat:'sector',goal:10,reward:10000},
+{id:'s1',cat:'stars',goal:10,reward:3000},
+{id:'s2',cat:'stars',goal:30,reward:10000},
+{id:'b1',cat:'bossFlawless',goal:1,reward:4000},
+{id:'b2',cat:'bossKills',goal:10,reward:6000},
+{id:'w1',cat:'arsenal',goal:6,reward:5000},
+{id:'n1',cat:'ngplus',goal:1,reward:15000}
 ];
 const gamepadState={
   connected:false, pads:[],
@@ -1845,6 +1846,9 @@ let waveDef=null;
 let relicPicked=false, ngPlusOffer=false;
 let tiles=[], brickHp=[], concreteHp=[];
 let enemies=[], bullets=[], enemyBullets=[], particles=[], floaters=[], powerups=[], laserBeams=[], damageNumbers=[];
+let crates=[], cratesOpened=0;
+// ?crates=N — только для кадров/отладки: считает N грузов собранными в секторе.
+const FORCE_CRATES=Math.max(0,Math.min(2,Math.round(Number(new URLSearchParams(location.search).get('crates'))||0)));
 let artilleryShells=[];
 let artillerySpawnedThisLevel=0;
 let players=[];
@@ -1867,7 +1871,7 @@ let p1Control='kb';
 let lastDifficulty='normal';
 let streakCount=0, streakTimer=0, firstBloodDone=false;
 let achievements={};
-let stats={totalKills:0,totalCoins:1000,totalCoinsEarned:0,totalBossKills:0,maxLevel:1,weaponKills:{cannon:0,mg:0,sniper:0,flame:0,rocket:0,laser:0},noDamageWins:0,noDeathWins:0,bestStreak:0};
+let stats={totalKills:0,totalCoins:1000,totalCoinsEarned:0,totalBossKills:0,maxLevel:1,sectorsCleared:0,starsTotal:0,bossFlawless:0,campaignsCleared:0,ngPlusCleared:0,weaponKills:{cannon:0,mg:0,sniper:0,flame:0,rocket:0,laser:0},noDamageWins:0,noDeathWins:0,bestStreak:0};
 let daily={lastClaim:0,streak:0};
 let metaCoins=0;
 // Кампания v2: звёзды по секторам, текущий сектор, забег+ и реликвии забега.
@@ -1900,7 +1904,7 @@ function getStats(){
 function loadMap(mapId){
   const def=MAPS[mapId];
   if(!def||!Array.isArray(def.grid)){ log('loadMap: неизвестная карта', mapId); return false; }
-  const baseBrick=2+(skillTree.wallHp||0);
+  const baseBrick=2;
   tiles=Array.from({length:ROWS},()=>Array(COLS).fill(TILE.EMPTY));
   brickHp=Array.from({length:ROWS},()=>Array(COLS).fill(0));
   concreteHp=Array.from({length:ROWS},()=>Array(COLS).fill(0));
@@ -1975,6 +1979,7 @@ function validateMaps(){
       for(const p of sec.crates){
         const i=Math.floor(p.x/TILE_SIZE),j=Math.floor(p.y/TILE_SIZE);
         if(i<0||i>=COLS||j<0||j>=ROWS||!isMapCharPassable(grid[j][i]))errors.push('сектор '+sec.id+': груз вне прохода '+i+','+j);
+        else if(grid[j][i]==='W')errors.push('сектор '+sec.id+': груз в воде '+i+','+j);
         else if(!seen.has(i+','+j))errors.push('сектор '+sec.id+': груз отрезан '+i+','+j);
       }
       for(const p of sec.spawns){
@@ -2102,6 +2107,8 @@ function fireLaser(sh,ang,isEnemy){
   if(isEnemy){
     for(const p of players){ if(!p||!p.alive||p.invincible>0)continue; if(distPointToSegment(p.x,p.y,sx,sy,ex,ey)<p.radius+12)p.takeDamage(dmg); }
   } else {
+    // Лазер проходит сквозь грузы и ломает их.
+    for(const c of crates){ if(c.alive&&distPointToSegment(c.x,c.y,sx,sy,ex,ey)<Math.max(c.w,c.h)/2+6)c.damage(dmg); }
     for(const e of enemies){ if(e.hp<=0||e.spawnTime>0)continue; if(distPointToSegment(e.x,e.y,sx,sy,ex,ey)<e.radius+12){ e.takeDamage(dmg); if(e.hp<=0){ stats.weaponKills.laser=(stats.weaponKills.laser||0)+1; checkAch(); } } }
   }
   laserBeams.push(new LaserBeam(sx,sy,ex,ey,isEnemy));
@@ -2153,6 +2160,16 @@ class Bullet{
     if(this.isEnemy){
       for(const p of players){ if(!p||!p.alive||p.invincible>0)continue; if(circlesHit(this.x,this.y,this.radius,p.x,p.y,p.radius)){ p.takeDamage(this.damage); this.life=0; return; } }
     } else {
+      // Грузы ломаются только выстрелами игрока; пули врагов пролетают.
+      for(const c of crates){
+        if(!c.alive)continue;
+        if(circleRect(this.x,this.y,this.radius,c.x-c.w/2,c.y-c.h/2,c.w,c.h)){
+          c.damage(this.crit?this.damage*2:this.damage);
+          damageCratesAt(this.x,this.y,this.aoe||0,Math.round(this.damage*0.5));
+          for(let k=0;k<5;k++)particles.push(new Particle(this.x,this.y,3,'#ffd27a',0.4));
+          this.life=0; return;
+        }
+      }
       for(const e of enemies){
         if(e.hp<=0||e.spawnTime>0)continue;
         if(circlesHit(this.x,this.y,this.radius,e.x,e.y,e.radius)){
@@ -2171,6 +2188,7 @@ class Bullet{
               const a=Math.random()*Math.PI*2, speed=2+Math.random()*6;
               particles.push(new Particle(this.x,this.y,2+Math.random()*3,'#b8b8b8',1.0,Math.cos(a)*speed,Math.sin(a)*speed));
             }
+            damageCratesAt(this.x,this.y,this.aoe,Math.round(this.damage*0.5));
           }
           this.hits++; if(this.hits>this.pierce)this.life=0;
           return;
@@ -2236,16 +2254,18 @@ class Tank{
     this.fireCooldown=0; this.invincible=120; this.kills=0;
     this.input={left:false,right:false,up:false,down:false,fireHeld:false,firePressed:false,interact:false,rotateCW:false,rotateCCW:false};
     this.stunTimer=0;
-    this.effects={shield:0};
+    this.effects={shield:0,fury:0,boost:0};
     this.gpAimUsed=false; this.gpAimAngle=-Math.PI/2;
     this.wasFiring=false;
     this.burstCount=0; this.burstCooldown=0;
   }
   get weapon(){ return WEAPONS.find(w=>w.id===currentWeaponIds[this.id])||WEAPONS[0]; }
   get baseSpeed(){ const sM=1+(skillTree.speed||0)*0.06; const rM=1+relicBuff.speed*0.15;
-    const wM=(isInWater(this.x,this.y)&&skillTree.water<1)?0.5:1; return 1.0*sM*rM*wM; }
+    const boostM=this.effects.boost>0?1.3:1;
+    const wM=isInWater(this.x,this.y)?0.5:1; return 1.0*sM*rM*boostM*wM; }
   get damage(){ const w=this.weapon; const base=w.damage+(skillTree.damage||0)*6;
-    return Math.round(base*(1+relicBuff.damage*0.25)); }
+    const furyM=this.effects.fury>0?1.5:1;
+    return Math.round(base*(1+relicBuff.damage*0.25)*furyM); }
   get fireDelay(){
     const w=this.weapon;
     const minDelay=Math.round(w.fireDelay*0.4);
@@ -2275,6 +2295,8 @@ class Tank{
       if(this.respawnTimer<=0 && !sectorFailed)this.respawnAtFree();
       this.wasFiring=false; this.input.fireHeld=false; this.input.firePressed=false; return; }
     if(this.effects.shield>0)this.effects.shield-=dt;
+    if(this.effects.fury>0)this.effects.fury-=dt;
+    if(this.effects.boost>0)this.effects.boost-=dt;
     if(this.invincible>0)this.invincible-=dt;
     if(this.fireCooldown>0)this.fireCooldown-=dt;
     if(this.stunTimer>0)this.stunTimer-=dt;
@@ -2728,7 +2750,7 @@ class EnemyTank{
     for(let i=0;i<cnt;i++)particles.push(new Particle(this.x,this.y,this.isBoss?6:3,this.isBoss?['#ffdd00','#ff6600','#ffffff'][i%3]:['#ff8800','#ffcc00','#ffffff','#ff4400'][i%4],this.isBoss?1.2:0.6));
     sfxExplosion();
     if(this.isBoss){ spawnPowerup(this.x-30,this.y,'shield'); spawnPowerup(this.x+30,this.y,'health'); }
-    else if(Math.random()<0.15){ const ts=['coins','health','shield','freeze','bomb']; spawnPowerup(this.x,this.y,ts[randInt(0,ts.length-1)]); }
+    else if(Math.random()<0.15){ const ts=['coins','health','shield','freeze','bomb','fury','boost']; spawnPowerup(this.x,this.y,ts[randInt(0,ts.length-1)]); }
     checkAch();
   }
   drawArtillery(){
@@ -2921,9 +2943,29 @@ function addKill(){
 function updateStreak(dt){ if(streakTimer>0){ streakTimer-=dt; if(streakTimer<=0)streakCount=0; } }
 
 const POWERUP_DEFS={
-  coins:{icon:'',color:'#ffd700'}, health:{icon:'',color:'#ff5566'},
-  shield:{icon:'',color:'#88ccff'}, freeze:{icon:'',color:'#aaddff'}, bomb:{icon:'',color:'#ff3333'}
+  coins:{icon:'₽',color:'#ffd700'}, health:{icon:'+',color:'#ff5566'},
+  shield:{icon:'S',color:'#88ccff'}, freeze:{icon:'*',color:'#aaddff'}, bomb:{icon:'!',color:'#ff3333'},
+  fury:{icon:'F',color:'#ff6644'}, boost:{icon:'>',color:'#66ff99'}
 };
+// Эффект бонуса без начисления монет за подбор (нужен и грузам).
+function applyBonusEffect(p,type,x,y){
+  const bx=x!==undefined?x:p.x, by=y!==undefined?y:p.y;
+  switch(type){
+    case 'coins':{ const b=1+(skillTree.coinBonus||0)*0.15+relicBuff.coinBonus*0.25;
+      const a=Math.round(150*b); coins+=a; stats.totalCoinsEarned+=a;
+      floaters.push(new Floater(bx,by,`+${a}`,'#ffd700')); break; }
+    case 'health': p.hp=Math.min(p.hp+25,p.maxHp); break;
+    case 'shield': p.effects.shield=300; break;
+    case 'freeze': enemies.forEach(e=>{ if(e.hp>0&&!e.isBoss&&!e.isArtillery)e.frozen=240; }); break;
+    case 'fury': p.effects.fury=480; break;
+    case 'boost': p.effects.boost=600; break;
+    case 'bomb':{
+      for(const e of enemies){ if(e.hp>0&&!e.isBoss&&!e.isArtillery)e.die(); else if(e.isBoss||e.isArtillery)e.takeDamage(150); }
+      for(let i=0;i<50;i++)particles.push(new Particle(bx,by,6,'#ffaa00',0.9));
+      break;
+    }
+  }
+}
 class Powerup{
   constructor(x,y,t){ this.x=x; this.y=y; this.type=t; this.radius=16; this.life=900; this.bob=Math.random()*10; }
   update(dt){
@@ -2936,19 +2978,9 @@ class Powerup{
     // Каждый подобранный бонус дополнительно приносит 100 монет.
     coins+=100; stats.totalCoinsEarned+=100;
     floaters.push(new Floater(this.x,this.y-20,'+100','#ffd700'));
-    switch(this.type){
-      case 'coins':{ const b=1+(skillTree.coinBonus||0)*0.15+relicBuff.coinBonus*0.25;
-        const a=Math.round(150*b); coins+=a; stats.totalCoinsEarned+=a;
-        floaters.push(new Floater(this.x,this.y,`+${a}`,'#ffd700')); break; }
-      case 'health': p.hp=Math.min(p.hp+50,p.maxHp); break;
-      case 'shield': p.effects.shield=600; break;
-      case 'freeze': enemies.forEach(e=>{ if(e.hp>0&&!e.isBoss&&!e.isArtillery)e.frozen=300; }); break;
-      case 'bomb':{
-        for(const e of enemies){ if(e.hp>0&&!e.isBoss&&!e.isArtillery)e.die(); else if(e.isBoss||e.isArtillery)e.takeDamage(150); }
-        for(let i=0;i<50;i++)particles.push(new Particle(this.x,this.y,6,'#ffaa00',0.9));
-        break;
-      }
-    }
+    // Название и длительность бонуса — отдельной строкой выше.
+    floaters.push(new Floater(this.x,this.y-38,t('bonus_'+this.type),POWERUP_DEFS[this.type].color,64));
+    applyBonusEffect(p,this.type,this.x,this.y);
     updateUI();
   }
   draw(){
@@ -2959,9 +2991,101 @@ class Powerup{
     ctx.fillStyle=d.color; ctx.beginPath(); ctx.arc(0,0,this.radius,0,Math.PI*2); ctx.fill();
     ctx.shadowBlur=0;
     ctx.fillStyle='rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.arc(0,0,this.radius-3,0,Math.PI*2); ctx.fill();
-    ctx.font='18px Arial'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.font='bold 18px Arial'; ctx.textAlign='center'; ctx.textBaseline='middle';
     ctx.fillStyle='#fff'; ctx.fillText(d.icon,0,1);
     ctx.restore();
+  }
+}
+
+/* Грузы сектора: 34×28, 30 HP, стоят на месте, враги их игнорируют. */
+const CRATE_W=34, CRATE_H=28, CRATE_HP=30;
+class Crate{
+  constructor(x,y){ this.x=x; this.y=y; this.w=CRATE_W; this.h=CRATE_H; this.hp=CRATE_HP; this.maxHp=CRATE_HP; this.alive=true; this.hitFlash=0; }
+  update(dt){ if(this.hitFlash>0)this.hitFlash-=dt; }
+  damage(d){
+    if(!this.alive)return;
+    this.hp-=d; this.hitFlash=4;
+    for(let i=0;i<4;i++)particles.push(new Particle(this.x+rand(-10,10),this.y+rand(-8,8),3,'#d9a441',0.4));
+    if(this.hp<=0)this.destroy();
+  }
+  destroy(){
+    if(!this.alive)return;
+    this.alive=false; cratesOpened++;
+    for(let i=0;i<18;i++)particles.push(new Particle(this.x,this.y,4,i%2?'#d9a441':'#8a6a20',0.7));
+    const p=players[0]; if(!p)return;
+    const idx=cratesOpened-1;
+    if(idx===0){
+      const b=1+(skillTree.coinBonus||0)*0.15+relicBuff.coinBonus*0.25;
+      const a=Math.round(300*b); coins+=a; stats.totalCoinsEarned+=a;
+      floaters.push(new Floater(this.x,this.y-18,`+${a}`,'#ffd700'));
+    } else if(idx===1){
+      // Второй груз: по очереди ремонт или случайный бонус.
+      if(Math.random()<0.5){
+        p.hp=Math.min(p.maxHp,p.hp+30);
+        floaters.push(new Floater(this.x,this.y-18,'+30 HP','#66ff88'));
+      } else {
+        const ts=['shield','freeze','fury','boost','coins','health'];
+        const bt=ts[randInt(0,ts.length-1)];
+        floaters.push(new Floater(this.x,this.y-34,t('bonus_'+bt),POWERUP_DEFS[bt].color,64));
+        applyBonusEffect(p,bt,this.x,this.y);
+      }
+    } else {
+      const ts=['shield','freeze','fury','boost','coins','health'];
+      const bt=ts[randInt(0,ts.length-1)];
+      floaters.push(new Floater(this.x,this.y-34,t('bonus_'+bt),POWERUP_DEFS[bt].color,64));
+      applyBonusEffect(p,bt,this.x,this.y);
+    }
+    sfxPickup(); updateUI();
+  }
+  draw(){
+    if(!this.alive)return;
+    const x=this.x-this.w/2, y=this.y-this.h/2;
+    ctx.save();
+    ctx.fillStyle='rgba(0,0,0,0.28)'; ctx.fillRect(x+3,y+3,this.w,this.h);
+    ctx.fillStyle=this.hitFlash>0?'#e8c46a':'#b8860b'; ctx.fillRect(x,y,this.w,this.h);
+    ctx.strokeStyle='#6b4f10'; ctx.lineWidth=2; ctx.strokeRect(x+1,y+1,this.w-2,this.h-2);
+    // Крест из линий: охристая тара.
+    ctx.strokeStyle='#8a6a20'; ctx.lineWidth=3;
+    ctx.beginPath();
+    ctx.moveTo(x+4,y+4); ctx.lineTo(x+this.w-4,y+this.h-4);
+    ctx.moveTo(x+this.w-4,y+4); ctx.lineTo(x+4,y+this.h-4);
+    ctx.stroke();
+    ctx.strokeStyle='rgba(255,235,180,0.45)'; ctx.lineWidth=1;
+    ctx.strokeRect(x+4,y+4,this.w-8,this.h-8);
+    // Полоска прочности.
+    ctx.fillStyle='rgba(0,0,0,0.55)'; ctx.fillRect(x,y-6,this.w,4);
+    ctx.fillStyle='#7ac943'; ctx.fillRect(x,y-6,this.w*Math.max(0,this.hp/this.maxHp),4);
+    ctx.restore();
+  }
+}
+// Точки грузов, если в данных сектора их нет: свободные клетки без стен и воды.
+function fallbackCrateSpots(){
+  const out=[];
+  for(const j of [3,4,9,10])for(const i of [4,5,14,15]){
+    const x=i*TILE_SIZE+TILE_SIZE/2, y=j*TILE_SIZE+TILE_SIZE/2;
+    const tt=tiles[j][i];
+    if(tt===TILE.EMPTY)out.push({x,y});
+    if(out.length>=2)return out;
+  }
+  const free=[];
+  for(let j=1;j<ROWS-1;j++)for(let i=1;i<COLS-1;i++){
+    const tt=tiles[j][i];
+    if(tt===TILE.EMPTY)free.push({x:i*TILE_SIZE+TILE_SIZE/2,y:j*TILE_SIZE+TILE_SIZE/2});
+  }
+  while(out.length<2&&free.length){ const k=randInt(0,free.length-1); out.push(free.splice(k,1)[0]); }
+  return out;
+}
+function damageCratesAt(x,y,r,dmg){
+  for(const c of crates){ if(!c.alive)continue; if(dist(x,y,c.x,c.y)<r+Math.max(c.w,c.h)/2)c.damage(dmg); }
+}
+function spawnCratesForSector(sec){
+  crates=[]; cratesOpened=0;
+  let spots=(sec&&Array.isArray(sec.crates))?sec.crates.slice(0,2):[];
+  if(spots.length<2)spots=fallbackCrateSpots();
+  for(const s of spots)crates.push(new Crate(s.x,s.y));
+  if(FORCE_CRATES>0){
+    for(let i=0;i<Math.min(FORCE_CRATES,crates.length);i++)crates[i].alive=false;
+    cratesOpened=Math.min(FORCE_CRATES,crates.length);
   }
 }
 
@@ -3027,8 +3151,8 @@ function drawTreeTile(x,y){
 /* ================= UI ================= */
 const UI={};
 function cacheUI(){
-  ['welcomeScreen','welcomePlayBtn','hpDisplay','waveNum','waveTotal','levelNum','coinsDisplay','killsDisplay','livesDisplay','bossWarning','shopPanel','shopCoins','shopStats','continueBtn','shopExitBtn','gameOver','gameOverReason','statsContainer','flash','menu','levelComplete','relicGrid','lcNext','lcNextLine','lcSectorName','lcStars','lcStarHint','lcCoins','lcRelicTitle','lcNextBtn','musicBtn','tabContent','shopTabs','weaponBar','recordBox','recLevel','recCoins','recKills','continueGameBtn','startBtn','achBtn','ctrlBtn','achList','controlsList','winOverlay','killStreak','upgradeFlash','achievementPanel','settingsPanel','stabControls','stabSound','volMasterSlider','volStreakSlider','volMasterLabel','volStreakLabel','restartBtn','menuTitle','lvlDoneH1','gameOverTitle','exitConfirm','exitConfirmTitle','exitConfirmText','exitConfirmYes','exitConfirmNo','levelIntro','introLbl','introNum','introWave','introHint',
-   'diffRow','diffPrev','diffNext','diffValue','langRow','langPrev','langNext','langValue','rateBtn','cloudOffline','supportBtn','buyCoinsBtn','buyCoinsPanel','buyCoinsCloseBtn','achCloseX','statsToggle']
+  ['welcomeScreen','welcomePlayBtn','hpDisplay','waveNum','waveTotal','coinsDisplay','livesDisplay','bossWarning','shopPanel','shopCoins','shopStats','continueBtn','shopExitBtn','gameOver','gameOverReason','statsContainer','flash','menu','levelComplete','relicGrid','lcNext','lcNextLine','lcSectorName','lcStars','lcStarHint','lcCoins','lcRelicTitle','lcNextBtn','musicBtn','tabContent','shopTabs','weaponBar','recordBox','recLevel','recCoins','recKills','continueGameBtn','startBtn','achBtn','ctrlBtn','achList','controlsList','winOverlay','killStreak','upgradeFlash','achievementPanel','settingsPanel','stabControls','stabSound','volMasterSlider','volStreakSlider','volMasterLabel','volStreakLabel','restartBtn','menuTitle','lvlDoneH1','gameOverTitle','exitConfirm','exitConfirmTitle','exitConfirmText','exitConfirmYes','exitConfirmNo','levelIntro','introLbl','introNum','introWave','introHint',
+   'diffRow','diffPrev','diffNext','diffValue','langRow','langPrev','langNext','langValue','rateBtn','cloudOffline','supportBtn','buyCoinsBtn','buyCoinsPanel','buyCoinsCloseBtn','achCloseX','statsToggle','dailyBtn','dailyPanel','claimDailyBtn','dailyGrid','dailyCloseX']
    .forEach(id => { UI[id] = document.getElementById(id); });
 }
 function formatNumber(n){
@@ -3040,11 +3164,11 @@ function livesLeft(){ return Math.max(0, sectorLives - sectorDeaths); }
 function updateUI(){
   const p1=players[0];
   UI.waveNum.textContent=Math.max(1,wave);
-  UI.waveTotal.textContent=waveTotal; UI.levelNum.textContent=level;
-  UI.coinsDisplay.textContent=formatNumber(coins); UI.killsDisplay.textContent=formatNumber(kills);
+  UI.waveTotal.textContent=waveTotal;
+  UI.coinsDisplay.textContent=formatNumber(coins);
   if(UI.livesDisplay){
     const left=livesLeft();
-    UI.livesDisplay.textContent='♥'.repeat(left)+'♡'.repeat(Math.max(0,SECTOR_LIVES-left));
+    UI.livesDisplay.textContent='♥'.repeat(left)+'♡'.repeat(Math.max(0,sectorLives-left));
   }
   UI.hpDisplay.textContent = (p1 && p1.alive) ? formatNumber(Math.max(0,Math.round(p1.hp))) : '0';
   if(shopOpen)UI.shopCoins.textContent=coins;
@@ -3230,11 +3354,9 @@ const ICO={
  pierce:'<path d="M4 12h16M14 8l4 4-4 4"/><circle cx="8" cy="12" r="2"/>',
  crit:'<path d="M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z"/>',
  regen:'<path d="M12 5v14M5 12h14"/>',
- concrete:'<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/>',
- water:'<path d="M3 9c3-2 6-2 9 0s6 2 9 0M3 15c3-2 6-2 9 0s6 2 9 0"/>',
- baseHp:'<path d="M4 20V9l8-5 8 5v11"/><path d="M10 20v-6h4v6"/>',
- baseRegen:'<path d="M4 20V9l8-5 8 5v11"/><path d="M12 11v5M9.5 13.5h5"/>',
- wallHp:'<path d="M4 6h16v12H4zM10 6v12M16 6v12M4 12h16"/>',
+ startShield:'<path d="M12 3l7 3v6c0 4.4-2.9 7.4-7 9-4.1-1.6-7-4.6-7-9V6z"/>',
+ startLives:'<path d="M12 20s-7-4.5-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.5-7 9-7 9z"/>',
+ medkit:'<path d="M12 5v14M5 12h14"/>',
  coinBonus:'<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10h4a1.6 1.6 0 0 1 0 3.2h-3a1.6 1.6 0 0 0 0 3.2H15"/>',
  cannon:'<circle cx="11" cy="13" r="4"/><path d="M14 10l6-4M8 19h7"/>',
  mg:'<path d="M8 6v5M12 5v6M16 6v5M6 16h12"/>',
@@ -3253,7 +3375,7 @@ function renderShop(){
   UI.shopTabs.querySelectorAll('.tab').forEach(tab=>{ tab.classList.remove('gp-focus'); tab.classList.toggle('active',tab.dataset.tab===currentShopTab); });
   const div=UI.tabContent; div.innerHTML='';
   if(currentShopTab==='tank')SKILLS_TANK.forEach(s=>div.appendChild(skillBtn(s)));
-  else if(currentShopTab==='base')SKILLS_BASE.forEach(s=>div.appendChild(skillBtn(s)));
+  else if(currentShopTab==='supply'||currentShopTab==='base')SKILLS_SUPPLY.forEach(s=>div.appendChild(skillBtn(s)));
   else if(currentShopTab==='weapons')WEAPONS.forEach(w=>div.appendChild(weaponBtn(w)));
   else if(currentShopTab==='vip')VIP_WEAPONS.forEach(vw=>div.appendChild(vipWeaponBtn(vw)));
   updateStatsVisibility();
@@ -3273,8 +3395,7 @@ function buySkill(s){
   coins-=cost; skillTree[s.id]=lvl+1;
   sfxUpgrade(); playUpgradeEffect();
   if(s.id==='maxHp')players.forEach(p=>{ p.maxHp+=15; p.hp=Math.min(p.hp+15,p.maxHp); });
-  // Навыки базы (baseHp/baseRegen/wallHp) остаются в магазине до этапа Э3,
-  // но на бой v2 больше не влияют.
+  // Снабжение действует со следующего сектора: стартовый щит, жизни, аптечка.
   saveAll(); renderShop(); updateUI();
 }
 function vipWeaponBtn(vw){
@@ -3329,48 +3450,43 @@ function playUpgradeEffect(){
   for(let i=0;i<25;i++){ const a=(Math.PI*2*i/25)+Math.random()*0.3;
     particles.push(new Particle(W/2,H/2,5,'#ffd700',1.2,Math.cos(a)*6,Math.sin(a)*6)); }
 }
+function achProgress(ach){
+  switch(ach.cat){
+    case 'kill': return stats.totalKills||0;
+    case 'sector': return stats.sectorsCleared||0;
+    case 'stars': return stats.starsTotal||0;
+    case 'bossFlawless': return stats.bossFlawless||0;
+    case 'bossKills': return stats.totalBossKills||0;
+    case 'arsenal': return Object.keys(unlockedWeapons).filter(k=>unlockedWeapons[k]).length;
+    case 'ngplus': return stats.ngPlusCleared||0;
+  }
+  return 0;
+}
 function checkAch(){
+  let gained=0;
   for(const ach of ACHIEVEMENTS){
     if(achievements[ach.id])continue;
-    let prog=0;
-    if(ach.cat==='kill')prog=stats.totalKills;
-    else if(ach.cat==='level')prog=stats.maxLevel;
-    else if(ach.cat==='money')prog=stats.totalCoinsEarned;
-    else if(ach.cat==='wpn'){ if(ach.id==='w1'||ach.id==='w2')prog=Object.keys(unlockedWeapons).filter(k=>unlockedWeapons[k]).length;
-      else if(ach.id==='w3')prog=stats.weaponKills.laser||0;
-      else if(ach.id==='w4')prog=stats.weaponKills.sniper||0;
-      else if(ach.id==='w5')prog=stats.weaponKills.flame||0; }
-    else if(ach.cat==='boss')prog=stats.totalBossKills;
-    else if(ach.cat==='streak')prog=stats.bestStreak;
-    else if(ach.cat==='def'){ if(ach.id==='d1')prog=stats.noDamageWins; else if(ach.id==='d2')prog=stats.noDeathWins; }
-    if(prog>=ach.goal){
-      achievements[ach.id]=true; metaCoins+=ach.reward; stats.totalCoinsEarned+=ach.reward;
+    if(achProgress(ach)>=ach.goal){
+      achievements[ach.id]=true; gained++;
+      // Награда достижения — в боевые монеты кампании (не в metaCoins).
+      coins+=ach.reward; stats.totalCoinsEarned+=ach.reward;
       sfxAch(); floaters.push(new Floater(W/2,220,`+${ach.reward}`,'#ffd700'));
+      showToast(t('ach_'+ach.id)+' · +'+ach.reward, true);
     }
   }
+  if(gained)updateUI();
 }
 function openAchievements(){ UI.achievementPanel.style.display='flex'; renderAchievements(); }
 function renderAchievements(){
   let html='';
   for(const ach of ACHIEVEMENTS){
     const unlocked=!!achievements[ach.id];
-    let prog=0;
-    if(ach.cat==='kill')prog=stats.totalKills;
-    else if(ach.cat==='level')prog=stats.maxLevel;
-    else if(ach.cat==='money')prog=stats.totalCoinsEarned;
-    else if(ach.cat==='wpn'){ if(ach.id==='w1'||ach.id==='w2')prog=Object.keys(unlockedWeapons).filter(k=>unlockedWeapons[k]).length;
-      else if(ach.id==='w3')prog=stats.weaponKills.laser||0;
-      else if(ach.id==='w4')prog=stats.weaponKills.sniper||0;
-      else if(ach.id==='w5')prog=stats.weaponKills.flame||0; }
-    else if(ach.cat==='boss')prog=stats.totalBossKills;
-    else if(ach.cat==='streak')prog=stats.bestStreak;
-    else if(ach.cat==='def'){ if(ach.id==='d1')prog=stats.noDamageWins; else if(ach.id==='d2')prog=stats.noDeathWins; }
-    const pct=Math.min(100,(prog/ach.goal)*100);
+    const prog=achProgress(ach);
     const cur=Math.min(prog,ach.goal);
-    const progBadge=unlocked?'✓':'<b>'+cur+'</b>/'+ach.goal;
-    html+=`<div class="ach-item ${unlocked?'unlocked':''}">
+    const progBadge=unlocked?'✓':`<b>${cur}</b>/${ach.goal}`;
+    html+=`<div class="ach-item ${unlocked?'unlocked':''}" title="${t('ach_'+ach.id+'_d')}">
   <span class="ach-name">${t('ach_'+ach.id)}</span>
-  <span class="ach-progress">${unlocked?'✓':progBadge}</span>
+  <span class="ach-progress">${progBadge}</span>
   <span class="ach-reward ${unlocked?'done':''}">${ach.reward} </span>
 </div>`;
   }
@@ -3458,14 +3574,22 @@ const DAILY_REWARDS=[1000,1500,2200,3200,4500,6500,10000];
 function canClaimDaily(){ const now=Date.now(); const day=Math.floor(now/86400000); return daily.lastClaim!==day; }
 function normalizeDaily(){ const day=Math.floor(Date.now()/86400000); if(daily.lastClaim>0&&day-daily.lastClaim>1)daily.streak=0; }
 function updateDailyBtn(){ if(!UI.dailyBtn)return; if(canClaimDaily())UI.dailyBtn.classList.add('ready'); else UI.dailyBtn.classList.remove('ready'); }
-function openDaily(){ normalizeDaily(); UI.dailyPanel.style.display='flex'; renderDaily(); updateDailyClaimBtn(); updateMetaCoinsDisplay(); }
+// Ежедневная награда открывается с 3-го сектора; до этого кнопки нет.
+function updateDailyGate(){
+  if(!UI.dailyBtn)return;
+  if(sector>=3)UI.dailyBtn.style.setProperty('display','flex','important');
+  else UI.dailyBtn.style.removeProperty('display');
+  updateDailyBtn();
+}
+function openDaily(){ normalizeDaily(); resetLiveInput(); UI.dailyPanel.style.setProperty('display','flex','important'); renderDaily(); updateDailyClaimBtn(); updateMetaCoinsDisplay(); }
 function claimDaily(){
   if(!canClaimDaily())return;
   const reward=DAILY_REWARDS[Math.min(daily.streak,6)];
-  metaCoins+=reward; stats.totalCoinsEarned+=reward;
+  // Начисление в монеты кампании (раньше уходило в metaCoins).
+  coins+=reward; stats.totalCoinsEarned+=reward;
   daily.lastClaim=Math.floor(Date.now()/86400000);
   daily.streak=(daily.streak+1)%7;
-  sfxDaily(); checkAch(); saveAll(); updateDailyBtn(); renderDaily(); updateDailyClaimBtn(); updateMetaCoinsDisplay();
+  sfxDaily(); checkAch(); saveAll(); updateDailyBtn(); renderDaily(); updateDailyClaimBtn(); updateMetaCoinsDisplay(); updateUI();
 }
 function updateDailyClaimBtn(){
   if(!UI.claimDailyBtn)return;
@@ -3499,12 +3623,13 @@ function saveAll(){
 const SAVE_VERSION=2;
 const SAVE_STATS_DEFAULTS={
   totalKills:0,totalCoins:1000,totalCoinsEarned:0,totalBossKills:0,maxLevel:1,
+  sectorsCleared:0,starsTotal:0,bossFlawless:0,campaignsCleared:0,ngPlusCleared:0,
   weaponKills:{cannon:0,mg:0,sniper:0,flame:0,rocket:0,laser:0},
   noDamageWins:0,noDeathWins:0,bestStreak:0
 };
 const SAVE_KEY_DEFAULTS={up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',fire:'Space'};
 const SAVE_PAD_DEFAULTS={fire:7,interact:0,prevW:4,nextW:6};
-const SAVE_SKILLS=[...SKILLS_TANK,...SKILLS_BASE];
+const SAVE_SKILLS=[...SKILLS_TANK,...SKILLS_SUPPLY];
 const SAVE_SKILL_IDS=SAVE_SKILLS.map(s=>s.id);
 function saveNum(v,def){ const n=Number(v); return Number.isFinite(n)?n:def; }
 function saveIntClamp(v,a,b,def){ return clamp(Math.round(saveNum(v,def)),a,b); }
@@ -3567,8 +3692,8 @@ function normalizeSaveSettings(settingsSrc,src){
   if(LANGS.indexOf(lang)<0)lang='auto';
   let difficulty=String(pick('difficulty',pick('lastDifficulty','normal')));
   if(['easy','normal','hard'].indexOf(difficulty)<0)difficulty='normal';
-  let selected=String(pick('selectedDifficulty',raw.selectedDifficulty||'easy'));
-  if(['easy','normal','hard'].indexOf(selected)<0)selected='easy';
+  let selected=String(pick('selectedDifficulty',raw.selectedDifficulty||'normal'));
+  if(['easy','normal','hard'].indexOf(selected)<0)selected='normal';
   return {
     volMaster:clamp(saveNum(pick('volMaster',1),1),0,1),
     volStreak:clamp(saveNum(pick('volStreak',0.7),0.7),0,1),
@@ -3725,10 +3850,17 @@ function updateContinueBtn(){
   // «Продолжить» — если кампания уже начата (сектор >1, звёзды или флаг старта).
   const started = sector>1 || !!save.tutorialDone || Object.keys(stars||{}).length>0;
   UI.continueGameBtn.style.display = started ? 'inline-block' : 'none';
+  updateProgressGates();
+}
+function updateProgressGates(){
+  // Дейли и сложность открываются после 2-го сектора (с 3-го).
+  updateDailyGate();
+  if(UI.diffRow)UI.diffRow.style.display=(sector>=3)?'flex':'none';
+  refreshDiffLabel();
 }
 function updateRecordBox(){
   const loc = getLocale();
-  UI.recLevel.textContent=stats.maxLevel||1;
+  UI.recLevel.textContent=stats.sectorsCleared||0;
   UI.recCoins.textContent=(stats.totalCoinsEarned||0).toLocaleString(loc);
   UI.recKills.textContent=(stats.totalKills||0).toLocaleString(loc);
 }
@@ -4183,6 +4315,7 @@ function update(dt){
   enemyBullets=enemyBullets.filter(b=>b.life>0);
   for(const p of powerups)p.update(dt);
   powerups=powerups.filter(p=>p.life>0);
+  for(const c of crates)c.update(dt);
   for(const p of particles)p.update(dt);
   particles=particles.filter(p=>p.life>0);
   for(const f of floaters)f.update(dt);
@@ -4217,6 +4350,7 @@ function draw(){
   }
 
   for(const p of powerups)p.draw();
+  for(const c of crates)c.draw();
   for(const p of players)p.draw();
   for(const e of enemies)e.draw();
   for(const b of bullets)b.draw();
@@ -4476,15 +4610,25 @@ function sectorComplete(){
   players.forEach(p=>{ p.input.fireHeld=false; p.input.firePressed=false; p.wasFiring=false; });
   relicPicked=false; ngPlusOffer=false;
   const noDeath=sectorDeaths===0;
-  const cratesDone=false; // грузы появятся в Э3, третья звезда пока не выдаётся
+  // 3-я звезда — только когда собраны оба груза сектора.
+  const cratesTotal=Math.max(2,crates.length);
+  const cratesDone=cratesOpened>=2;
   const starCount=1+(noDeath?1:0)+(cratesDone?1:0);
   const sectorReward=300+200*finished;
   const starReward=starCount*150;
   coins+=sectorReward+starReward; stats.totalCoinsEarned+=sectorReward+starReward;
   stars[String(finished)]=Math.max(stars[String(finished)]||0,starCount);
-  if(finished>stats.maxLevel)stats.maxLevel=finished;
+  // Счётчики достижений (сейв v2).
+  stats.sectorsCleared=Math.max(stats.sectorsCleared||0,finished);
+  stats.starsTotal=Object.keys(stars).reduce((sum,k)=>sum+(stars[k]||0),0);
+  stats.maxLevel=Math.max(stats.maxLevel||1,finished);
   if(noDeath)stats.noDeathWins++;
+  if(sec.boss&&noDeath)stats.bossFlawless=(stats.bossFlawless||0)+1;
   const isFinal=finished>=10;
+  if(isFinal){
+    stats.campaignsCleared=(stats.campaignsCleared||0)+1;
+    if(ngPlus>0)stats.ngPlusCleared=(stats.ngPlusCleared||0)+1;
+  }
   sector=isFinal?10:finished+1;
   checkAch();
   try { Stats.track('sector_end', { sector:finished, won:true, stars:starCount, livesLeft:livesLeft(), deaths:sectorDeaths, ng:ngPlus }); } catch(e){}
@@ -4492,7 +4636,7 @@ function sectorComplete(){
   UI.lvlDoneH1.textContent=t(isFinal?'campaignDone':'sectorDone');
   UI.lcSectorName.textContent=t('sectorLbl')+' '+finished+' · '+sec.name;
   UI.lcStars.innerHTML=starHtml(starCount);
-  UI.lcStarHint.textContent=t('starHints');
+  UI.lcStarHint.textContent=t('starHints')+' '+Math.min(cratesOpened,cratesTotal)+'/'+cratesTotal;
   UI.lcCoins.textContent='+'+sectorReward+' · '+t('starsCoins')+' +'+starReward;
   UI.lcNext.textContent=isFinal?'—':String(sector);
   if(UI.lcNextLine)UI.lcNextLine.style.display='none';
@@ -4670,6 +4814,8 @@ function startSector(id){
   save.tutorialDone=true;
   wave=0; waveTotal=sec.waves.length; waveDef=null;
   sectorDeaths=0; sectorFailed=false; shopHintShown=false; relicPicked=false; ngPlusOffer=false;
+  // Снабжение: «Ремкомплект» даёт 4-ю жизнь.
+  sectorLives=SECTOR_LIVES+(skillTree.startLives?1:0);
   kills=0; levelCompleteOpen=false;
   enemies=[]; bullets=[]; enemyBullets=[]; particles=[]; floaters=[]; powerups=[]; laserBeams=[]; damageNumbers=[]; artilleryShells=[];
   waveTimer=2; spawning=false; enemiesToSpawn=0; spawnTimer=0;
@@ -4677,15 +4823,19 @@ function startSector(id){
   damageFlashTime=0; streakCount=0; streakTimer=0; firstBloodDone=false; mouseFireHeld=false;
   artillerySpawnedThisLevel=0; keys={};
   if(!loadMap(sec.mapId))loadMap('hangar');
+  spawnCratesForSector(sec);
   // Игрок один: свободная точка подальше от центра карты и врагов.
   players=[];
   const spot=findRespawnPoint(18)||{x:W/2,y:H/2};
   const p=new Tank(0,spot.x,spot.y,PLAYER_COLORS[0]);
   players=[p];
-  p.maxHp=100+(skillTree.maxHp||0)*15+(relicBuff.maxHp||0)*30;
+  // Аптечка: стартовый запас HP +25 за уровень, не выше максимума.
+  p.maxHp=100+(skillTree.maxHp||0)*15+(relicBuff.maxHp||0)*30+(skillTree.medkit||0)*25;
   p.hp=p.maxHp; p.alive=true; p.invincible=RESPAWN_INVINCIBLE;
   p.x=spot.x; p.y=spot.y; p.spawnX=p.x; p.spawnY=p.y;
-  p.effects.shield=0; p.respawnTimer=0;
+  // Стартовый щит снабжения: 5 с за уровень, максимум 2 уровня.
+  p.effects.shield=(skillTree.startShield||0)*300; p.effects.fury=0; p.effects.boost=0;
+  p.respawnTimer=0;
   p.wasFiring=false; p.input.fireHeld=false; p.input.firePressed=false;
   p.input.rotateCW=false; p.input.rotateCCW=false;
   p.stunTimer=0; p.burstCount=0; p.burstCooldown=0;
@@ -4698,7 +4848,7 @@ function startSector(id){
   updateUI(); updateWeaponBar();
   playBgm((sid%2===0)?bgmBattleA:bgmBattleB);
   try { Stats.track('sector_start', { sector:sid, ng:ngPlus }); } catch(e){}
-  saveAll(); updateContinueBtn();
+  saveAll(); updateContinueBtn(); updateProgressGates();
   showLevelIntro(()=>{
     gamePaused=false; lastFrameTs=0;
     gameplayStart();
@@ -4709,7 +4859,7 @@ function getStartCoins(){ return 1000; }
 function newCampaign(){
   bgmMenu.pause();
   lastDifficulty=selectedDifficulty; p1Control='kb';
-  skillTree={}; [...SKILLS_TANK,...SKILLS_BASE].forEach(s=>{ skillTree[s.id]=0; });
+  skillTree={}; [...SKILLS_TANK,...SKILLS_SUPPLY].forEach(s=>{ skillTree[s.id]=0; });
   relicBuff={damage:0,maxHp:0,speed:0,coinBonus:0,fireRate:0,bulletSpeed:0,regen:0,pierce:0,crit:0};
   relicsRun=[]; unlockedWeapons={cannon:true}; currentWeaponIds=['cannon','cannon'];
   sector=1; ngPlus=0; coins=getStartCoins();
@@ -4741,7 +4891,7 @@ function gameLoop(ts){
 }
 
 /* ================= NEW GAME SUBMENU ================= */
-let selectedDifficulty='easy';
+let selectedDifficulty='normal';
 function refreshDiffLabel(){
   const diffName = v => v==='easy'?t('easy'):v==='hard'?t('hard'):t('normal');
   if(UI.diffValue)UI.diffValue.textContent=diffName(selectedDifficulty);
@@ -4829,6 +4979,9 @@ function bindUI(){
   });
   UI.achBtn.addEventListener('click', ()=>{ initAudio(); if(UI.settingsPanel)UI.settingsPanel.style.display='none'; if(UI.buyCoinsPanel)UI.buyCoinsPanel.style.display='none'; openAchievements(); });
   UI.ctrlBtn.addEventListener('click', ()=>{ initAudio(); if(UI.achievementPanel)UI.achievementPanel.style.display='none'; if(UI.buyCoinsPanel)UI.buyCoinsPanel.style.display='none'; openSettings(); });
+  if(UI.dailyBtn)UI.dailyBtn.addEventListener('click', ()=>{ initAudio(); openDaily(); });
+  if(UI.dailyCloseX)UI.dailyCloseX.addEventListener('click', ()=>{ UI.dailyPanel.style.removeProperty('display'); });
+  if(UI.claimDailyBtn)UI.claimDailyBtn.addEventListener('click', ()=>{ initAudio(); claimDaily(); });
   const resetBtn=document.getElementById('resetProgressBtn');
   if(resetBtn)resetBtn.addEventListener('click',e=>{
     e.preventDefault();
@@ -5026,6 +5179,27 @@ function runSelfTest(){
     if(expected!==actual){ loadErrors++; add(false,'loadMap: '+sec.mapId+' клеток '+actual+', ожидалось '+expected); }
   }
   if(!loadErrors)add(true,'loadMap: все 10 карт разложены в tiles');
+
+  // 1в. Данные Э3: грузы, достижения, снабжение.
+  let crateProblems=0;
+  for(const sec of SECTORS){
+    const grid=MAPS[sec.mapId]&&MAPS[sec.mapId].grid;
+    if(!Array.isArray(sec.crates)||sec.crates.length!==2){ add(false,'грузы сектора '+sec.id+': штук '+((sec.crates&&sec.crates.length)||0)+', нужно 2'); crateProblems++; continue; }
+    for(const p of sec.crates){
+      const i=Math.floor(p.x/TILE_SIZE),j=Math.floor(p.y/TILE_SIZE);
+      if(i<0||i>=COLS||j<0||j>=ROWS){ add(false,'груз сектора '+sec.id+': вне карты '+i+','+j); crateProblems++; continue; }
+      const ch=grid[j][i];
+      if(ch==='B'||ch==='S'||ch==='C'||ch==='W'){ add(false,'груз сектора '+sec.id+': в стене/воде "'+ch+'" '+i+','+j); crateProblems++; }
+    }
+  }
+  if(!crateProblems)add(true,'грузы: у 10 секторов по 2 в свободных клетках (без стен и воды)');
+  add(ACHIEVEMENTS.length===12,'достижения: 12 записей');
+  const achIds=ACHIEVEMENTS.map(a=>a.id).join(',');
+  add(achIds==='k1,k2,k3,c1,c2,c3,s1,s2,b1,b2,w1,n1','достижения: набор id из DESIGN §21');
+  add(SKILLS_SUPPLY.length===4,'снабжение: 4 навыка');
+  const forbidden=['baseHp','baseRegen','wallHp','concrete','water'];
+  const dataSkillIds=[...SKILLS_TANK,...SKILLS_SUPPLY].map(s=>s.id);
+  add(!forbidden.some(id=>dataSkillIds.indexOf(id)>=0||SAVE_SKILL_IDS.indexOf(id)>=0),'данные: нет baseHp/baseRegen/wallHp/concrete/water');
 
   // 2. Старый сейв v1: ничего не теряется, лишнее отбрасывается.
   const v1={

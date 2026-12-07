@@ -131,6 +131,17 @@
         .then(function(){ return clickWhenVisible('#achBtn', 8000, 'achBtn'); })
         .then(function(){ return waitFor(function(){ return vs('#achievementPanel'); }, 10000, 'achievementPanel'); });
     },
+    // Дейли-награда: кнопка открывается с 3-го сектора.
+    daily: function(){
+      return toMenu()
+        .then(function(){
+          var w = stage.contentWindow;
+          w.eval('sector=3; updateProgressGates()');
+          hlog('sector=3 gate');
+        })
+        .then(function(){ return clickWhenVisible('#dailyBtn', 6000, 'dailyBtn'); })
+        .then(function(){ return waitFor(function(){ return vs('#dailyPanel'); }, 8000, 'dailyPanel'); });
+    },
     settings: function(){
       return toMenu()
         .then(function(){ return clickWhenVisible('#ctrlBtn', 8000, 'ctrlBtn'); })
@@ -149,6 +160,22 @@
         .then(function(){ return clickWhenVisible('#shopOpenBtn', 6000, 'shopOpenBtn click'); })
         .then(function(){ return waitFor(function(){ return vs('#shopPanel'); }, 8000, 'shopPanel'); });
     },
+    // Магазин на вкладке «Снабжение» (Э3).
+    shopsupply: function(){
+      return scenarios.shop()
+        .then(function(){ return clickWhenVisible('#shopTabs .tab[data-tab="supply"]', 6000, 'supply tab'); })
+        .then(function(){ return waitFor(function(){ return $('#tabContent .skill-btn'); }, 8000, 'supply skills'); });
+    },
+    // Всплывающий текст бонуса «Ярость 8 с».
+    bonus: function(){
+      return startBattle()
+        .then(function(){ return waitGameMs(1200); })
+        .then(function(){
+          stage.contentWindow.eval("var _p=players[0]; var _pw=new Powerup(_p.x+30,_p.y,'fury'); powerups.push(_pw); _pw.apply(_p); floaters.push(new Floater(_p.x,_p.y-64,'Ярость 8 с','#ff6644',600)); 'bonus'");
+          hlog('bonus applied');
+        })
+        .then(function(){ return waitGameMs(200); });
+    },
     // Бой сектора 1 ровно на 3-й секунде игрового времени.
     battle3: function(){
       return startBattle().then(function(){ return waitGameMs(3000); });
@@ -165,6 +192,17 @@
           var w = stage.contentWindow;
           w.eval('sectorComplete()');
           hlog('sectorComplete()');
+        })
+        .then(function(){ return waitFor(function(){ return vs('#levelComplete'); }, 8000, 'levelComplete'); });
+    },
+    // Итог с 3 звёздами: оба груза собраны.
+    sectorDoneCrates: function(){
+      return startBattle()
+        .then(function(){ return waitGameMs(1500); })
+        .then(function(){
+          var w = stage.contentWindow;
+          w.eval('cratesOpened=2; crates.forEach(function(c){c.alive=false;}); sectorComplete()');
+          hlog('sectorComplete() with 2 crates');
         })
         .then(function(){ return waitFor(function(){ return vs('#levelComplete'); }, 8000, 'levelComplete'); });
     },
