@@ -328,6 +328,159 @@
         "wrap_grey_y": 0.03,
         "seamless": true
       }
+    },
+    {
+      "file": "assets/art/enemy-scout.png",
+      "purpose": "enemy sprite: scout — thin gun, light hull; fast, weak, spots the player",
+      "enemy_type": "scout",
+      "width": 128,
+      "height": 257,
+      "bytes": 70289,
+      "format": "PNG RGBA, optimize=True, premultiplied LANCZOS resize",
+      "source": "Meshy render Meshy_AI_five_distinct_toy_tanks.png_nobg.png, sliced from the five-tank sheet",
+      "status": "ok"
+    },
+    {
+      "file": "assets/art/enemy-medium.png",
+      "purpose": "enemy sprite: medium tank — full turret with optics; the baseline enemy",
+      "enemy_type": "medium",
+      "width": 128,
+      "height": 279,
+      "bytes": 74647,
+      "format": "PNG RGBA, optimize=True, premultiplied LANCZOS resize",
+      "source": "Meshy render Meshy_AI_five_distinct_toy_tanks.png_nobg.png, sliced from the five-tank sheet",
+      "status": "ok"
+    },
+    {
+      "file": "assets/art/enemy-heavy.png",
+      "purpose": "enemy sprite: heavy tank — side skirts and spaced plates; slow, thick armour",
+      "enemy_type": "heavy",
+      "width": 128,
+      "height": 252,
+      "bytes": 68483,
+      "format": "PNG RGBA, optimize=True, premultiplied LANCZOS resize",
+      "source": "Meshy render Meshy_AI_five_distinct_toy_tanks.png_nobg.png, sliced from the five-tank sheet",
+      "status": "ok"
+    },
+    {
+      "file": "assets/art/enemy-destroyer.png",
+      "purpose": "enemy sprite: tank destroyer — long thin gun, no turret; deadly at range",
+      "enemy_type": "destroyer",
+      "width": 128,
+      "height": 348,
+      "bytes": 68975,
+      "format": "PNG RGBA, optimize=True, premultiplied LANCZOS resize",
+      "source": "Meshy render Meshy_AI_five_distinct_toy_tanks.png_nobg.png, sliced from the five-tank sheet",
+      "status": "ok"
+    },
+    {
+      "file": "assets/art/enemy-assault.png",
+      "purpose": "enemy sprite: assault gun — short gun in the hull; close-range brawler",
+      "enemy_type": "assault",
+      "width": 128,
+      "height": 244,
+      "bytes": 65841,
+      "format": "PNG RGBA, optimize=True, premultiplied LANCZOS resize",
+      "source": "Meshy render Meshy_AI_five_distinct_toy_tanks.png_nobg.png, sliced from the five-tank sheet",
+      "status": "ok"
+    },
+    {
+      "file": "assets/art/enemy-1.png",
+      "purpose": "enemy tank by type 1 of 5: olive (оливковый)",
+      "suggested_size": "128x275",
+      "pixels": "128x275",
+      "bytes": 69837,
+      "source": "Meshy_AI_five_toy_tanks_row.png_nobg.png, tank 1 of 5 left to right (tools/prep_enemy_sprites.py --enemies)",
+      "status": "ok",
+      "optimized": "assets/art/enemy-1.png",
+      "optimized_format": "PNG RGBA, 128 px wide (proportional height), premultiplied downscale, optimize=True",
+      "width": 128,
+      "height": 275
+    },
+    {
+      "file": "assets/art/enemy-2.png",
+      "purpose": "enemy tank by type 2 of 5: sand (песочный)",
+      "suggested_size": "128x274",
+      "pixels": "128x274",
+      "bytes": 72338,
+      "source": "Meshy_AI_five_toy_tanks_row.png_nobg.png, tank 2 of 5 left to right (tools/prep_enemy_sprites.py --enemies)",
+      "status": "ok",
+      "optimized": "assets/art/enemy-2.png",
+      "optimized_format": "PNG RGBA, 128 px wide (proportional height), premultiplied downscale, optimize=True",
+      "width": 128,
+      "height": 274
+    },
+    {
+      "file": "assets/art/enemy-3.png",
+      "purpose": "enemy tank by type 3 of 5: rust (ржавый)",
+      "suggested_size": "128x276",
+      "pixels": "128x276",
+      "bytes": 71518,
+      "source": "Meshy_AI_five_toy_tanks_row.png_nobg.png, tank 3 of 5 left to right (tools/prep_enemy_sprites.py --enemies)",
+      "status": "ok",
+      "optimized": "assets/art/enemy-3.png",
+      "optimized_format": "PNG RGBA, 128 px wide (proportional height), premultiplied downscale, optimize=True",
+      "width": 128,
+      "height": 276
+    },
+    {
+      "file": "assets/art/enemy-4.png",
+      "purpose": "enemy tank by type 4 of 5: dark grey (тёмно-серый)",
+      "suggested_size": "128x277",
+      "pixels": "128x277",
+      "bytes": 71223,
+      "source": "Meshy_AI_five_toy_tanks_row.png_nobg.png, tank 4 of 5 left to right (tools/prep_enemy_sprites.py --enemies)",
+      "status": "ok",
+      "optimized": "assets/art/enemy-4.png",
+      "optimized_format": "PNG RGBA, 128 px wide (proportional height), premultiplied downscale, optimize=True",
+      "width": 128,
+      "height": 277
+    },
+    {
+      "file": "assets/art/enemy-5.png",
+      "purpose": "enemy tank by type 5 of 5: grey-olive (серо-оливковый)",
+      "suggested_size": "128x276",
+      "pixels": "128x276",
+      "bytes": 70854,
+      "source": "Meshy_AI_five_toy_tanks_row.png_nobg.png, tank 5 of 5 left to right (tools/prep_enemy_sprites.py --enemies)",
+      "status": "ok",
+      "optimized": "assets/art/enemy-5.png",
+      "optimized_format": "PNG RGBA, 128 px wide (proportional height), premultiplied downscale, optimize=True",
+      "width": 128,
+      "height": 276
+    },
+    {
+      "file": "assets/art/boss-siege.png",
+      "purpose": "boss sprite: siege tank — one huge cannon over a plated casemate; the long-range boss",
+      "enemy_type": "siege",
+      "width": 140,
+      "height": 215,
+      "bytes": 66925,
+      "format": "PNG RGBA, optimize=True, premultiplied LANCZOS resize",
+      "source": "boss tanks: Meshy render Meshy_AI_boss_tanks_and_armoured_train.png_nob....png (top band); boss train: Meshy render Meshy_AI_top_down_train_flat_wagon.png_nobg.png (top-down band only)",
+      "status": "ok"
+    },
+    {
+      "file": "assets/art/boss-twin.png",
+      "purpose": "boss sprite: twin-barrel super-heavy — two guns on one turret, thick spaced armour; the brawler boss",
+      "enemy_type": "twin",
+      "width": 140,
+      "height": 195,
+      "bytes": 61274,
+      "format": "PNG RGBA, optimize=True, premultiplied LANCZOS resize",
+      "source": "boss tanks: Meshy render Meshy_AI_boss_tanks_and_armoured_train.png_nob....png (top band); boss train: Meshy render Meshy_AI_top_down_train_flat_wagon.png_nobg.png (top-down band only)",
+      "status": "ok"
+    },
+    {
+      "file": "assets/art/boss-train.png",
+      "purpose": "boss sprite: armoured train — flat-roofed wagon + steam locomotive with a short gun on a strip of rails, top-down; the escort boss",
+      "enemy_type": "train",
+      "width": 512,
+      "height": 101,
+      "bytes": 116594,
+      "format": "PNG RGBA, optimize=True, premultiplied LANCZOS resize",
+      "source": "boss tanks: Meshy render Meshy_AI_boss_tanks_and_armoured_train.png_nob....png (top band); boss train: Meshy render Meshy_AI_top_down_train_flat_wagon.png_nobg.png (top-down band only)",
+      "status": "ok"
     }
   ],
   "notes": [
@@ -338,7 +491,10 @@
     "No text, flags, insignia or real countries were requested or produced.",
     "Backgrounds ship as JPEG q85 1600x900 4:4:4 (menu-bg.jpg, map-bg.jpg, shop-bg.jpg, victory-bg.jpg); the source PNGs live in backups/art-src/ which is gitignored. Recompression is tools/optimize_art.py.",
     "The .jpg files are drop-in replacements for the old .png paths: any url('assets/art/<name>.png') in the code has to become <name>.jpg. As of this pass index.html still loads sector-01.png from openSectorCard(); that url needs to become sector-01.jpg.",
-    "sector-01.jpg ships at 512x512 q85 4:4:4 (61 KB against 748 KB for the PNG); the source PNG is in backups/art-src/sector-01.png. It is still the only delivered sector thumbnail."
+    "sector-01.jpg ships at 512x512 q85 4:4:4 (61 KB against 748 KB for the PNG); the source PNG is in backups/art-src/sector-01.png. It is still the only delivered sector thumbnail.",
+    "Enemy sprites (enemy-scout/medium/heavy/destroyer/assault) are cut from the 2026-12-07 Meshy sheet Meshy_AI_five_distinct_toy_tanks.png_nobg.png by tools/prep_enemy_sprites.py --enemies2: 128 px wide, real alpha, 3 px pad.",
+    "enemy-1..5.png are sliced from one Meshy sheet (five tanks in a row, 1024x1024, real alpha, grey matte under a==0). Tanks 2 and 3 share a 7 px seam where their outlines touch: the slicer cuts at the thinnest column (x=412) and drops the ambiguous fringe, so all five sprites end up 194-196 px wide in the source and 128 px after resize.",
+    "Boss sprites (boss-siege/boss-twin/boss-train) are cut by tools/prep_enemy_sprites.py --bosses from the 2026-12-07 Meshy sheets Meshy_AI_boss_tanks_and_armoured_train.png_nob....png (tanks) and Meshy_AI_top_down_train_flat_wagon.png_nobg.png (top-down flat-roof train, upper half only): tanks 140 px, train 512 px wide, 3 px pad, real alpha. The earlier turret-wagon train crop is kept as backups/art-src/boss-train-with-turret.png."
   ],
   "optimization": {
     "script": "tools/optimize_art.py",
