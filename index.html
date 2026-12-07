@@ -1537,8 +1537,72 @@ const PLAYER_COLORS=['#4fc3f7','#ff8a65'];
 const ART={};
 function art(name){ let i=ART[name]; if(!i){ i=new Image(); i.onload=()=>{i.ready=true;}; i.onerror=()=>{i.failed=true;}; i.src='assets/tanks/'+name; ART[name]=i; } return i; }
 function artReady(i){ return !!(i&&i.ready&&i.width>0); }
+/* ================= НОВЫЕ СПРАЙТЫ ТАНКОВ (assets/art, Э7а) =================
+   Один PNG на тип, ствол уже нарисован. Спрайт ориентирован стволом вверх,
+   поэтому «вперёд» — верх картинки, поворот = bodyAngle + PI/2.
+   Вращение — вокруг центра корпуса (pivotY), а не центра картинки:
+   иначе танк крутится вокруг ствола. hullLen — длина корпуса без ствола
+   в пикселях спрайта, по ней спрайты нормализуются к одному масштабу. */
+const ART_SPRITES={};
+function spriteArt(file){
+  let i=ART_SPRITES[file];
+  if(!i){ i=new Image(); i.onload=()=>{i.ready=true;}; i.onerror=()=>{i.failed=true;}; i.src='assets/art/'+file; ART_SPRITES[file]=i; }
+  return i;
+}
+const TANK_SPRITES={
+  player:    {file:'tank-player.png',     hullLen:183, pivotY:129,    top:1},
+  hull:      {file:'tank-hull.png',       hullLen:191, pivotY:96,     top:1},
+  turret:    {file:'tank-turret.png',     hullLen:112, pivotY:168.84, top:1},
+  scout:     {file:'enemy-scout.png',     hullLen:237, pivotY:136,    top:1},
+  medium:    {file:'enemy-medium.png',    hullLen:229, pivotY:162,    top:1},
+  heavy:     {file:'enemy-heavy.png',     hullLen:222, pivotY:138.5,  top:1},
+  destroyer: {file:'enemy-destroyer.png', hullLen:226, pivotY:232.5,  top:1},
+  assault:   {file:'enemy-assault.png',   hullLen:227, pivotY:128,    top:1},
+  enemy1:    {file:'enemy-1.png',         hullLen:225, pivotY:160,    top:1},
+  enemy2:    {file:'enemy-2.png',         hullLen:225, pivotY:159,    top:1},
+  enemy3:    {file:'enemy-3.png',         hullLen:226, pivotY:160.5,  top:1},
+  enemy4:    {file:'enemy-4.png',         hullLen:227, pivotY:161,    top:1},
+  enemy5:    {file:'enemy-5.png',         hullLen:226, pivotY:160.5,  top:1}
+};
+function preloadTankSprites(){ for(const k in TANK_SPRITES)spriteArt(TANK_SPRITES[k].file); }
+function spriteReady(key){ const d=TANK_SPRITES[key]; return !!(d&&artReady(spriteArt(d.file))); }
+function spriteScale(key,hullLen){ const d=TANK_SPRITES[key]; return hullLen/d.hullLen; }
+// Длина ствола от центра корпуса до дульного среза в мировых пикселях.
+function spriteMuzzlePx(key){ const d=TANK_SPRITES[key]; return d.pivotY-d.top; }
+function spriteMuzzle(key,hullLen,radius){
+  return Math.max(radius*1.6,spriteMuzzlePx(key)*spriteScale(key,hullLen));
+}
+// Башня артиллерии масштабируется тем же коэффициентом, что и её корпус.
+function hullTurretMuzzle(hullLen,radius){
+  return Math.max(radius*1.6,spriteMuzzlePx('turret')*spriteScale('hull',hullLen));
+}
+// Центр корпуса ставится в (x,y); scaleOverride нужен для башни.
+function drawTankSprite(key,x,y,angle,hullLen,scaleOverride){
+  const d=TANK_SPRITES[key]; if(!d)return false;
+  const img=spriteArt(d.file); if(!artReady(img))return false;
+  const s=scaleOverride||spriteScale(key,hullLen);
+  const w=img.width*s,h=img.height*s;
+  ctx.save(); ctx.translate(x,y); ctx.rotate(angle+Math.PI/2);
+  ctx.drawImage(img,-w/2,-d.pivotY*s,w,h);
+  ctx.restore();
+  return true;
+}
+// Тип → спрайт. Боссы пока на прежнем арте (их цельные спрайты — отдельный этап).
+function enemySpriteKey(e){
+  if(e.isBoss)return null;
+  if(e.isArtillery)return 'artillery';
+  if(e.isPT)return 'destroyer';
+  if(e.isSpook)return 'assault';
+  if(e.isHeavy)return 'heavy';
+  if(e.isFast)return 'scout';
+  if(e.isFlanker)return 'enemy2';
+  if(e.tierIdx>=5)return ['enemy1','enemy2','enemy3','enemy4','enemy5'][(e.tierIdx-5)%5];
+  return 'medium';
+}
 const ARMOR_BODY={blue:'tankBody_blue.png',red:'tankBody_red.png',green:'tankBody_green.png',sand:'tankBody_sand.png',dark:'tankBody_dark.png',darkLarge:'tankBody_darkLarge.png',huge:'tankBody_huge.png'};
 const ARMOR_TURRET={blue:'tankBlue_barrel',red:'tankRed_barrel',green:'tankGreen_barrel',sand:'tankSand_barrel',dark:'tankDark_barrel'};
+// В наборе Kenney для sand/dark нет barrel3 — их не запрашиваем (был 404).
+const ARMOR_BARRELS={blue:3,red:3,green:3,sand:2,dark:2};
 const TINT_CACHE={};
 function tintedSprite(name,color){
 if(!color)return art(name);
@@ -1559,9 +1623,10 @@ return c;
 }
 function preloadTankArt(){
 Object.keys(ARMOR_BODY).forEach(k=>art(ARMOR_BODY[k]));
-Object.keys(ARMOR_TURRET).forEach(k=>{ for(let n=1;n<=3;n++) art(ARMOR_TURRET[k]+n+'.png'); });
+Object.keys(ARMOR_TURRET).forEach(k=>{ for(let n=1;n<=ARMOR_BARRELS[k];n++) art(ARMOR_TURRET[k]+n+'.png'); });
 }
 preloadTankArt();
+preloadTankSprites();
 function drawTankBody(x,y,angle,r,key,tint){
   const img=tint?tintedSprite(ARMOR_BODY[key]||ARMOR_BODY.dark,tint):art(ARMOR_BODY[key]||ARMOR_BODY.dark);
   if(!artReady(img))return false;
@@ -2455,6 +2520,8 @@ class Tank{
     return Math.max(minDelay,Math.max(2,Math.round(base*(1-relicBuff.fireRate*0.15))));
   }
   get bulletSpeed(){ return this.weapon.bulletSpeed+(skillTree.bulletSpeed||0)*0.3+relicBuff.bulletSpeed; }
+  // Дульный срез спрайта: отсюда вылетает снаряд.
+  muzzleOffset(){ return spriteMuzzle('player',this.radius*2.625,this.radius); }
   fire(){
     mobileVibrate(10);
     // Орудие закреплено в корпусе: снаряд летит по bodyAngle.
@@ -2469,7 +2536,8 @@ class Tank{
     const isFlame=(w.id==='flame');
     for(let i=0;i<w.pellets;i++){
       const spread=w.pellets>1?(i-(w.pellets-1)/2)*0.09:0;
-      const bl=new Bullet(this.x+Math.cos(a+spread)*(this.radius+6),this.y+Math.sin(a+spread)*(this.radius+6),a+spread,this.bulletSpeed,this.damage,'player'+this.id,pierce,w.tier,Math.random()<cc,aoe,life,isFlame);
+      const mz=this.muzzleOffset();
+      const bl=new Bullet(this.x+Math.cos(a+spread)*mz,this.y+Math.sin(a+spread)*mz,a+spread,this.bulletSpeed,this.damage,'player'+this.id,pierce,w.tier,Math.random()<cc,aoe,life,isFlame);
       bl.weaponId=w.id; bl.isRocket=w.id==='rocket'; bullets.push(bl);
     }
     if(isFlame)sfxFlame(); else if(w.id==='rocket')sfxRocket(); else sfxShot(w.tier);
@@ -2610,9 +2678,16 @@ class Tank{
     if(stunBlink)ctx.globalAlpha=0.35;
     const bodyKey=this.color===PLAYER_COLORS[0]?'blue':'red';
     const tierBarrel=Math.min(3,((this.weapon.tier|0)+1));
-    drawTankBody(this.x,this.y,this.bodyAngle,this.radius,bodyKey);
-    // Орудие жёстко в корпусе: тот же угол, что и у корпуса.
-    drawTankTurret(this.x,this.y,this.bodyAngle,this.radius,bodyKey,tierBarrel);
+    if(spriteReady('player')){
+      // Лёгкий голубой ореол — чтобы игрока не путать с врагами на песке.
+      ctx.save(); ctx.shadowColor='rgba(79,195,247,0.9)'; ctx.shadowBlur=9;
+      drawTankSprite('player',this.x,this.y,this.bodyAngle,this.radius*2.625);
+      ctx.restore();
+    } else {
+      // Фолбэк, пока PNG не загрузился: прежний рисованный танк.
+      drawTankBody(this.x,this.y,this.bodyAngle,this.radius,bodyKey);
+      drawTankTurret(this.x,this.y,this.bodyAngle,this.radius,bodyKey,tierBarrel);
+    }
     ctx.globalAlpha=1;
     const hpPct=this.hp/this.maxHp;
     ctx.fillStyle='rgba(0,0,0,0.6)'; ctx.fillRect(this.x-16,this.y-this.radius-10,32,4);
@@ -2685,7 +2760,8 @@ function fireSalvo(p){
   const sp=p.bulletSpeed, dmg=p.damage;
   for(let k=0;k<6;k++){
     const a=p.bodyAngle+(-15+6*k)*Math.PI/180;
-    const bl=new Bullet(p.x+Math.cos(a)*(p.radius+6),p.y+Math.sin(a)*(p.radius+6),a,sp,dmg,'player'+p.id,pierce,w.tier||0,false,w.aoe||0,w.life||180,w.id==='flame');
+    const mz=p.muzzleOffset?p.muzzleOffset():(p.radius+6);
+    const bl=new Bullet(p.x+Math.cos(a)*mz,p.y+Math.sin(a)*mz,a,sp,dmg,'player'+p.id,pierce,w.tier||0,false,w.aoe||0,w.life||180,w.id==='flame');
     bl.weaponId=w.id; bl.isRocket=w.id==='rocket'; bullets.push(bl);
   }
   if(w.id==='flame')sfxFlame(); else if(w.id==='rocket')sfxRocket(); else sfxShot(w.tier||0);
@@ -2916,7 +2992,9 @@ class EnemyTank{
     }
     this.hasSecondGun=isBoss;
     this.secondGunCooldown=0; this.attackCooldown=0; this.shootCooldown=0;
-    this.turretAngle=Math.PI/2; this.hitFlash=0; this.frozen=0;
+    // turretAngle есть только у артиллерии (появляется в updateArtillery):
+    // остальные враги целятся и стреляют по bodyAngle.
+    this.hitFlash=0; this.frozen=0;
     this.bodyAngle=Math.PI/2; this.path=[]; this.pathTimer=0;
     this.spawnTime=60; this.spawnTotal=60;
     this.stuckCheckX=x; this.stuckCheckY=y; this.stuckTimer=0; this.unstuckTimer=0; this.unstuckDir=0;
@@ -2946,7 +3024,7 @@ class EnemyTank{
       const d=dist(this.x,this.y,p.x,p.y);
       if(d<dC){ dC=d; cl=p; }
     }
-    if(!cl){ this.turretAngle=this.bodyAngle; return; }
+    if(!cl){ return; }
     const weaponRange=this.isPT?2000:600;
     if(dC<weaponRange&&hasLineOfFire(this.x,this.y,cl.x,cl.y)){
       canFire=true;
@@ -3037,26 +3115,27 @@ class EnemyTank{
       while(da<-Math.PI)da+=Math.PI*2;
       const turn=Math.min(Math.abs(da),0.055*dt);
       this.bodyAngle+=Math.sign(da)*turn;
-      this.turretAngle=this.bodyAngle;
       aligned=Math.abs(da)<0.08;
     }
-    else this.turretAngle=Math.atan2(tY-this.y,tX-this.x);
+    // Орудие у всех, кроме артиллерии, закреплено в корпусе:
+    // отдельного turretAngle нет, выстрел идёт по bodyAngle.
     const dT=targetDistance;
     const fireRange=this.isPT?2000:600;
     const mayShootWall=!!cl&&!this.isPT&&!this.isArtillery;
     if((canFire||mayShootWall)&&aligned&&dT<fireRange&&this.shootCooldown<=0){
-      const a=this.turretAngle;
+      const a=this.bodyAngle;
+      const mz=this.muzzleOffset();
       const wObj=this.weaponId?WEAPONS.find(x=>x.id===this.weaponId):null;
       const tierUse=wObj?wObj.tier:0;
       const isFlameEnemy=(this.weaponId==='flame');
-      if(this.isPT){ enemyBullets.push(new Bullet(this.x+Math.cos(a)*(this.radius+4),this.y+Math.sin(a)*(this.radius+4),a,this.bulletSpeed,this.damage,'enemy',0,tierUse,false,0,700,false)); sfxShot(2); }
+      if(this.isPT){ enemyBullets.push(new Bullet(this.x+Math.cos(a)*mz,this.y+Math.sin(a)*mz,a,this.bulletSpeed,this.damage,'enemy',0,tierUse,false,0,700,false)); sfxShot(2); }
       else if(this.weaponId==='laser'){ fireLaser({x:this.x,y:this.y,radius:this.radius,damage:this.damage},a,true); sfxLaser(); }
       else if(this.weaponId==='rocket'){
-        const rb=new Bullet(this.x+Math.cos(a)*(this.radius+4),this.y+Math.sin(a)*(this.radius+4),a,this.bulletSpeed,this.damage,'enemy',0,tierUse,false,0,700,isFlameEnemy);
+        const rb=new Bullet(this.x+Math.cos(a)*mz,this.y+Math.sin(a)*mz,a,this.bulletSpeed,this.damage,'enemy',0,tierUse,false,0,700,isFlameEnemy);
         rb.isRocket=true; enemyBullets.push(rb); sfxRocket();
       }
-      else if(isFlameEnemy){ enemyBullets.push(new Bullet(this.x+Math.cos(a)*(this.radius+4),this.y+Math.sin(a)*(this.radius+4),a,this.bulletSpeed,this.damage,'enemy',0,tierUse,false,0,35,true)); sfxFlame(); }
-      else { enemyBullets.push(new Bullet(this.x+Math.cos(a)*(this.radius+4),this.y+Math.sin(a)*(this.radius+4),a,this.bulletSpeed,this.damage,'enemy',0,tierUse,false,0,700,false)); sfxShot(this.isHeavy ? 6 : 0); }
+      else if(isFlameEnemy){ enemyBullets.push(new Bullet(this.x+Math.cos(a)*mz,this.y+Math.sin(a)*mz,a,this.bulletSpeed,this.damage,'enemy',0,tierUse,false,0,35,true)); sfxFlame(); }
+      else { enemyBullets.push(new Bullet(this.x+Math.cos(a)*mz,this.y+Math.sin(a)*mz,a,this.bulletSpeed,this.damage,'enemy',0,tierUse,false,0,700,false)); sfxShot(this.isHeavy ? 6 : 0); }
       if(this.weaponId==='mg'){
         this.mgBurstCount++;
         if(this.mgBurstCount>=5){ this.mgBurstCount=0; this.shootCooldown=this.shootDelay+90; }
@@ -3064,14 +3143,15 @@ class EnemyTank{
       } else this.shootCooldown=this.shootDelay;
     }
     if(this.hasSecondGun&&canFire&&dT<550&&this.secondGunCooldown<=0){
-      const a2=this.turretAngle+(Math.random()-0.5)*0.3;
-      enemyBullets.push(new Bullet(this.x+Math.cos(a2)*(this.radius+8),this.y+Math.sin(a2)*(this.radius+8),a2,4,Math.round(this.damage*0.4),'enemy',0,0,false,0,700,false));
+      const a2=this.bodyAngle+(Math.random()-0.5)*0.3;
+      const mz2=this.muzzleOffset();
+      enemyBullets.push(new Bullet(this.x+Math.cos(a2)*mz2,this.y+Math.sin(a2)*mz2,a2,4,Math.round(this.damage*0.4),'enemy',0,0,false,0,700,false));
       this.secondGunCooldown=22; sfxShot(0);
     }
     if(this.isBoss&&canFire&&this.hp<this.maxHp*0.6&&this.volleyCooldown<=0&&dT<700){
       this.volleyCooldown=300;
       for(let k=-2;k<=2;k++){
-        const a2=this.turretAngle+k*0.25;
+        const a2=this.bodyAngle+k*0.25;
         enemyBullets.push(new Bullet(this.x+Math.cos(a2)*(this.radius+6),this.y+Math.sin(a2)*(this.radius+6),a2,4,Math.round(this.damage*0.5),'enemy',0,0,false,0,900));
       }
       sfxShot(3);
@@ -3088,20 +3168,29 @@ class EnemyTank{
     if(this.shootCooldown>0)this.shootCooldown-=dt;
     let tgt=null,tD=Infinity;
     for(const p of players){ if(!p||!p.alive)continue; const d=dist(this.x,this.y,p.x,p.y); if(d<tD){ tD=d; tgt=p; } }
-    if(!tgt)return;
+    if(!tgt){ if(typeof this.turretAngle!=='number')this.turretAngle=this.bodyAngle; return; }
     const aimAng=Math.atan2(tgt.y-this.y,tgt.x-this.x);
-    this.bodyAngle=aimAng; this.turretAngle=aimAng;
+    // Артиллерия с места доворачивает только башню, корпус остаётся.
+    this.turretAngle=aimAng;
     if(this.aimTimer>0){
       this.aimTimer-=dt;
       if(this.aimTimer<=0){
         sfxArtilleryFire();
         const dmg=Math.max(4,Math.round(tgt.maxHp*0.08));
-        artilleryShells.push(new ArtilleryShell(this.x,this.y,this.targetX,this.targetY,150,dmg,50));
+        const mz=this.muzzleOffset();
+        artilleryShells.push(new ArtilleryShell(this.x+Math.cos(this.turretAngle)*mz,this.y+Math.sin(this.turretAngle)*mz,this.targetX,this.targetY,150,dmg,50));
         this.shootCooldown=300; this.hasFired=true;
       }
       return;
     }
     if(this.shootCooldown<=0){ this.aimTimer=60; this.targetX=tgt.x; this.targetY=tgt.y; }
+  }
+  // Дульный срез: у артиллерии — конец ствола башни, у остальных — спрайта.
+  muzzleOffset(){
+    if(this.isArtillery)return hullTurretMuzzle(this.radius*2.7,this.radius);
+    const key=enemySpriteKey(this);
+    if(!key||key==='artillery')return this.radius+4;
+    return spriteMuzzle(key,this.radius*2.7,this.radius);
   }
   collidesAny(x,y){
     if(collidesWithTiles(x,y,this.radius))return true;
@@ -3251,6 +3340,22 @@ class EnemyTank{
       ctx.fillText('РџРў-РЎРђРЈ',this.x,this.y-this.radius-26);
     }
   }
+  drawArtillerySprite(){
+    const hullLen=this.radius*2.7;
+    if(!spriteReady('hull')||!spriteReady('turret'))return false;
+    drawTankSprite('hull',this.x,this.y,this.bodyAngle,hullLen);
+    // Башня: поворот вокруг пивота из tank-turret.json (0.7605 высоты),
+    // масштаб — тот же, что у корпуса, иначе башня «всплывает».
+    const ta=(typeof this.turretAngle==='number')?this.turretAngle:this.bodyAngle;
+    drawTankSprite('turret',this.x,this.y,ta,hullLen,spriteScale('hull',hullLen));
+    return true;
+  }
+  drawSpriteArt(){
+    const key=enemySpriteKey(this);
+    if(!key)return false;
+    if(key==='artillery')return this.drawArtillerySprite();
+    return drawTankSprite(key,this.x,this.y,this.bodyAngle,this.radius*2.7);
+  }
   draw(){
     if(this.hp<=0)return;
     if(this.spawnTime>0){
@@ -3267,8 +3372,12 @@ class EnemyTank{
     ctx.fillStyle='rgba(60,50,30,0.18)';
     ctx.beginPath(); ctx.ellipse(3,4,this.radius*1.35,this.radius*1.1,0,0,Math.PI*2); ctx.fill();
     ctx.restore();
-    drawTankBody(this.x,this.y,this.bodyAngle,this.radius*1.05,ak.body,ak.tint);
-    drawTankTurret(this.x,this.y,this.turretAngle,this.radius*1.05,ak.turret,ak.barrel,ak.tint);
+    // Новые PNG. Если не загрузились — прежний рисованный танк, не пустой кадр.
+    if(!this.drawSpriteArt()){
+      drawTankBody(this.x,this.y,this.bodyAngle,this.radius*1.05,ak.body,ak.tint);
+      // Башни у врагов нет: орудие смотрит по корпусу.
+      drawTankTurret(this.x,this.y,this.bodyAngle,this.radius*1.05,ak.turret,ak.barrel,ak.tint);
+    }
     if(bl){ ctx.save(); ctx.globalAlpha=0.45; ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(this.x,this.y,this.radius,0,Math.PI*2); ctx.fill(); ctx.restore(); }
     if(this.isBoss){ ctx.fillStyle='#e8b100'; ctx.beginPath(); ctx.moveTo(this.x-11,this.y-this.radius-15); ctx.lineTo(this.x-7,this.y-this.radius-24); ctx.lineTo(this.x,this.y-this.radius-16); ctx.lineTo(this.x+7,this.y-this.radius-24); ctx.lineTo(this.x+11,this.y-this.radius-15); ctx.closePath(); ctx.fill(); }
     const hpPct=this.hp/this.maxHp; const bw=this.isBoss?100:30;
