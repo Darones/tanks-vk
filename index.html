@@ -5,7 +5,23 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="icon" href="data:,">
 <title>Танковый Рубеж</title>
-<script src="assets/vk-bridge.min.js"></script>
+<script>
+/* Э11: на Пикабу VK/OK SDK не грузим (модерация и лишние запросы).
+   Признак платформы: host *.pikabu.ru, referrer pikabu.ru или ?platform=pikabu.
+   Проверка повторяет platform.js: порядок веток — Пикабу первой. */
+(function(){
+  var pk = false;
+  try{
+    var p = new URLSearchParams(location.search);
+    var h = String(location.hostname || '').toLowerCase();
+    var r = String(document.referrer || '');
+    pk = /(^|\.)pikabu\.ru$/.test(h) || /pikabu\.ru/i.test(r) || p.get('platform') === 'pikabu';
+  }catch(e){ pk = false; }
+  if(!pk){
+    document.write('<script src="assets/vk-bridge.min.js"><\/script>');
+  }
+})();
+</script>
 <script src="platform.js"></script>
 <style>
 /* ===================================================================
@@ -60,6 +76,8 @@ p,span,div,label,b{font-family:inherit}
 .smallBtn:hover{filter:brightness(.98)}
 .smallBtn:active{transform:translateY(2px);box-shadow:var(--shadow-press)}
 #supportBtn{display:inline-block !important}
+/* Э11: на Пикабу «Поддержка» и «Оценить» скрыты (нет адресов, внешние ссылки нельзя). */
+body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 .dailyBtn{background:linear-gradient(180deg,#EFC93A,var(--gold));border:1px solid #A98A00;padding:11px 20px;cursor:pointer;color:var(--ink);box-shadow:0 4px 0 rgba(43,47,38,.22);position:relative;min-width:220px;transition:transform .1s,box-shadow .1s}
 .dailyBtn:active{transform:translateY(2px);box-shadow:var(--shadow-press)}
 .dailyBtn,#dailyPanel{display:none!important}
@@ -149,6 +167,9 @@ p,span,div,label,b{font-family:inherit}
 #gameOver button{margin-top:10px;padding:12px 26px;font-size:var(--fs-body);font-weight:700;background:linear-gradient(180deg,#56743B,var(--khaki-dark));border:1px solid var(--khaki-deep);border-radius:var(--r-card);cursor:pointer;color:var(--paper);box-shadow:0 4px 0 rgba(43,47,38,.25)}
 #gameOver button:active{transform:translateY(2px);box-shadow:var(--shadow-press)}
 #gameOver .ad-btn{background:linear-gradient(180deg,#AE462F,#9E3D28);border-color:#8E3C28;margin-right:6px}
+/* Э11: rewarded-кнопки («×2 монеты», «Возродиться») — заметные, но не главные. */
+#lcDoubleBtn{background:linear-gradient(180deg,#B98A1E,#8C6710);border-color:#6F520C;color:var(--paper);font-weight:700;box-shadow:0 4px 0 rgba(43,47,38,.24)}
+#reviveAdBtn{order:-1}
 /* ---- боевые кнопки (HUD) ---- */
 #musicBtn{position:absolute;right:62px;top:20px;width:40px;height:40px;border-radius:50%;background:rgba(245,239,224,.94);border:1px solid var(--paper-dark);color:var(--khaki-deep);font-size:0;pointer-events:auto;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:200;box-shadow:var(--shadow)}
 #musicBtn .ico{width:18px;height:18px}
@@ -603,6 +624,7 @@ p,span,div,label,b{font-family:inherit}
 <div id="lcStars"></div>
 <div id="lcStarHint"></div>
 <div id="lcCoins"></div>
+<button id="lcDoubleBtn" class="smallBtn" style="display:none;margin-top:8px">×2 монеты за сектор</button>
 <div id="lcRelicTitle" data-i18n="chooseRelic">Выбери реликвию:</div>
 <div id="relicGrid"></div>
 <div id="lcNextLine" style="display:none"><span data-i18n="nextLvl">Следующий уровень:</span> <b id="lcNext">2</b></div>
@@ -628,6 +650,7 @@ p,span,div,label,b{font-family:inherit}
 <div id="gameOverReason" style="margin-bottom:4px;min-height:18px"></div>
 <div class="stats" id="statsContainer"></div>
 <div>
+<button class="ad-btn" id="reviveAdBtn" style="display:none">Возродиться</button>
 <button id="restartBtn" data-i18n="toMenuBtn">В меню</button>
 </div>
 </div>
@@ -832,6 +855,12 @@ function isVK(){
   if(window.Platform && Platform.isVK && Platform.isVK()) return true;
   return false;
 }
+/* Пикабу: VK-моста нет, поэтому отдельный признак проверяем первым во всех
+   платформенных ветках (реклама, магазин, сейв, ссылки). */
+function isPikabu(){
+  if(window.Platform && Platform.isPikabu && Platform.isPikabu()) return true;
+  return false;
+}
 
 /* ================= PLATFORM ================= */
 let adPlaying = false;
@@ -873,8 +902,27 @@ function setupPlatformPauseHandlers(){
   Platform.onResume(() => setPlatformPaused(false));
 }
 
-function adsAvailable(){ return Platform.adsAvailable(); }
-const AD_INTERSTITIAL_COOLDOWN = 60 * 1000;
+/* ===== Реклама (Э11) =====
+   Гейт по требованию ВК одинаков для VK и Пикабу:
+   - до конца 2-го сектора рекламы нет вообще (adsUnlocked);
+   - интерстишил — только после экрана итога сектора и не чаще 1 раза в 3 минуты;
+   - rewarded — только по кнопке, награда только за полный просмотр;
+   - remove_ads (Пикабу) выключает интерстишил;
+   - нет филла — игра продолжается, ничего не блокируется. */
+function adsRemoved(){ return !!(typeof save !== 'undefined' && save && save.removeAds); }
+function adsAvailable(){
+  /* Пикабу: SDK отвечает асинхронно, поэтому «есть ли реклама» решает
+     pikabuCanShow внутри adShow. Наличие ветки не блокирует игру. */
+  if(isPikabu()) return true;
+  return Platform.adsAvailable();
+}
+const AD_UNLOCK_SECTOR = 3;
+function adsUnlocked(){
+  const cleared = Math.max(Number(stats && stats.sectorsCleared) || 0, (Number(sector) || 1) - 1);
+  return cleared >= AD_UNLOCK_SECTOR - 1;
+}
+
+const AD_INTERSTITIAL_COOLDOWN = 3 * 60 * 1000;
 const AD_REWARDED_COOLDOWN = 30 * 1000;
 const AD_DAILY_LIMIT = 15;
 const AD_CHECK_TIMEOUT = 1500;
@@ -896,8 +944,14 @@ function adCanShow(kind){
   if(adRequestPending) return {ok:false, reason:'pending'};
   return {ok:true};
 }
+function adGate(kind){
+  if(kind === 'interstitial' && adsRemoved()) return {ok:false, reason:'remove_ads'};
+  if(!adsUnlocked()) return {ok:false, reason:'sector_gate'};
+  return adCanShow(kind);
+}
 
 async function adCheckAvailable(kind){
+  if(isPikabu()) return await Platform.pikabuCanShow(kind);
   if(!adsAvailable() || !window.vkBridge) return false;
   try{
     const fmt = kind === 'rewarded' ? 'reward' : 'interstitial';
@@ -910,6 +964,7 @@ async function adCheckAvailable(kind){
 }
 
 function preloadRewarded(){
+  if(isPikabu()) return;
   if(!adsAvailable() || !window.vkBridge) return;
   try{
     vkBridge.send('VKWebAppCheckNativeAds', {ad_format:'reward'})
@@ -919,17 +974,37 @@ function preloadRewarded(){
 }
 
 async function adShow(kind){
-  if(!adsAvailable() || !window.vkBridge) return false;
-  const gate = adCanShow(kind);
+  if(!adsAvailable()) return false;
+  const gate = adGate(kind);
   if(!gate.ok){ log('[Ads] blocked:', gate.reason); return false; }
   adRequestPending = true;
   try{
-    const fmt = kind === 'rewarded' ? 'reward' : 'interstitial';
-    const r = await Promise.race([
-      vkBridge.send('VKWebAppShowNativeAds', {ad_format: fmt}),
-      new Promise((_,rj)=>setTimeout(()=>rj(new Error('show timeout')), AD_SHOW_TIMEOUT))
-    ]);
-    const shown = !!(r?.result || r?.success);
+    let shown = false;
+    if(isPikabu()){
+      /* Ветка Пикабу — первой: VK-моста здесь нет, старые заглушки не нужны. */
+      let can = false;
+      try{ can = await Platform.pikabuCanShow(kind); }catch(e){ can = false; }
+      if(can){
+        const res = await Platform.pikabuShowAd(kind);
+        shown = (kind === 'rewarded') ? !!(res && res.reward === true) : !!(res && res.shown);
+        if(!shown) log('[Ads] pikabu no fill/fail:', (res && res.reason) || 'unknown');
+      }
+      try { Stats.track('ad_watch', { kind, ok: shown }); } catch(e){}
+      if(shown){
+        adDailyCount++;
+        if(kind === 'interstitial') lastInterstitialAt = Date.now();
+        else lastRewardedAt = Date.now();
+      }
+      return shown;
+    }
+    if(window.vkBridge){
+      const fmt = kind === 'rewarded' ? 'reward' : 'interstitial';
+      const r = await Promise.race([
+        vkBridge.send('VKWebAppShowNativeAds', {ad_format: fmt}),
+        new Promise((_,rj)=>setTimeout(()=>rj(new Error('show timeout')), AD_SHOW_TIMEOUT))
+      ]);
+      shown = !!(r?.result || r?.success);
+    }
     try { Stats.track('ad_watch', { kind, ok: shown }); } catch(e){}
     if(shown){
       adDailyCount++;
@@ -949,15 +1024,23 @@ async function adShow(kind){
     return false;
   }finally{ adRequestPending = false; }
 }
+let adMusicWasPlaying = false;
 function beginAd(){
   adPlaying = true;
   resetLiveInput(); updateMasterGain();
+  // Тишина музыки на время рекламы; finishAd вернёт тот же трек.
+  adMusicWasPlaying = !!(typeof currentBgm !== 'undefined' && currentBgm && !currentBgm.paused);
+  if(adMusicWasPlaying) currentBgm.pause();
   gameplayStop();
 }
 function finishAd(){
   adPlaying = false;
   gamepadCooldown = 22;
   updateMasterGain();
+  if(adMusicWasPlaying && musicEnabled && currentBgm && !platformPaused){
+    currentBgm.play().catch(()=>{});
+  }
+  adMusicWasPlaying = false;
   gameplayStart();
 }
 
@@ -967,26 +1050,42 @@ function showRewarded(cb){
   adShow('rewarded').then(ok=>{ finishAd(); cb && cb(ok); });
 }
 
-const INTERSTITIAL_MIN_INTERVAL = 180000;
+const INTERSTITIAL_MIN_INTERVAL = 3 * 60 * 1000;
 let lastInterstitialTime = 0;
 let gameStartTime = Date.now();
 
 function tryInterstitial(cb){
   const now = Date.now();
   if(!adsAvailable() || adPlaying){ cb && cb(); return; }
-  // [P3] 65s gate removed: levels >5min, interstitial between levels is safe for VK
+  // Никогда во время боя: только на паузе/итоге сектора.
+  if(gameRunning && !levelCompleteOpen && !sectorFailed){ cb && cb(); return; }
+  if(!adGate('interstitial').ok){ cb && cb(); return; }
   if(now - lastInterstitialTime < INTERSTITIAL_MIN_INTERVAL){ cb && cb(); return; }
   lastInterstitialTime = now;
   beginAd();
   adShow('interstitial').then(()=>{ finishAd(); cb && cb(); });
 }
 
+/* Интерстишил строго после экрана итога сектора и только с 3-го сектора.
+   next() выполняется всегда: нет филла — просто идём дальше. */
+function maybeInterstitialAfterSector(finished, next){
+  const go = ()=>{ if(next) next(); };
+  if(!adsAvailable() || adPlaying || !finished){ go(); return; }
+  if(finished < AD_UNLOCK_SECTOR - 1){ go(); return; }
+  tryInterstitial(go);
+}
+
 function tryFullscreen(){
   if(!AUTO_FULLSCREEN) return;
   try{ const el = document.documentElement; if(!document.fullscreenElement && el.requestFullscreen){ el.requestFullscreen().catch(()=>{}); } }catch(e){}
 }
-function tryRateGame(){ if(Platform.mode !== 'vk') Platform.rateGame(); }
+function tryRateGame(){
+  /* На Пикабу страницы оценки нет — кнопку прячем, rateGame не зовём. */
+  if(isPikabu()) return;
+  if(Platform.mode !== 'vk') Platform.rateGame();
+}
 function supportURL(){
+  if(isPikabu()) return null; // внешние ссылки на Пикабу не ставим
   if(Platform.isOK && Platform.isOK()) return 'https://ok.ru/group/70000058575088';
   if(Platform.isVK && Platform.isVK()) return 'https://vk.ru/club241697263';
   return null;
@@ -1003,8 +1102,22 @@ function updatePlatformUI(){
   } else {
     document.body.classList.remove('is-vk');
   }
+  document.body.classList.toggle('is-pikabu', isPikabu());
+  if(isPikabu()){
+    /* Пикабу: «Оценить» и «Поддержка» не нужны — нет адресов, внешние ссылки
+       модерация режет. Кнопки просто скрыты. VIP-пушки за голоса убираем:
+       на Пикабу валюта покупок — рубли, вкладка «За голоса» не нужна. */
+    if(UI.supportBtn) UI.supportBtn.style.display = 'none';
+    if(UI.rateBtn) UI.rateBtn.style.display = 'none';
+    const vipTab = document.querySelector('#shopTabs .tab[data-tab="vip"]');
+    if(vipTab) vipTab.style.display = 'none';
+    if(currentShopTab === 'vip') currentShopTab = 'tank';
+  }
 }
-function setupRateButton(){ if(UI.rateBtn && Platform.mode === 'vk') UI.rateBtn.style.display='none'; }
+function setupRateButton(){
+  if(UI.rateBtn && Platform.mode === 'vk') UI.rateBtn.style.display='none';
+  if(isPikabu() && UI.rateBtn) UI.rateBtn.style.display='none';
+}
 function gameplayStart(){ Platform.gameplayStart(); }
 function gameplayStop(){ Platform.gameplayStop(); }
 
@@ -1012,6 +1125,7 @@ function gameplayStop(){ Platform.gameplayStop(); }
 let _cloudSaveTimer = null;
 let resettingProgress = false;
 function getSaveKey(){
+  if(isPikabu()) return (window.Platform && Platform.SAVE_KEY_PIKABU) || 'tanks-pikabu-1';
   return (Platform.isOK && Platform.isOK()) ? 'tanks-ok-1' : 'tanks-vk-1';
 }
 
@@ -1020,7 +1134,8 @@ function saveProgress(d){
 }
 function flushCloudNow(){
   if(_cloudSaveTimer){ clearTimeout(_cloudSaveTimer); _cloudSaveTimer = null; }
-  if(!Platform.isVK || !Platform.isVK()) return;
+  const cloud = (Platform.isVK && Platform.isVK()) || isPikabu();
+  if(!cloud) return;
   let data = null;
   try{ const s = localStorage.getItem(getSaveKey()); if(s) data = migrateSave(JSON.parse(s)); }catch(e){}
   if(!data) return;
@@ -1262,6 +1377,8 @@ function getLocale(){
   return lang==='en'?'en-US':'ru-RU';
 }
 function updateOKTexts(){
+  /* Пикабу: своя панель товаров (рубли из каталога Студии). */
+  if(isPikabu()){ renderPikabuCoinShop(); return; }
   const titleEl = document.querySelector('#buyCoinsPanel h3');
   if(titleEl){
     titleEl.textContent = isOK() ? '\u041f\u043e\u043f\u043e\u043b\u043d\u0435\u043d\u0438\u0435 \u043c\u043e\u043d\u0435\u0442 \u0437\u0430 \u041e\u041a\u0438' : t('shopCoinsTitle');
@@ -2125,6 +2242,9 @@ const uiCtx = uiOverlay.getContext('2d');
 let overlayW = window.innerWidth;
 let overlayH = window.innerHeight;
 let gameRunning=false, gamePaused=false, shopOpen=false, levelCompleteOpen=false;
+/* Э11: rewarded-награды. sectorDoubleClaimed — «×2» один раз на экран итога,
+   reviveUsedThisRun — «Возродиться» один раз за забег. */
+let lastFinishedSector=0, lastSectorCoinReward=0, sectorDoubleClaimed=false, reviveUsedThisRun=false;
 let level=1, wave=0, waveTotal=10, coins=1000, kills=0;
 // Кампания v2: сектор, жизни, счётчик смертей и провал сектора.
 let sectorLives=SECTOR_LIVES, sectorDeaths=0, sectorFailed=false, shopHintShown=false;
@@ -2168,7 +2288,7 @@ let metaCoins=0;
 // Кампания v2: звёзды по секторам, текущий сектор, забег+ и реликвии забега.
 let stars={}, sector=1, ngPlus=0, relicsRun=[];
 let playingSector=1, mapFocus=-1;
-let save={tutorialDone:false,pendingBonus:0,money:0,lastFreeBonusDay:'',seenEnemies:{artillery:false,spook:false,pt:false,fast:false,flanker:false,boss:false,heavy:false},seenDeathTip:false,seenBossTip:false,seenRicochetTip:false,purchasedWeapons:{},abilities:{owned:[],slots:[null,null]},journal:{}};
+let save={tutorialDone:false,pendingBonus:0,money:0,lastFreeBonusDay:'',seenEnemies:{artillery:false,spook:false,pt:false,fast:false,flanker:false,boss:false,heavy:false},seenDeathTip:false,seenBossTip:false,seenRicochetTip:false,purchasedWeapons:{},removeAds:false,abilities:{owned:[],slots:[null,null]},journal:{}};
 let savedRun=null;
 let gamepadCooldown=0;
 let _uiTick=0;
@@ -4418,7 +4538,7 @@ function drawTreeTile(x,y,i,j){
 const UI={};
 function cacheUI(){
   ['welcomeScreen','welcomePlayBtn','hpDisplay','waveNum','waveTotal','coinsDisplay','livesDisplay','bossWarning','shopPanel','shopCoins','shopStats','continueBtn','shopExitBtn','gameOver','gameOverReason','statsContainer','flash','menu','levelComplete','relicGrid','lcNext','lcNextLine','lcSectorName','lcStars','lcStarHint','lcCoins','lcRelicTitle','lcNextBtn','musicBtn','tabContent','shopTabs','weaponBar','recordBox','recLevel','recCoins','recKills','continueGameBtn','startBtn','achBtn','ctrlBtn','achList','controlsList','winOverlay','killStreak','upgradeFlash','achievementPanel','settingsPanel','stabControls','stabSound','volMasterSlider','volStreakSlider','volMasterLabel','volStreakLabel','restartBtn','menuTitle','lvlDoneH1','gameOverTitle','exitConfirm','exitConfirmTitle','exitConfirmText','exitConfirmYes','exitConfirmNo','levelIntro','introLbl','introNum','introWave','introHint',
-   'diffRow','diffPrev','diffNext','diffValue','langRow','langPrev','langNext','langValue','rateBtn','cloudOffline','supportBtn','buyCoinsBtn','buyCoinsPanel','buyCoinsCloseBtn','achCloseX','statsToggle','dailyBtn','dailyPanel','claimDailyBtn','dailyGrid','dailyCloseX',
+   'diffRow','diffPrev','diffNext','diffValue','langRow','langPrev','langNext','langValue','rateBtn','cloudOffline','supportBtn','buyCoinsBtn','buyCoinsPanel','buyCoinsCloseBtn','achCloseX','statsToggle','dailyBtn','dailyPanel','claimDailyBtn','dailyGrid','dailyCloseX','lcDoubleBtn','reviveAdBtn',
    'campaignMap','cmTop','cmProgress','cmSecNum','cmLeft','cmCoins','cmStars','cmRouteWrap','cmRoute','cmFight','cmCard','cmCardClose','cmCardIco','cmCardArt','cmCardKicker','cmCardTitle','cmCardMeta','cmCardNew','cmCardCond','cmCardJournal','cmCardAction','campaignVictory','cvStats','cvSub','cvNgPlus','cvToMap','welcomeGear']
    .forEach(id => { UI[id] = document.getElementById(id); });
   // Старый экран #menu заменён картой кампании: сохраняем алиас,
@@ -4485,6 +4605,13 @@ function sectorFail(){
     UI.statsContainer.innerHTML = `<div>${t('coinsLbl')} <span>${coins}</span></div><div>${t('livesLbl')} <span>${livesLeft()}/${sectorLives}</span></div>`;
   }
   if(UI.restartBtn) UI.restartBtn.textContent = t('tryAgain');
+  if(UI.reviveAdBtn){
+    /* Rewarded «Возродиться»: только кнопкой, один раз за забег и не раньше
+       3-го сектора (до этого рекламы нет вообще). */
+    const canRevive = !reviveUsedThisRun && adsAvailable() && adsUnlocked();
+    UI.reviveAdBtn.style.display = canRevive ? '' : 'none';
+    UI.reviveAdBtn.disabled = false;
+  }
   gamepadState.goFocus=0;
   updateShopOpenBtnVisibility();
   updateUI();
@@ -4495,7 +4622,8 @@ function hideGameOver(){
   UI.gameOver.style.display='none';
   UI.gameOver.classList.remove('gray-bg');
   canvas.classList.remove('grayscale');
-  UI.statsContainer.innerHTML='';
+  if(UI.statsContainer) UI.statsContainer.innerHTML='';
+  if(UI.reviveAdBtn) UI.reviveAdBtn.style.display='none';
   syncOverlayPointer();
 }
 function showLevelIntro(callback){
@@ -4666,6 +4794,7 @@ function ico(name){
   return '<span class="shop-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+body+'</svg></span>';
 }
 function renderShop(){
+  if(isPikabu() && currentShopTab==='vip') currentShopTab='tank';
   UI.shopCoins.textContent=coins; renderStats();
   UI.shopTabs.querySelectorAll('.tab').forEach(tab=>{ tab.classList.remove('gp-focus'); tab.classList.toggle('active',tab.dataset.tab===currentShopTab); });
   const div=UI.tabContent; div.innerHTML='';
@@ -4673,7 +4802,7 @@ function renderShop(){
   else if(currentShopTab==='supply'||currentShopTab==='base')SKILLS_SUPPLY.forEach(s=>div.appendChild(skillBtn(s)));
   else if(currentShopTab==='weapons')WEAPONS.forEach(w=>div.appendChild(weaponBtn(w)));
   else if(currentShopTab==='abilities')renderAbilityShop(div);
-  else if(currentShopTab==='vip')VIP_WEAPONS.forEach(vw=>div.appendChild(vipWeaponBtn(vw)));
+  else if(currentShopTab==='vip' && !isPikabu())VIP_WEAPONS.forEach(vw=>div.appendChild(vipWeaponBtn(vw)));
   updateStatsVisibility();
 }
 function renderAbilityShop(div){
@@ -5144,6 +5273,7 @@ function buildSaveV2(){
     money:Math.max(0,saveNum(save.money,0)),
     lastFreeBonusDay:save.lastFreeBonusDay||'',
     purchasedWeapons:normalizeSaveBoolMap(save.purchasedWeapons),
+    removeAds:!!save.removeAds,
     controls:normalizeSaveControls({p1Control,keyCfg,padCfg},null)
   };
 }
@@ -5198,6 +5328,7 @@ function migrateSave(raw){
     money:Math.max(0,saveNum(src.money,0)),
     lastFreeBonusDay:(typeof src.lastFreeBonusDay==='string')?src.lastFreeBonusDay:'',
     purchasedWeapons:normalizeSaveBoolMap(src.purchasedWeapons),
+    removeAds:src.removeAds===true,
     controls
   };
 }
@@ -5237,6 +5368,7 @@ function applySaveV2(s){
   save.money=v2.money;
   save.lastFreeBonusDay=v2.lastFreeBonusDay;
   save.purchasedWeapons={...v2.purchasedWeapons};
+  save.removeAds=v2.removeAds===true;
   p1Control=v2.controls.p1Control;
   keyCfg.p1={...keyCfg.p1,...v2.controls.keyCfg.p1};
   padCfg.gp1={...padCfg.gp1,...v2.controls.padCfg.gp1};
@@ -6091,6 +6223,9 @@ function sectorComplete(){
   const starCount=1+(noDeath?1:0)+(cratesDone?1:0);
   const sectorReward=300+200*finished;
   const starReward=starCount*150;
+  lastFinishedSector=finished;
+  lastSectorCoinReward=sectorReward+starReward;
+  sectorDoubleClaimed=false;
   coins+=sectorReward+starReward; stats.totalCoinsEarned+=sectorReward+starReward;
   // Повтор: звёзды только растут, монеты начисляются всегда.
   mergeSectorStars(finished,starCount);
@@ -6127,11 +6262,18 @@ function sectorComplete(){
     if(UI.lcNextLine)UI.lcNextLine.style.display='none';
     if(UI.lcRelicTitle){ UI.lcRelicTitle.style.display=''; UI.lcRelicTitle.textContent=t('chooseRelic'); }
     if(UI.lcNextBtn)UI.lcNextBtn.style.display='none';
+    if(UI.lcDoubleBtn){
+      /* Rewarded «×2 монеты» — только по кнопке и только с 3-го сектора. */
+      const showDouble = adsAvailable() && (finished >= AD_UNLOCK_SECTOR - 1);
+      UI.lcDoubleBtn.style.display = showDouble ? 'inline-block' : 'none';
+      UI.lcDoubleBtn.disabled = false;
+      UI.lcDoubleBtn.textContent = '×2 монеты за сектор';
+    }
     renderRelicChoices();
   }
   const _shareBtn = document.getElementById('shareWinBtn');
   if(_shareBtn){
-    if(finished>=5){ _shareBtn.style.display='inline-block'; _shareBtn.onclick=shareWin; }
+    if(finished>=5 && !isPikabu()){ _shareBtn.style.display='inline-block'; _shareBtn.onclick=shareWin; }
     else { _shareBtn.style.display='none'; _shareBtn.onclick=null; }
   }
   gamepadState.relicFocus=0; sfxVictory();
@@ -6185,12 +6327,18 @@ function pickRelic(id){
 function lcNextAction(){
   if(!levelCompleteOpen)return;
   const wasNgOffer=ngPlusOffer;
+  const finished=lastFinishedSector;
   UI.levelComplete.style.display='none'; levelCompleteOpen=false;
-  if(wasNgOffer){ showCampaignVictory(10,0); return; }
-  showCampaignMap();
+  const go = ()=>{
+    if(wasNgOffer){ showCampaignVictory(10,0); return; }
+    showCampaignMap();
+  };
+  /* Интерстишил — строго после экрана итога сектора и с 3-го сектора. */
+  maybeInterstitialAfterSector(finished, go);
 }
 function startNgPlus(){
   ngPlus++;
+  reviveUsedThisRun=false;
   relicsRun=[];
   relicBuff={damage:0,maxHp:0,speed:0,coinBonus:0,fireRate:0,bulletSpeed:0,regen:0,pierce:0,crit:0};
   sector=1;
@@ -6615,6 +6763,7 @@ function newCampaign(){
   relicBuff={damage:0,maxHp:0,speed:0,coinBonus:0,fireRate:0,bulletSpeed:0,regen:0,pierce:0,crit:0};
   relicsRun=[]; unlockedWeapons={cannon:true}; currentWeaponIds=['cannon','cannon'];
   sector=1; ngPlus=0; coins=getStartCoins();
+  reviveUsedThisRun=false;
   save.abilities={owned:[],slots:[null,null]};
   abilityCd=[0,0]; mines=[];
   savedRun=null;
@@ -6666,6 +6815,7 @@ const COIN_PACKS = {
 function handleBuy(packKey, btn){
   const pack = COIN_PACKS[packKey];
   if(!pack) return;
+  if(isPikabu()){ pikabuBuyProduct(pack.id, btn); return; }
   if(!isVK() && !isOK()){
     showToast(t('buyOnlyVK'), false);
     return;
@@ -6688,6 +6838,232 @@ function handleBuy(packKey, btn){
     }
   });
 }
+/* ================= PIKABU SHOP (Э11) =================
+   Товары задаются в Студии Пикабу; цены показываем из Platform.getProducts()
+   (formattedPrice), запасные — только пока каталог не пришёл. Клиент получает
+   signedData и начисляет товар после проверки на сервере; секрет SDK в браузере
+   не используется.
+
+   СЕРВЕРНАЯ ПРОВЕРКА: временно используем эндпоинт Антивируса — он уже проверяет
+   подпись Пикабу и ведёт ledger. Когда у Танков появится свой сервер, поменять
+   только эту строку (и переменную PIKABU_SECRET там). */
+const PIKABU_VERIFY_URL = 'https://antivirus-duel-server.relaxdev.ru/api/pikabu/purchase';
+
+/* Каталог: id, монеты и запасная цена. id должны совпадать со Студией и
+   allowlist сервера — опечатка даёт INVALID_PRODUCT_ID/unknown_product. */
+const PIKABU_SHOP_ITEMS = {
+  tanks_coins_small:  { amount:10000, title:'10 000 монет',   fallbackPrice:'49 ₽'  },
+  tanks_coins_medium: { amount:25000, title:'25 000 монет',   fallbackPrice:'99 ₽'  },
+  tanks_coins_large:  { amount:60000, title:'60 000 монет',   fallbackPrice:'199 ₽' },
+  tanks_remove_ads:   { amount:0,     title:'Убрать рекламу', fallbackPrice:'149 ₽' }
+};
+let pikabuCatalog = null;
+const PIKABU_PROCESSED_KEY = 'tanks-pikabu-processed';
+
+function pikabuPrice(productId){
+  const def = PIKABU_SHOP_ITEMS[productId];
+  if(!def) return '';
+  const fromCatalog = pikabuCatalog && pikabuCatalog[productId] && pikabuCatalog[productId].formattedPrice;
+  return fromCatalog || def.fallbackPrice;
+}
+function pikabuProcessedLoad(){
+  try{
+    const raw = localStorage.getItem(PIKABU_PROCESSED_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  }catch(e){ return []; }
+}
+function pikabuMarkProcessed(purchaseId){
+  const id = String(purchaseId || '');
+  if(!id) return;
+  try{
+    const arr = pikabuProcessedLoad();
+    if(arr.indexOf(id) >= 0) return;
+    arr.push(id);
+    while(arr.length > 80) arr.shift();
+    localStorage.setItem(PIKABU_PROCESSED_KEY, JSON.stringify(arr));
+  }catch(e){}
+}
+function pikabuProcessedHas(purchaseId){
+  return pikabuProcessedLoad().indexOf(String(purchaseId || '')) >= 0;
+}
+
+/* Панель «Пополнение монет» на Пикабу: 3 пака монет + «Убрать рекламу».
+   Строим кнопки заново, поэтому слушатели вешаем здесь же. */
+function renderPikabuCoinShop(){
+  const wrap = document.querySelector('#buyCoinsPanel .coinPacks');
+  if(!wrap) return;
+  const titleEl = document.querySelector('#buyCoinsPanel h3');
+  if(titleEl) titleEl.textContent = 'Пополнение монет';
+  wrap.innerHTML = '';
+  for(const id of Object.keys(PIKABU_SHOP_ITEMS)){
+    const def = PIKABU_SHOP_ITEMS[id];
+    const owned = (id === 'tanks_remove_ads') && adsRemoved();
+    const b = document.createElement('button');
+    b.className = 'bigBtn coinPack';
+    b.dataset.product = id;
+    b.textContent = owned ? (def.title + ' — уже куплено') : (def.title + ' — ' + pikabuPrice(id));
+    b.disabled = owned;
+    b.addEventListener('click', e=>{ e.preventDefault(); pikabuBuyProduct(id, b); });
+    wrap.appendChild(b);
+  }
+}
+
+async function loadPikabuProducts(){
+  if(!isPikabu()) return;
+  try{
+    const list = await Platform.getProducts();
+    if(Array.isArray(list) && list.length){
+      pikabuCatalog = {};
+      for(const p of list){ if(p && p.id) pikabuCatalog[String(p.id)] = p; }
+      log('[Pikabu] catalog:', Object.keys(pikabuCatalog).join(','));
+    } else {
+      log('[Pikabu] catalog empty — fallback prices');
+    }
+  }catch(e){ log('[Pikabu] catalog error:', e && e.message || e); }
+  renderPikabuCoinShop();
+}
+
+/* Ждём SDK коротко: init() на Пикабу может идти до 15 с, но магазин не должен
+   висеть. Не дождались — честно говорим «недоступно» и не падаем. */
+function pikabuSdkWait(ms){
+  return new Promise(resolve=>{
+    const t0 = Date.now();
+    const tick = ()=>{
+      if(window.Platform && Platform.pikabuReady && Platform.pikabuReady()){ resolve(true); return; }
+      if(Date.now() - t0 >= ms){ resolve(false); return; }
+      setTimeout(tick, 150);
+    };
+    tick();
+  });
+}
+
+/* Ответ сервера: 200+success → 'ok'; 400/401 → 'reject' (не начисляем);
+   404/503 и сеть → 'unverified' (начисляем, как в Антивирусе, и пишем в лог). */
+async function pikabuVerifySigned(signedData){
+  if(!signedData) return 'unverified';
+  let timer = null;
+  try{
+    const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    if(ctrl) timer = setTimeout(()=>{ try{ ctrl.abort(); }catch(e){} }, 8000);
+    const r = await fetch(PIKABU_VERIFY_URL, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({signedData:String(signedData)}),
+      signal: ctrl ? ctrl.signal : undefined
+    });
+    if(timer){ clearTimeout(timer); timer = null; }
+    if(r.status === 400 || r.status === 401) return 'reject';
+    if(r.status === 404 || r.status === 503) return 'unverified';
+    if(r.status === 200){
+      const data = await r.json().catch(()=>null);
+      return (data && data.success === true) ? 'ok' : 'reject';
+    }
+    return 'unverified';
+  }catch(e){
+    if(timer) clearTimeout(timer);
+    log('[Pikabu] verify failed:', e && e.message || e);
+    return 'unverified';
+  }
+}
+
+function grantPikabuProduct(productId){
+  const def = PIKABU_SHOP_ITEMS[productId];
+  if(!def) return false;
+  if(productId === 'tanks_remove_ads'){
+    if(!save.removeAds){ save.removeAds = true; saveAll(); flushCloudNow(); }
+    renderPikabuCoinShop();
+    return true;
+  }
+  coins += def.amount;
+  metaCoins += def.amount;
+  stats.totalCoinsEarned = (stats.totalCoinsEarned || 0) + def.amount;
+  saveAll(); flushCloudNow();
+  updateUI(); updateMapHeader(); updateMetaCoinsDisplay();
+  return true;
+}
+
+async function pikabuBuyProduct(productId, btn){
+  const def = PIKABU_SHOP_ITEMS[productId];
+  if(!def){ showToast('Товар недоступен', false); return; }
+  if(productId === 'tanks_remove_ads' && adsRemoved()){ showToast('Реклама уже отключена', true); return; }
+  if(!isPikabu()){ showToast(t('buyOnlyVK'), false); return; }
+  if(btn) btn.disabled = true;
+  /* Окно оплаты — как реклама: пауза боя и тишина музыки. */
+  const alreadyPaused = platformPaused || adPlaying;
+  if(!alreadyPaused) beginAd();
+  try{
+    const ready = await pikabuSdkWait(2500);
+    if(!ready){ showToast('Покупки недоступны', false); return; }
+    const res = await Platform.purchase(productId, JSON.stringify({source:'shop'}));
+    if(!res || !res.success){
+      const err = String((res && res.error) || '');
+      let msg = 'Не удалось выполнить покупку';
+      if(/USER_CANCELLED|cancel/i.test(err)) msg = 'Покупка отменена';
+      else if(/USER_UNAUTHORIZED|unauthor/i.test(err)) msg = 'Нужно войти в аккаунт Пикабу';
+      else if(/INVALID_PRODUCT_ID|invalid_product/i.test(err)) msg = 'Товар недоступен';
+      else if(/NON_CONSUMABLE_ALREADY_OWNED|already_owned/i.test(err)) msg = 'Этот товар уже куплен';
+      if(/sdk_unavailable|timeout|purchase_failed/i.test(err)) msg = 'Покупки недоступны';
+      showToast(msg, false);
+      return;
+    }
+    const verdict = await pikabuVerifySigned(res.signedData);
+    if(verdict === 'reject'){
+      log('[Pikabu] purchase rejected by server:', productId, res.purchaseId);
+      showToast('Не удалось подтвердить покупку', false);
+      return;
+    }
+    if(verdict === 'unverified') log('[Pikabu] purchase unverified, granting:', productId, res.purchaseId);
+    pikabuMarkProcessed(res.purchaseId);
+    grantPikabuProduct(productId);
+    if(res.isConsumable){
+      const consumed = await Platform.consume(res.purchaseId);
+      if(!consumed) log('[Pikabu] consume failed:', res.purchaseId);
+    }
+    showToast(productId === 'tanks_remove_ads' ? 'Реклама отключена' : t('buySuccess'), true);
+    try { Stats.track('purchase', { item:productId, currency:'RUB' }); } catch(e){}
+    if(UI.buyCoinsPanel && productId !== 'tanks_remove_ads') UI.buyCoinsPanel.style.display = 'none';
+  }catch(e){
+    log('[Pikabu] purchase error:', e && e.message || e);
+    showToast('Не удалось выполнить покупку', false);
+  }finally{
+    if(!alreadyPaused) finishAd();
+    if(btn) btn.disabled = (productId === 'tanks_remove_ads' && adsRemoved());
+    if(productId === 'tanks_remove_ads') renderPikabuCoinShop();
+  }
+}
+
+/* Восстановление после обрыва: при запуске забираем необработанные покупки,
+   проверяем подпись тем же эндпоинтом, начисляем и consume. Иначе игрок
+   заплатил и не получил товар. */
+async function recoverPikabuPurchases(){
+  if(!isPikabu()) return;
+  let list = [];
+  try{ list = await Platform.getPurchases(); }
+  catch(e){ log('[Pikabu] getPurchases error:', e && e.message || e); return; }
+  if(!Array.isArray(list) || !list.length) return;
+  for(const p of list){
+    const productId = String((p && p.productId) || '');
+    if(!PIKABU_SHOP_ITEMS[productId]) continue;
+    if(!p.signedData) continue;
+    const verdict = await pikabuVerifySigned(p.signedData);
+    if(verdict === 'reject'){ log('[Pikabu] recovery rejected:', productId, p.purchaseId); continue; }
+    if(productId === 'tanks_remove_ads'){
+      grantPikabuProduct(productId); // постоянный товар: consume не нужен
+      continue;
+    }
+    if(pikabuProcessedHas(p.purchaseId)){
+      if(p.isConsumable) await Platform.consume(p.purchaseId);
+      continue;
+    }
+    pikabuMarkProcessed(p.purchaseId);
+    grantPikabuProduct(productId);
+    if(p.isConsumable) await Platform.consume(p.purchaseId);
+    log('[Pikabu] recovered purchase:', productId, p.purchaseId);
+  }
+  renderPikabuCoinShop();
+}
+
 function bindUI(){
   const _shopOpenBtn=document.getElementById('shopOpenBtn');
   if(_shopOpenBtn){
@@ -6705,6 +7081,7 @@ function bindUI(){
       e.preventDefault();
       if(UI.achievementPanel) UI.achievementPanel.style.display='none';
       if(UI.settingsPanel) UI.settingsPanel.style.display='none';
+      if(isPikabu()) renderPikabuCoinShop(); // свежие цены/флаг remove_ads
       if(UI.buyCoinsPanel) UI.buyCoinsPanel.style.display = 'flex';
     });
   }
@@ -6821,6 +7198,51 @@ function bindUI(){
   });
   if(UI.lcNextBtn) UI.lcNextBtn.addEventListener('click', e=>{
     e.preventDefault(); initAudio(); lcNextAction();
+  });
+  /* Rewarded «×2 монеты за сектор» (экран итога). Награда — только при полном
+     просмотре; нет филла — просто тост, итог и переход не блокируются. */
+  if(UI.lcDoubleBtn) UI.lcDoubleBtn.addEventListener('click', e=>{
+    e.preventDefault(); initAudio();
+    if(sectorDoubleClaimed || adPlaying || !levelCompleteOpen) return;
+    if(!adsAvailable()){ showToast('Реклама недоступна', false); return; }
+    UI.lcDoubleBtn.disabled = true;
+    showRewarded(ok=>{
+      UI.lcDoubleBtn.disabled = false;
+      if(!ok){ showToast('Реклама недоступна — награда не начислена', false); return; }
+      if(sectorDoubleClaimed) return;
+      sectorDoubleClaimed = true;
+      const extra = Math.max(0, Math.round(lastSectorCoinReward));
+      coins += extra; stats.totalCoinsEarned += extra;
+      saveAll(); cloudSync(); updateUI(); updateMapHeader();
+      if(UI.lcCoins) UI.lcCoins.textContent += ' · ×2 +' + extra;
+      UI.lcDoubleBtn.style.display = 'none';
+      showToast('Бонус: +' + extra + ' монет', true);
+      try{ Stats.track('ad_watch', { kind:'rewarded', ok:true, bonus:'sector_x2' }); }catch(err){}
+    });
+  });
+  /* Rewarded «Возродиться» (0 жизней). Продолжаем бой с одной жизнью. */
+  if(UI.reviveAdBtn) UI.reviveAdBtn.addEventListener('click', e=>{
+    e.preventDefault(); initAudio();
+    if(adPlaying) return;
+    if(reviveUsedThisRun){ UI.reviveAdBtn.style.display='none'; return; }
+    if(!adsAvailable()){ showToast('Реклама недоступна', false); return; }
+    UI.reviveAdBtn.disabled = true;
+    showRewarded(ok=>{
+      UI.reviveAdBtn.disabled = false;
+      if(!ok){ showToast('Реклама недоступна — вернись на карту', false); return; }
+      reviveUsedThisRun = true;
+      UI.reviveAdBtn.style.display = 'none';
+      sectorDeaths = Math.max(0, sectorLives - 1);
+      sectorFailed = false;
+      levelCompleteOpen = false; shopOpen = false; gamePaused = false; gameRunning = true;
+      hideGameOver();
+      players.forEach(p=>{ if(p && !p.alive) p.respawnAtFree(); });
+      updateUI(); updateShopOpenBtnVisibility(); updateWeaponBar();
+      saveAll();
+      playBgm((playingSector % 2 === 0) ? bgmBattleA : bgmBattleB);
+      showToast('Возрождение!', true);
+      try{ Stats.track('ad_watch', { kind:'rewarded', ok:true, bonus:'revive' }); }catch(err){}
+    });
   });
   document.getElementById('musicBtn').addEventListener('click', e=>{
     e.preventDefault();
@@ -7262,6 +7684,7 @@ window.addEventListener('load', async ()=>{
   ctx=canvas.getContext('2d');
   resizeOverlay();
   cacheUI();
+  updatePlatformUI(); // платформа известна сразу: скрываем лишние кнопки до init
   initMapBackground();
   spriteArt('tex-sand.png'); // фон поля (Э7б) — грузим заранее, чтобы кэш собрался без «плоского» кадра
 
@@ -7307,21 +7730,35 @@ window.addEventListener('load', async ()=>{
   if(ml) ml.remove();
   UI.welcomeScreen.style.display='flex';
   UI.campaignMap.style.display='none';
+  /* gameStarted: ровно один раз после первого готового экрана (welcome уже
+     на экране). Не ждём Platform.init: на Пикабу он может идти до 15 с,
+     а платформа считает старт по этому вызову. */
+  try{ Platform.gameStarted(); }catch(e){ log('gameStarted error:', e); }
 
-  // === 2. АСИНХРОННАЯ ИНИЦИАЛИЗАЦИЯ VK — не блокирует UI ===
+  // === 2. АСИНХРОННАЯ ИНИЦИАЛИЗАЦИЯ ПЛАТФОРМЫ — не блокирует UI ===
   try{ await Platform.init(); }catch(e){ log('Platform.init error:', e); }
   if(Platform.mode === 'vk' || Platform.mode === 'ok') { Platform.showBanner(); }
   setupPlatformPauseHandlers();
   updatePlatformUI();
+  if(isPikabu()){
+    try{
+      const pl = Platform.getPlayer ? Platform.getPlayer() : null;
+      log('[Pikabu] player:', (pl && (pl.name || pl.id)) || 'guest', '| auth=' + !!(pl && pl.isAuthorized));
+    }catch(e){}
+    /* Каталог цен и добор необработанных покупок — в фоне, игру не ждём. */
+    loadPikabuProducts();
+  }
 
   const saved=await loadProgress();
   if(saved){
     applySaveV2(saved);
     updateContinueBtn();
   }
+  if(isPikabu()) recoverPikabuPurchases();
 
   // Прогресс есть — Welcome остаётся, карта откроется по «Играть» (Э5).
-  if(!isVK() && !isOK()){
+  // «Автономный режим» — только локальная сборка: на Пикабу облако есть.
+  if(!isVK() && !isOK() && !isPikabu()){
     const co = document.getElementById('cloudOffline');
     if(co) co.style.display = 'inline-block';
   }

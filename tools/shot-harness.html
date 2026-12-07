@@ -31,6 +31,8 @@
   if(q.get('sector')) extra.push('sector=' + encodeURIComponent(q.get('sector')));
   if(q.get('stars')) extra.push('stars=' + encodeURIComponent(q.get('stars')));
   if(q.get('map')) extra.push('map=' + encodeURIComponent(q.get('map')));
+  if(q.get('platform')) extra.push('platform=' + encodeURIComponent(q.get('platform')));
+  if(q.get('selftest')) extra.push('selftest=' + encodeURIComponent(q.get('selftest')));
   if(extra.length) stage.src = '../index.html?' + extra.join('&');
 
   stage.width = W; stage.height = H;
@@ -184,6 +186,445 @@
       return scenarios.map()
         .then(function(){ return clickWhenVisible('#buyCoinsBtn', 6000, 'buyCoinsBtn'); })
         .then(function(){ return waitFor(function(){ return vs('#buyCoinsPanel'); }, 8000, 'buyCoinsPanel'); });
+    },
+    /* ===== Э11: Пикабу (iframe с ?platform=pikabu) ===== */
+    // Загрузчик: VK-бридж не грузится, режим pikabu, ключ сейва tanks-pikabu-1.
+    pikabuloader: function(){
+      return boot()
+        .then(function(){ return waitGameMs(300); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval(
+            'JSON.stringify({' +
+            'mode:(window.Platform&&Platform.mode)||"",' +
+            'pikabu:isPikabu(),' +
+            'key:getSaveKey(),' +
+            'vkScript:!!document.querySelector(\'script[src*="vk-bridge"]\'),' +
+            'vkReq:performance.getEntriesByType("resource").some(function(r){return /vk-bridge/.test(r.name);})' +
+            '})'
+          ));
+          hlog('pikabuloader ' + JSON.stringify(s));
+          if(!s.pikabu) throw new Error('platform is not pikabu: ' + s.mode);
+          if(s.key !== 'tanks-pikabu-1') throw new Error('save key ' + s.key);
+          if(s.vkScript || s.vkReq) throw new Error('VK bridge loaded on Pikabu');
+        });
+    },
+    // Магазин Пикабу: 4 товара, запасные цены 49/99/199 и 149 ₽.
+    pikabushop: function(){
+      return scenarios.map()
+        .then(function(){ return clickWhenVisible('#buyCoinsBtn', 6000, 'buyCoinsBtn'); })
+        .then(function(){ return waitFor(function(){ return vs('#buyCoinsPanel') && all('#buyCoinsPanel .coinPack').length === 4; }, 8000, 'pikabu coin packs'); })
+        .then(function(){
+          var texts = all('#buyCoinsPanel .coinPack').map(function(b){ return b.textContent; });
+          hlog('pikabushop ' + JSON.stringify(texts));
+          var want = ['49 ₽','99 ₽','199 ₽','149 ₽'];
+          for(var i=0;i<want.length;i++){
+            if(texts[i].indexOf(want[i]) < 0) throw new Error('price ' + i + ' wrong: ' + texts[i]);
+          }
+          var vip = stage.contentWindow.eval('(function(){var t=document.querySelector(\'#shopTabs .tab[data-tab="vip"]\');return t?getComputedStyle(t).display:"none";})()');
+          hlog('pikabu vip tab display=' + vip);
+          if(vip !== 'none') throw new Error('vip tab visible on Pikabu');
+          return waitGameMs(200);
+        });
+    },
+    // Отмена покупки: Platform.purchase → USER_CANCELLED, тост, монеты не начислены.
+    pikabucancel: function(){
+      return scenarios.map()
+        .then(function(){
+          stage.contentWindow.eval(
+            'Platform.pikabuReady=function(){return true;};' +
+            'Platform.purchase=function(){return Promise.resolve({success:false,error:"USER_CANCELLED"});};' +
+            'coins=1000; metaCoins=1000;'
+          );
+          hlog('stub purchase=USER_CANCELLED');
+        })
+        .then(function(){ return clickWhenVisible('#buyCoinsBtn', 6000, 'buyCoinsBtn'); })
+        .then(function(){ return waitFor(function(){ return vs('#buyCoinsPanel') && $('#buyCoinsPanel .coinPack'); }, 8000, 'coin pack'); })
+        .then(function(){ return clickWhenVisible('#buyCoinsPanel .coinPack', 6000, 'coin pack click'); })
+        .then(function(){
+          return waitFor(function(){
+            var el = $('#notifColumn .notifCard .notifMsg');
+            return el && /отменена/i.test(el.textContent);
+          }, 6000, 'cancel toast');
+        })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({coins:coins,msg:(document.querySelector("#notifColumn .notifCard .notifMsg")||{}).textContent||""})'));
+          hlog('pikabucancel ' + JSON.stringify(s));
+          if(s.coins !== 1000) throw new Error('coins credited on cancel: ' + s.coins);
+          return waitGameMs(200);
+        });
+    },
+    // Итог сектора 3: кнопка «×2 монеты» (rewarded) видна, гейт открыт.
+    pikabudouble: function(){
+      return startBattleAt(3, {1:3,2:3})
+        .then(function(){ stage.contentWindow.eval('cratesOpened=2; sectorDeaths=0; sectorComplete()'); hlog('sectorComplete(3)'); })
+        .then(function(){ return waitFor(function(){ return vs('#levelComplete'); }, 8000, 'levelComplete'); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({btn:!!document.getElementById("lcDoubleBtn"),shown:(function(){var b=document.getElementById("lcDoubleBtn");return b?getComputedStyle(b).display:"none";})(),text:(document.getElementById("lcDoubleBtn")||{}).textContent||"",reward:lastSectorCoinReward,gate:adGate("rewarded").ok})'));
+          hlog('pikabudouble ' + JSON.stringify(s));
+          if(s.shown === 'none') throw new Error('×2 button hidden after sector 3');
+          if(s.text.indexOf('×2') < 0) throw new Error('×2 label ' + s.text);
+          return waitGameMs(250);
+        });
+    },
+    // Начисление «×2»: стаб rewarded → reward:true, монеты выросли на reward.
+    pikabudoubleclaim: function(){
+      return scenarios.pikabudouble()
+        .then(function(){
+          stage.contentWindow.eval(
+            'Platform.pikabuCanShow=function(){return Promise.resolve(true);};' +
+            'Platform.pikabuShowAd=function(){return Promise.resolve({shown:true,reward:true,reason:""});};'
+          );
+          var before = Number(stage.contentWindow.eval('coins'));
+          hlog('coins before=' + before);
+          stage.contentWindow.eval('document.getElementById("lcDoubleBtn").click()');
+          return waitFor(function(){
+            var b = $('#lcDoubleBtn');
+            return b && getComputedStyle(b).display === 'none';
+          }, 8000, 'double claimed');
+        })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({coins:coins,claimed:sectorDoubleClaimed,reward:lastSectorCoinReward,btn:(function(){var b=document.getElementById("lcDoubleBtn");return b?getComputedStyle(b).display:"none";})()})'));
+          hlog('pikabudoubleclaim ' + JSON.stringify(s));
+          if(!s.claimed) throw new Error('×2 not claimed');
+          if(s.coins < s.reward + 1000) throw new Error('coins not doubled: ' + JSON.stringify(s));
+          return waitGameMs(200);
+        });
+    },
+    // Rewarded «Возродиться»: после провала стаб даёт награду, бой продолжается с 1 жизнью.
+    pikaburevive: function(){
+      return startBattleAt(3, {1:3,2:3})
+        .then(function(){
+          stage.contentWindow.eval(
+            'Platform.pikabuCanShow=function(){return Promise.resolve(true);};' +
+            'Platform.pikabuShowAd=function(){return Promise.resolve({shown:true,reward:true,reason:""});};' +
+            'sectorDeaths=2; players[0].die();'
+          );
+          hlog('fail at sector 3');
+        })
+        .then(function(){ return waitFor(function(){ return vs('#gameOver'); }, 8000, 'gameOver'); })
+        .then(function(){
+          var shown = stage.contentWindow.eval('getComputedStyle(document.getElementById("reviveAdBtn")).display');
+          hlog('revive button display=' + shown);
+          if(shown === 'none') throw new Error('revive button hidden');
+          return clickWhenVisible('#reviveAdBtn', 6000, 'reviveAdBtn');
+        })
+        .then(function(){ return waitFor(function(){ return !vs('#gameOver'); }, 8000, 'gameOver closed'); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({running:gameRunning,lives:livesLeft(),deaths:sectorDeaths,failed:sectorFailed,used:reviveUsedThisRun,reviveShown:(function(){var b=document.getElementById("reviveAdBtn");return b?getComputedStyle(b).display:"none";})()})'));
+          hlog('pikaburevive ' + JSON.stringify(s));
+          if(!s.running) throw new Error('battle not resumed');
+          if(s.lives !== 1) throw new Error('lives after revive: ' + s.lives);
+          if(!s.used) throw new Error('revive flag not set');
+          return waitGameMs(300);
+        });
+    },
+    // Сохранение Пикабу: пишется в tanks-pikabu-1, ключ VK не создаётся.
+    pikabusave: function(){
+      return startBattle()
+        .then(function(){ return waitGameMs(400); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({key:getSaveKey(),raw:localStorage.getItem("tanks-pikabu-1"),vk:localStorage.getItem("tanks-vk-1")})'));
+          hlog('pikabusave key=' + s.key + ' hasSave=' + !!s.raw + ' vk=' + (s.vk === null ? 'null' : 'present'));
+          if(s.key !== 'tanks-pikabu-1') throw new Error('save key ' + s.key);
+          if(!s.raw) throw new Error('no pikabu save');
+          var parsed = JSON.parse(s.raw);
+          if(parsed.v !== 2) throw new Error('save version ' + parsed.v);
+          if(s.vk !== null) throw new Error('VK save key written on Pikabu');
+        });
+    },
+    // Без SDK: покупка отвечает «Покупки недоступны» и ничего не начисляет.
+    pikabunosdk: function(){
+      return scenarios.map()
+        .then(function(){
+          stage.contentWindow.eval('Platform.pikabuReady=function(){return false;}; coins=1000; metaCoins=1000;');
+          hlog('stub sdk unavailable');
+        })
+        .then(function(){ return clickWhenVisible('#buyCoinsBtn', 6000, 'buyCoinsBtn'); })
+        .then(function(){ return waitFor(function(){ return vs('#buyCoinsPanel') && $('#buyCoinsPanel .coinPack'); }, 8000, 'coin pack'); })
+        .then(function(){ return clickWhenVisible('#buyCoinsPanel .coinPack', 6000, 'coin pack click'); })
+        .then(function(){
+          return waitFor(function(){
+            var el = $('#notifColumn .notifCard .notifMsg');
+            return el && /недоступн/i.test(el.textContent);
+          }, 9000, 'unavailable toast');
+        })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({coins:coins,msg:(document.querySelector("#notifColumn .notifCard .notifMsg")||{}).textContent||""})'));
+          hlog('pikabunosdk ' + JSON.stringify(s));
+          if(s.coins !== 1000) throw new Error('coins credited without SDK');
+          return waitGameMs(200);
+        });
+    },
+    // Сервер ответил 401 → не начисляем, consume не вызываем, тост об ошибке.
+    pikabureject: function(){
+      return scenarios.map()
+        .then(function(){
+          stage.contentWindow.eval(
+            'Platform.pikabuReady=function(){return true;};' +
+            'Platform.purchase=function(){return Promise.resolve({success:true,purchaseId:"p_reject",signedData:"fake.jwt",isConsumable:true});};' +
+            'window.__consume=0; Platform.consume=function(){window.__consume++;return Promise.resolve(true);};' +
+            'window.fetch=function(){return Promise.resolve({status:401,ok:false,json:function(){return Promise.resolve({success:false,error:"invalid_pikabu_auth"});}});};' +
+            'coins=1000; metaCoins=1000;'
+          );
+          hlog('stub server 401');
+        })
+        .then(function(){ return clickWhenVisible('#buyCoinsBtn', 6000, 'buyCoinsBtn'); })
+        .then(function(){ return waitFor(function(){ return vs('#buyCoinsPanel') && $('#buyCoinsPanel .coinPack'); }, 8000, 'coin pack'); })
+        .then(function(){ return clickWhenVisible('#buyCoinsPanel .coinPack', 6000, 'coin pack click'); })
+        .then(function(){
+          return waitFor(function(){
+            var el = $('#notifColumn .notifCard .notifMsg');
+            return el && /подтвердить/i.test(el.textContent);
+          }, 9000, 'verify reject toast');
+        })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({coins:coins,consume:window.__consume,msg:(document.querySelector("#notifColumn .notifCard .notifMsg")||{}).textContent||""})'));
+          hlog('pikabureject ' + JSON.stringify(s));
+          if(s.coins !== 1000) throw new Error('coins credited on 401');
+          if(s.consume !== 0) throw new Error('consume called on 401');
+          return waitGameMs(200);
+        });
+    },
+    // Успешная покупка remove_ads: флаг в сейве, consume не вызывается,
+    // интерстишил после гейта закрыт с причиной remove_ads.
+    pikabuokremoveads: function(){
+      return scenarios.map()
+        .then(function(){
+          stage.contentWindow.eval(
+            'Platform.pikabuReady=function(){return true;};' +
+            'Platform.purchase=function(){return Promise.resolve({success:true,purchaseId:"p_ra_ok",signedData:"fake.jwt",isConsumable:false});};' +
+            'window.__consume=0; Platform.consume=function(){window.__consume++;return Promise.resolve(true);};' +
+            'window.fetch=function(){return Promise.resolve({status:200,ok:true,json:function(){return Promise.resolve({success:true,productId:"tanks_remove_ads"});}});};' +
+            'coins=1000; metaCoins=1000; save.removeAds=false;'
+          );
+          hlog('stub purchase remove_ads ok');
+        })
+        .then(function(){ stage.contentWindow.eval('pikabuBuyProduct("tanks_remove_ads")'); })
+        .then(function(){
+          return waitFor(function(){ return !!stage.contentWindow.eval('save.removeAds'); }, 9000, 'removeAds flag');
+        })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({coins:coins,consume:window.__consume,flag:!!save.removeAds,processed:pikabuProcessedHas("p_ra_ok"),button:(function(){var b=document.querySelector(\'#buyCoinsPanel .coinPack[data-product="tanks_remove_ads"]\');return b?b.textContent:"none";})()})'));
+          stage.contentWindow.eval('stats.sectorsCleared=2;');
+          var gate = JSON.parse(stage.contentWindow.eval('JSON.stringify(adGate("interstitial"))'));
+          hlog('pikabuokremoveads ' + JSON.stringify(s) + ' gate=' + JSON.stringify(gate));
+          if(s.coins !== 1000) throw new Error('coins changed by remove_ads');
+          if(s.consume !== 0) throw new Error('consume called for non-consumable');
+          if(!s.flag || !s.processed) throw new Error('remove_ads not persisted');
+          if(s.button.indexOf('уже куплено') < 0) throw new Error('button not marked owned: ' + s.button);
+          if(gate.ok || gate.reason !== 'remove_ads') throw new Error('interstitial not blocked: ' + JSON.stringify(gate));
+          return waitGameMs(200);
+        });
+    },
+    // 503 (сервер без секрета) → начисляем «unverified» и делаем consume.
+    pikabuunverified: function(){
+      return scenarios.map()
+        .then(function(){
+          stage.contentWindow.eval(
+            'Platform.pikabuReady=function(){return true;};' +
+            'Platform.purchase=function(){return Promise.resolve({success:true,purchaseId:"p_unverified",signedData:"fake.jwt",isConsumable:true});};' +
+            'window.__consume=0; Platform.consume=function(){window.__consume++;return Promise.resolve(true);};' +
+            'window.fetch=function(){return Promise.resolve({status:503,ok:false,json:function(){return Promise.resolve({success:false,error:"pikabu_auth_not_configured"});}});};' +
+            'coins=1000; metaCoins=1000;'
+          );
+          hlog('stub server 503');
+        })
+        .then(function(){ stage.contentWindow.eval('pikabuBuyProduct("tanks_coins_medium")'); })
+        .then(function(){
+          return waitFor(function(){ return Number($('#shopCoins').textContent) === 26000 || !vs('#buyCoinsPanel'); }, 9000, 'coins credited');
+        })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({coins:coins,consume:window.__consume,processed:pikabuProcessedHas("p_unverified"),panel:(function(){var p=document.getElementById("buyCoinsPanel");return p?getComputedStyle(p).display:"none";})()})'));
+          hlog('pikabuunverified ' + JSON.stringify(s));
+          if(s.coins !== 26000) throw new Error('unverified not credited: ' + s.coins);
+          if(s.consume !== 1) throw new Error('consume calls ' + s.consume);
+          if(!s.processed) throw new Error('purchase id not marked processed');
+          return waitGameMs(200);
+        });
+    },
+    // Восстановление при запуске: необработанные покупки начисляются, consume,
+    // повторный запуск не начисляет второй раз.
+    pikaburecover: function(){
+      return scenarios.map()
+        .then(function(){
+          stage.contentWindow.eval(
+            'Platform.pikabuReady=function(){return true;};' +
+            'window.__consume=0; Platform.consume=function(){window.__consume++;return Promise.resolve(true);};' +
+            'window.fetch=function(){return Promise.resolve({status:503,ok:false,json:function(){return Promise.resolve(null);}});};' +
+            'Platform.getPurchases=function(){return Promise.resolve([' +
+            '{purchaseId:"p_rec",productId:"tanks_coins_large",isConsumable:true,signedData:"x"},' +
+            '{purchaseId:"p_ra",productId:"tanks_remove_ads",isConsumable:false,signedData:"x"}' +
+            ']);};' +
+            'coins=1000; metaCoins=1000; save.removeAds=false;' +
+            'recoverPikabuPurchases();'
+          );
+          hlog('recovery started');
+        })
+        .then(function(){
+          return waitFor(function(){ return Number(stage.contentWindow.eval('coins')) === 61000; }, 9000, 'recovery grant');
+        })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({coins:coins,consume:window.__consume,removeAds:!!save.removeAds})'));
+          hlog('recover #1 ' + JSON.stringify(s));
+          if(s.consume !== 1) throw new Error('consume for consumable only: ' + s.consume);
+          if(!s.removeAds) throw new Error('remove_ads flag not set');
+          stage.contentWindow.eval('recoverPikabuPurchases()');
+          return waitGameMs(600);
+        })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({coins:coins,consume:window.__consume})'));
+          hlog('recover #2 ' + JSON.stringify(s));
+          if(s.coins !== 61000) throw new Error('double credit on recovery: ' + s.coins);
+          if(s.consume !== 2) throw new Error('consume retry missing: ' + s.consume);
+        });
+    },
+    // Интерстишил после итога сектора 3: показывается только по кнопке «На карту».
+    pikabuinterstitial: function(){
+      return startBattleAt(3, {1:3,2:3})
+        .then(function(){
+          stage.contentWindow.eval(
+            'window.__adKinds=[];' +
+            'Platform.pikabuCanShow=function(){return Promise.resolve(true);};' +
+            'Platform.pikabuShowAd=function(k){window.__adKinds.push(k);return Promise.resolve({shown:true,reward:false,reason:""});};' +
+            'cratesOpened=2; sectorDeaths=0; sectorComplete();'
+          );
+          hlog('sectorComplete(3), no ad yet');
+        })
+        .then(function(){ return waitFor(function(){ return vs('#levelComplete'); }, 8000, 'levelComplete'); })
+        .then(function(){
+          var kinds = stage.contentWindow.eval('JSON.stringify(window.__adKinds)');
+          hlog('kinds before next=' + kinds);
+          if(kinds !== '[]') throw new Error('ad shown on result screen: ' + kinds);
+          stage.contentWindow.eval('pickRelic(RELIC_IDS[0])');
+        })
+        .then(function(){ return clickWhenVisible('#lcNextBtn', 6000, 'lcNextBtn'); })
+        .then(function(){ return waitFor(function(){ return vs('#campaignMap'); }, 12000, 'campaignMap after ad'); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({kinds:window.__adKinds,last:lastInterstitialAt,map:true})'));
+          hlog('pikabuinterstitial ' + JSON.stringify(s));
+          if(s.kinds.indexOf('interstitial') < 0) throw new Error('interstitial not requested: ' + JSON.stringify(s.kinds));
+          if(!s.last) throw new Error('interstitial timestamp not set');
+          return waitGameMs(200);
+        });
+    },
+    // ?selftest=1 в iframe (в т.ч. с platform=pikabu): ждём SELFTEST:PASS.
+    selftest: function(){
+      return waitFor(function(){
+        var d = doc();
+        return d && /^SELFTEST:(PASS|FAIL)$/.test(d.title);
+      }, 45000, 'selftest title')
+        .then(function(){
+          var d = doc();
+          var box = d.getElementById('selftest');
+          var text = box ? box.textContent.replace(/\s+/g, ' ').slice(0, 240) : '';
+          hlog('selftest ' + d.title + ' ' + text);
+          if(d.title !== 'SELFTEST:PASS') throw new Error('selftest ' + d.title);
+          return waitGameMs(200);
+        });
+    },
+    // Плашка «Автономный режим» на Пикабу не появляется даже после init/сейва.
+    pikabubanner: function(){
+      return scenarios.map()
+        .then(function(){ return waitFor(function(){ return vs('#campaignMap'); }, 10000, 'map'); })
+        .then(function(){ return waitGameMs(17000); }) // init на Пикабу может тянуться до 15 с
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({display:(function(){var c=document.getElementById("cloudOffline");return c?getComputedStyle(c).display:"none";})(),pikabu:isPikabu()})'));
+          hlog('pikabubanner ' + JSON.stringify(s));
+          if(s.display !== 'none') throw new Error('offline banner shown on Pikabu');
+        });
+    },
+    // Экран 0 жизней на Пикабу с сектора 3: кнопка «Возродиться» (rewarded) видна.
+    pikaburevivescreen: function(){
+      return startBattleAt(3, {1:3,2:3})
+        .then(function(){ stage.contentWindow.eval('sectorDeaths=2; players[0].die();'); hlog('fail at sector 3'); })
+        .then(function(){ return waitFor(function(){ return vs('#gameOver'); }, 8000, 'gameOver'); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({revive:(function(){var b=document.getElementById("reviveAdBtn");return b?getComputedStyle(b).display:"none";})(),text:(document.getElementById("reviveAdBtn")||{}).textContent||""})'));
+          hlog('pikaburevivescreen ' + JSON.stringify(s));
+          if(s.revive === 'none') throw new Error('revive button hidden at sector 3');
+          if(s.text.indexOf('Возродиться') < 0) throw new Error('revive label ' + s.text);
+          return waitGameMs(300);
+        });
+    },
+    // Цены берутся из каталога getProducts().formattedPrice, а не из запасных.
+    pikabucatalog: function(){
+      return scenarios.map()
+        .then(function(){
+          stage.contentWindow.eval(
+            'pikabuCatalog={tanks_coins_small:{id:"tanks_coins_small",formattedPrice:"55 ₽"},' +
+            'tanks_coins_medium:{id:"tanks_coins_medium",formattedPrice:"111 ₽"},' +
+            'tanks_coins_large:{id:"tanks_coins_large",formattedPrice:"222 ₽"},' +
+            'tanks_remove_ads:{id:"tanks_remove_ads",formattedPrice:"166 ₽"}};' +
+            'renderPikabuCoinShop();'
+          );
+          hlog('catalog stub 55/111/222/166');
+        })
+        .then(function(){ return clickWhenVisible('#buyCoinsBtn', 6000, 'buyCoinsBtn'); })
+        .then(function(){ return waitFor(function(){ return vs('#buyCoinsPanel') && all('#buyCoinsPanel .coinPack').length === 4; }, 8000, 'coin packs'); })
+        .then(function(){
+          var texts = all('#buyCoinsPanel .coinPack').map(function(b){ return b.textContent; });
+          hlog('pikabucatalog ' + JSON.stringify(texts));
+          var want = ['55 ₽','111 ₽','222 ₽','166 ₽'];
+          for(var i=0;i<want.length;i++){
+            if(texts[i].indexOf(want[i]) < 0) throw new Error('catalog price ignored: ' + texts[i]);
+          }
+          return waitGameMs(200);
+        });
+    },
+    // Гейт рекламы: до 3-го сектора закрыт (и «×2» нет на итоге 1-го сектора),
+    // после второго пройденного — открыт.
+    pikabuadgate: function(){
+      return startBattle()
+        .then(function(){ return waitGameMs(400); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({unlocked:adsUnlocked(),inter:adGate("interstitial").ok,reward:adGate("rewarded").ok,last:lastInterstitialAt})'));
+          hlog('gate sector1 ' + JSON.stringify(s));
+          if(s.unlocked || s.inter || s.reward) throw new Error('ads unlocked before sector 3');
+          if(s.last !== 0) throw new Error('interstitial already shown');
+        })
+        .then(function(){ stage.contentWindow.eval('cratesOpened=2; sectorDeaths=0; sectorComplete()'); hlog('sectorComplete(1)'); })
+        .then(function(){ return waitFor(function(){ return vs('#levelComplete'); }, 8000, 'levelComplete'); })
+        .then(function(){
+          var shown = stage.contentWindow.eval('getComputedStyle(document.getElementById("lcDoubleBtn")).display');
+          hlog('double after sector1 display=' + shown);
+          if(shown !== 'none') throw new Error('×2 button visible after sector 1');
+          stage.contentWindow.eval('UI.levelComplete.style.display="none"; levelCompleteOpen=false; stats.sectorsCleared=2;');
+        })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({unlocked:adsUnlocked(),inter:adGate("interstitial").ok,reward:adGate("rewarded").ok,last:lastInterstitialAt})'));
+          hlog('gate after 2 sectors ' + JSON.stringify(s));
+          if(!s.unlocked || !s.inter || !s.reward) throw new Error('ads still locked after 2 sectors');
+          if(s.last !== 0) throw new Error('interstitial shown without play');
+          return waitGameMs(200);
+        });
+    },
+    // VK-регресс на localhost: VK-бридж грузится, вкладка «За голоса» на месте.
+    vkloader: function(){
+      return boot()
+        .then(function(){ return waitGameMs(300); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval(
+            'JSON.stringify({' +
+            'pikabu:isPikabu(),' +
+            'vkScript:!!document.querySelector(\'script[src*="vk-bridge"]\'),' +
+            'vkReq:performance.getEntriesByType("resource").some(function(r){return /vk-bridge/.test(r.name);}),' +
+            'key:getSaveKey()' +
+            '})'
+          ));
+          hlog('vkloader ' + JSON.stringify(s));
+          if(s.pikabu) throw new Error('pikabu detected on localhost');
+          if(!s.vkScript || !s.vkReq) throw new Error('VK bridge did not load');
+          if(s.key !== 'tanks-vk-1') throw new Error('save key ' + s.key);
+        })
+        .then(function(){ return scenarios.map(); })
+        .then(function(){ return clickWhenVisible('#buyCoinsBtn', 6000, 'buyCoinsBtn'); })
+        .then(function(){ return waitFor(function(){ return all('#buyCoinsPanel .coinPack').length === 3; }, 8000, 'vk coin packs'); })
+        .then(function(){
+          var vip = stage.contentWindow.eval('(function(){var t=document.querySelector(\'#shopTabs .tab[data-tab="vip"]\');return t?getComputedStyle(t).display:"none";})()');
+          hlog('vk vip tab display=' + vip);
+          if(vip === 'none') throw new Error('vip tab hidden on VK');
+          return waitGameMs(200);
+        });
     },
     // РљР°СЂС‚Р° РєР°РјРїР°РЅРёРё: РЅРѕРІС‹Р№ РёРіСЂРѕРє, СЃРµРєС‚РѕСЂ 1.
     map: function(){
