@@ -2,14 +2,14 @@
 // Real time (no --virtual-time-budget): that flag starves the harness page's timers
 // once the game's rAF loop starts, so battle screens never settled.
 //
-// usage: node tools/shoot.mjs "<chrome.exe>" <port> <url> <out.png> <w> <h> [timeoutMs]
+// usage: node tools/shoot.mjs "<chrome.exe>" <port> <url> <out.png> <w> <h> [timeoutMs] [touch]
 
 import { spawn } from 'node:child_process';
 import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-const [chromePath, portArg, url, outFile, wArg, hArg, toArg] = process.argv.slice(2);
+const [chromePath, portArg, url, outFile, wArg, hArg, toArg, touchArg, settleArg] = process.argv.slice(2);
 const port = Number(portArg || 9222);
 const W = Number(wArg || 360), H = Number(hArg || 640);
 const timeoutMs = Number(toArg || 60000);
@@ -63,6 +63,9 @@ try {
   await client.send('Page.enable');
   await client.send('Runtime.enable');
   await client.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+  if(touchArg === '1'){
+    await client.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  }
 
   await client.send('Page.navigate', { url });
 
@@ -79,7 +82,7 @@ try {
     await sleep(200);
   }
   // let the last paint settle
-  await sleep(400);
+  await sleep(Number(settleArg || 400));
 
   const shot = await client.send('Page.captureScreenshot', { format: 'png', fromSurface: true });
   mkdirSync(path.dirname(outFile), { recursive: true });
