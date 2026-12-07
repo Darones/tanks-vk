@@ -518,6 +518,41 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
   .relic .rname{margin-bottom:1px}
   #lcStars .ico{width:32px;height:32px}
 }
+/* ================= ВСТАВКИ: кат-сцены на статичных кадрах =================
+   Один кадр 16:9, медленный «наезд» камеры, полоса субтитров снизу.
+   Без звука. Водяной знак кадра закрыт затемнением угла и полосой. */
+#sceneOverlay{position:fixed;inset:0;z-index:950;display:none;overflow:hidden;background:#141612;cursor:pointer;isolation:isolate}
+#sceneOverlay.show{display:block}
+#sceneOverlay .sceneImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;
+  transform:scale(1.02) translate3d(0,0,0);transform-origin:52% 58%;
+  animation:scenePush var(--scene-dur,11s) linear forwards;will-change:transform}
+@keyframes scenePush{
+  from{transform:scale(1.02) translate3d(0,0,0)}
+  to{transform:scale(1.10) translate3d(-1.1%,-0.9%,0)}
+}
+.sceneBand{position:absolute;left:0;right:0;bottom:0;height:22%;min-height:92px;pointer-events:none;
+  display:flex;align-items:flex-end;justify-content:center;
+  padding:0 18px calc(14px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(180deg,rgba(20,22,18,0) 0%,rgba(20,22,18,.46) 42%,rgba(20,22,18,.92) 100%)}
+#sceneSub{max-width:min(760px,92vw);margin:0 auto;text-align:center;color:#F5EFE0;
+  font-size:16px;line-height:1.5;font-weight:600;
+  text-shadow:0 1px 3px rgba(0,0,0,.8),0 0 14px rgba(20,22,18,.55);
+  opacity:0;transform:translateY(5px);transition:opacity .35s ease,transform .35s ease}
+#sceneSub.on{opacity:1;transform:none}
+#sceneSkip{position:absolute;top:12px;right:12px;z-index:2;display:inline-flex;align-items:center;gap:6px;
+  background:var(--paper);border:1px solid var(--paper-dark);color:var(--ink);border-radius:8px;padding:9px 14px;
+  font-family:var(--font);font-size:13px;font-weight:700;letter-spacing:.4px;cursor:pointer;box-shadow:0 4px 0 rgba(43,47,38,.28)}
+#sceneSkip:hover{filter:brightness(.98)}
+#sceneSkip:active{transform:translateY(2px);box-shadow:var(--shadow-press)}
+@media (max-width:520px){
+  #sceneSub{font-size:15px;line-height:1.45}
+  .sceneBand{padding:0 14px calc(12px + env(safe-area-inset-bottom,0px))}
+  #sceneSkip{top:10px;right:10px;padding:8px 12px;font-size:12px}
+}
+@media (prefers-reduced-motion: reduce){
+  #sceneOverlay .sceneImg{animation:none;transform:scale(1.04)}
+  #sceneSub{transition:opacity .2s linear;transform:none}
+}
 /* ================= WELCOME ================= */
 #welcomeScreen{position:fixed;inset:0;z-index:500;display:none;flex-direction:column;align-items:center;justify-content:flex-start;
   padding:64px 16px 16px;text-align:center;overflow:hidden;
@@ -677,6 +712,12 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 </div>
 <div class="set-tab-content active" id="stabControls">
 <div id="controlsList"></div>
+<div class="vol-row" id="sceneToggleRow" style="margin-top:10px">
+  <label for="sceneToggle">
+    <span>Показывать вставки:</span>
+    <input type="checkbox" id="sceneToggle" checked style="transform:scale(1.4);">
+  </label>
+</div>
 <div class="langRow" id="diffRow" style="display:none">
 <span><span data-i18n="ngDiffLbl">Сложность:</span></span>
 <button class="langArrow" id="diffPrev" aria-label="Предыдущая сложность"><svg class="ico" viewBox="0 0 24 24" style="transform:rotate(180deg)"><use href="#i-chevron"/></svg></button>
@@ -731,6 +772,12 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 <button class="bigBtn coinPack" data-pack="large" data-i18n="coinsPackLarge">60 000 монет — 20 голосов</button>
 </div>
 </div>
+</div>
+
+<div id="sceneOverlay" role="dialog" aria-modal="true" aria-label="Вставка" aria-hidden="true">
+  <img class="sceneImg" id="sceneImg" alt="">
+  <button id="sceneSkip" type="button">Пропустить</button>
+  <div class="sceneBand"><div id="sceneSub"></div></div>
 </div>
 
 <div id="welcomeScreen">
@@ -2288,7 +2335,7 @@ let metaCoins=0;
 // Кампания v2: звёзды по секторам, текущий сектор, забег+ и реликвии забега.
 let stars={}, sector=1, ngPlus=0, relicsRun=[];
 let playingSector=1, mapFocus=-1;
-let save={tutorialDone:false,pendingBonus:0,money:0,lastFreeBonusDay:'',seenEnemies:{artillery:false,spook:false,pt:false,fast:false,flanker:false,boss:false,heavy:false},seenDeathTip:false,seenBossTip:false,seenRicochetTip:false,purchasedWeapons:{},removeAds:false,abilities:{owned:[],slots:[null,null]},journal:{}};
+let save={tutorialDone:false,pendingBonus:0,money:0,lastFreeBonusDay:'',seenIntro:false,seenFinale:false,showScenes:true,seenEnemies:{artillery:false,spook:false,pt:false,fast:false,flanker:false,boss:false,heavy:false},seenDeathTip:false,seenBossTip:false,seenRicochetTip:false,purchasedWeapons:{},removeAds:false,abilities:{owned:[],slots:[null,null]},journal:{}};
 let savedRun=null;
 let gamepadCooldown=0;
 let _uiTick=0;
@@ -4539,7 +4586,8 @@ const UI={};
 function cacheUI(){
   ['welcomeScreen','welcomePlayBtn','hpDisplay','waveNum','waveTotal','coinsDisplay','livesDisplay','bossWarning','shopPanel','shopCoins','shopStats','continueBtn','shopExitBtn','gameOver','gameOverReason','statsContainer','flash','menu','levelComplete','relicGrid','lcNext','lcNextLine','lcSectorName','lcStars','lcStarHint','lcCoins','lcRelicTitle','lcNextBtn','musicBtn','tabContent','shopTabs','weaponBar','recordBox','recLevel','recCoins','recKills','continueGameBtn','startBtn','achBtn','ctrlBtn','achList','controlsList','winOverlay','killStreak','upgradeFlash','achievementPanel','settingsPanel','stabControls','stabSound','volMasterSlider','volStreakSlider','volMasterLabel','volStreakLabel','restartBtn','menuTitle','lvlDoneH1','gameOverTitle','exitConfirm','exitConfirmTitle','exitConfirmText','exitConfirmYes','exitConfirmNo','levelIntro','introLbl','introNum','introWave','introHint',
    'diffRow','diffPrev','diffNext','diffValue','langRow','langPrev','langNext','langValue','rateBtn','cloudOffline','supportBtn','buyCoinsBtn','buyCoinsPanel','buyCoinsCloseBtn','achCloseX','statsToggle','dailyBtn','dailyPanel','claimDailyBtn','dailyGrid','dailyCloseX','lcDoubleBtn','reviveAdBtn',
-   'campaignMap','cmTop','cmProgress','cmSecNum','cmLeft','cmCoins','cmStars','cmRouteWrap','cmRoute','cmFight','cmCard','cmCardClose','cmCardIco','cmCardArt','cmCardKicker','cmCardTitle','cmCardMeta','cmCardNew','cmCardCond','cmCardJournal','cmCardAction','campaignVictory','cvStats','cvSub','cvNgPlus','cvToMap','welcomeGear']
+   'campaignMap','cmTop','cmProgress','cmSecNum','cmLeft','cmCoins','cmStars','cmRouteWrap','cmRoute','cmFight','cmCard','cmCardClose','cmCardIco','cmCardArt','cmCardKicker','cmCardTitle','cmCardMeta','cmCardNew','cmCardCond','cmCardJournal','cmCardAction','campaignVictory','cvStats','cvSub','cvNgPlus','cvToMap','welcomeGear',
+   'sceneOverlay','sceneImg','sceneSub','sceneSkip']
    .forEach(id => { UI[id] = document.getElementById(id); });
   // Старый экран #menu заменён картой кампании: сохраняем алиас,
   // чтобы существующие вызовы UI.menu продолжали работать.
@@ -5034,6 +5082,8 @@ function updateVolumeSliders(){
   if(UI.volMasterLabel)UI.volMasterLabel.textContent=Math.round(volMaster*100)+'%';
   if(UI.volStreakLabel)UI.volStreakLabel.textContent=Math.round(volStreak*100)+'%';
   if(UI.musicToggle)UI.musicToggle.checked=musicEnabled;
+  const _sceneToggle=document.getElementById('sceneToggle');
+  if(_sceneToggle)_sceneToggle.checked=save.showScenes!==false;
   if(UI.musicVolumeSlider)UI.musicVolumeSlider.value=Math.round(volMusic*100);
   if(UI.musicVolumeLabel)UI.musicVolumeLabel.textContent=Math.round(volMusic*100)+'%';
   if(document.getElementById('popupMusicMenuVol')) document.getElementById('popupMusicMenuVol').value = Math.round(volMusicMenu * 100);
@@ -5188,7 +5238,8 @@ function normalizeSaveSettings(settingsSrc,src){
     lang,
     difficulty,
     selectedDifficulty:selected,
-    autoPerc:pick('autoPerc',false)===true
+    autoPerc:pick('autoPerc',false)===true,
+    showScenes:pick('showScenes',true)!==false
   };
 }
 function normalizeSaveControls(controlsSrc,src){
@@ -5251,6 +5302,8 @@ function buildSaveV2(){
     coins:Math.max(0,Math.round(saveNum(coins,0))), // кошелёк кампании: монеты общие для боёв и магазина
     journal:normalizeSaveJournal(save.journal),
     ngPlus:ngPlus?1:0,
+    seenIntro:!!save.seenIntro,
+    seenFinale:!!save.seenFinale,
     relicsRun:normalizeSaveRelics(relicsRun),
     skills:normalizeSaveSkills(skillTree),
     weapons:normalizeSaveWeapons(Object.assign({},save.purchasedWeapons||{},unlockedWeapons)),
@@ -5258,7 +5311,7 @@ function buildSaveV2(){
     abilities:normalizeSaveAbilitiesProgress(save.abilities,sector,stars),
     achievements:normalizeSaveBoolMap(achievements),
     stats:normalizeSaveStats(stats),
-    settings:normalizeSaveSettings({volMaster,volStreak,volMusicMenu,volMusicBattle,volMusic,music:musicEnabled,lang:langSetting,difficulty:lastDifficulty,selectedDifficulty,autoPerc:!!save.autoPerc},null),
+    settings:normalizeSaveSettings({volMaster,volStreak,volMusicMenu,volMusicBattle,volMusic,music:musicEnabled,lang:langSetting,difficulty:lastDifficulty,selectedDifficulty,autoPerc:!!save.autoPerc,showScenes:save.showScenes!==false},null),
     tutorialFlags:{
       tutorialDone:!!save.tutorialDone,
       sector1Done:!!(stars&&stars['1']),
@@ -5306,6 +5359,8 @@ function migrateSave(raw){
     coins:Math.max(0,Math.round(saveNum(src.coins!==undefined?src.coins:src.metaCoins,0))),
     journal:normalizeSaveJournal(src.journal),
     ngPlus:saveNum(src.ngPlus,0)?1:0,
+    seenIntro:src.seenIntro===true,
+    seenFinale:src.seenFinale===true,
     relicsRun:normalizeSaveRelics(src.relicsRun),
     skills,
     weapons,
@@ -5340,6 +5395,8 @@ function applySaveV2(s){
   sector=v2.sector;
   save.journal={...v2.journal};
   ngPlus=v2.ngPlus;
+  save.seenIntro=v2.seenIntro;
+  save.seenFinale=v2.seenFinale;
   relicsRun=[...v2.relicsRun];
   save.abilities={owned:[...v2.abilities.owned],slots:[...v2.abilities.slots]};
   skillTree={};
@@ -5356,6 +5413,7 @@ function applySaveV2(s){
   musicEnabled=set.music; langSetting=set.lang;
   lastDifficulty=set.difficulty; selectedDifficulty=set.selectedDifficulty;
   save.autoPerc=set.autoPerc;
+  save.showScenes=set.showScenes!==false;
   const tut=v2.tutorialFlags;
   save.tutorialDone=tut.tutorialDone;
   for(const k in save.seenEnemies)save.seenEnemies[k]=tut.seenEnemies[k]===true;
@@ -6250,7 +6308,10 @@ function sectorComplete(){
   if(isFinal){
     ngPlusOffer=true;
     UI.levelComplete.style.display='none';
-    showCampaignVictory(finished,sectorReward+starReward);
+    const toVictory=()=>showCampaignVictory(finished,sectorReward+starReward);
+    // Финальная вставка — один раз, перед экраном «Вышел к своим».
+    if(finaleSceneWanted())showScene('finale',toVictory);
+    else toVictory();
   } else {
     UI.levelComplete.style.display='flex';
     UI.lvlDoneH1.textContent=t('sectorDone');
@@ -6281,6 +6342,125 @@ function sectorComplete(){
   UI.winOverlay.classList.add('on'); setTimeout(()=>UI.winOverlay.classList.remove('on'),1800);
   updateShopOpenBtnVisibility();
   saveAll(); updateContinueBtn();
+}
+/* ---------------- Вставки: кат-сцены на статичных кадрах ----------------
+   Один кадр + полоса субтитров снизу, без звука. Показываются один раз:
+   вступление — на чистом старте, финал — после 10-го сектора. Флаги
+   save.seenIntro/seenFinale, тумблер «Показывать вставки» (save.showScenes).
+   Нет файла кадра — сцены просто нет, экран не ломается. */
+const SCENE_LINES={
+  intro:[
+    'Рубеж, это Сокол. Ответь.',
+    'Ты в тылу. Машина угнана, топлива на десять переходов.',
+    'Дорога одна — на восток, через их посты.',
+    'Дойдёшь — встретим. Конец связи.'
+  ],
+  finale:[
+    'Рубеж, это Сокол. Я на месте.',
+    'Свои. Наконец-то свои.',
+    'Десять переходов позади.',
+    'Отдыхай. Ты дошёл.'
+  ]
+};
+const SCENE_ART={intro:'assets/art/scene-intro.jpg',finale:'assets/art/scene-finale.jpg'};
+const SCENE_LINE_MS=2600;   // слот реплики, мс
+const SCENE_FADE_MS=350;    // растворение между репликами
+const SCENE_TAIL_MS=600;    // после последней реплики до закрытия
+const SCENE_DURATION_MS=4*SCENE_LINE_MS+SCENE_TAIL_MS; // 11,0 с
+const sceneArtCache={};
+let sceneOpen=null;
+let progressLoaded=false;   // сейв (локальный/облачный) уже разложен по глобалам
+function sceneArtReady(kind,cb){
+  const src=SCENE_ART[kind];
+  if(!src||!UI.sceneOverlay){ cb(false); return; }
+  if(sceneArtCache[src]!==undefined){ cb(sceneArtCache[src]); return; }
+  const im=new Image();
+  im.onload=()=>{ sceneArtCache[src]=true; cb(true); };
+  im.onerror=()=>{ sceneArtCache[src]=false; cb(false); };
+  im.src=src;
+}
+function scenesAllowed(){ return save.showScenes!==false; }
+// Локальный сейв нужен до загрузки облака: «Играть» можно нажать раньше,
+// чем Platform.load отдаст прогресс (на Пикабу — до 15 с).
+function readLocalSave(){
+  try{ const raw=localStorage.getItem(getSaveKey()); return raw?migrateSave(JSON.parse(raw)):null; }catch(e){ return null; }
+}
+// Вступление: только если игрок ещё не смотрел и нет прогресса.
+function introSceneWanted(){
+  if(!scenesAllowed()||save.seenIntro)return false;
+  if(!progressLoaded){
+    const loc=readLocalSave();
+    if(loc){
+      if(loc.settings&&loc.settings.showScenes===false)return false;
+      if(loc.seenIntro)return false;
+      if(Number(loc.sector)>1)return false;
+      if(Object.keys(loc.stars||{}).some(k=>Number(loc.stars[k])>0))return false;
+    }
+  }
+  if(sector>1)return false;
+  return !Object.keys(stars||{}).some(k=>Number(stars[k])>0);
+}
+function finaleSceneWanted(){ return scenesAllowed()&&!save.seenFinale; }
+function showScene(kind,onDone){
+  const done=(typeof onDone==='function')?onDone:function(){};
+  if(sceneOpen){ done(); return; }
+  const lines=SCENE_LINES[kind];
+  if(!lines||!UI.sceneOverlay||!UI.sceneImg){ done(); return; }
+  sceneArtReady(kind,ok=>{
+    if(!ok){ done(); return; }
+    const tmrs=[];
+    const wasPaused=gamePaused;
+    gamePaused=true;            // бой за кадром стоит, пока идёт вставка
+    if(kind==='intro')save.seenIntro=true; else save.seenFinale=true;
+    saveAll();
+    const total=lines.length*SCENE_LINE_MS+SCENE_TAIL_MS;
+    const st={kind,tmrs,wasPaused,onDone:done,closed:false};
+    sceneOpen=st;
+    UI.sceneImg.src=SCENE_ART[kind];
+    UI.sceneSub.textContent='';
+    UI.sceneSub.classList.remove('on');
+    UI.sceneOverlay.style.setProperty('--scene-dur',(total/1000)+'s');
+    UI.sceneOverlay.classList.add('show');
+    UI.sceneOverlay.setAttribute('aria-hidden','false');
+    // перезапуск анимации камеры после повторного показа
+    UI.sceneImg.style.animation='none';
+    void UI.sceneImg.offsetWidth;
+    UI.sceneImg.style.animation='';
+    lines.forEach((text,i)=>{
+      const tIn=i*SCENE_LINE_MS;
+      if(i>0)tmrs.push(setTimeout(()=>{
+        if(sceneOpen===st)UI.sceneSub.classList.remove('on');
+      },Math.max(0,tIn-SCENE_FADE_MS)));
+      tmrs.push(setTimeout(()=>{
+        if(sceneOpen!==st)return;
+        UI.sceneSub.textContent=text;
+        void UI.sceneSub.offsetWidth;
+        UI.sceneSub.classList.add('on');
+      },tIn));
+    });
+    tmrs.push(setTimeout(()=>{
+      if(sceneOpen===st)UI.sceneSub.classList.remove('on');
+    },total-450));
+    tmrs.push(setTimeout(()=>closeScene(false),total));
+    try{ UI.sceneSkip.focus({preventScroll:true}); }catch(e){}
+  });
+}
+function closeScene(skipped){
+  if(!sceneOpen)return;
+  const st=sceneOpen;
+  sceneOpen=null;
+  st.tmrs.forEach(t=>clearTimeout(t));
+  if(UI.sceneSub){
+    UI.sceneSub.classList.remove('on');
+    UI.sceneSub.textContent='';
+  }
+  if(UI.sceneOverlay){
+    UI.sceneOverlay.classList.remove('show');
+    UI.sceneOverlay.setAttribute('aria-hidden','true');
+  }
+  gamePaused=st.wasPaused;
+  try{ Stats.track('scene_'+st.kind,{skipped:!!skipped}); }catch(e){}
+  st.onDone();
 }
 /* ---------------- Победа кампании: «Вышел к своим» ---------------- */
 function showCampaignVictory(finished,reward){
@@ -6847,7 +7027,7 @@ function handleBuy(packKey, btn){
    СЕРВЕРНАЯ ПРОВЕРКА: временно используем эндпоинт Антивируса — он уже проверяет
    подпись Пикабу и ведёт ledger. Когда у Танков появится свой сервер, поменять
    только эту строку (и переменную PIKABU_SECRET там). */
-const PIKABU_VERIFY_URL = 'https://antivirus-duel-server.relaxdev.ru/api/pikabu/purchase';
+const PIKABU_VERIFY_URL = 'https://antivirus-duel-server.relaxdev.ru/api/pikabu/tanks/purchase';
 
 /* Каталог: id, монеты и запасная цена. id должны совпадать со Студией и
    allowlist сервера — опечатка даёт INVALID_PRODUCT_ID/unknown_product. */
@@ -7129,12 +7309,36 @@ function bindUI(){
   });
   if(UI.welcomePlayBtn)UI.welcomePlayBtn.addEventListener('click',()=>{
     initAudio();
-    UI.welcomeScreen.style.display='none';
-    // Есть прогресс — открываем карту с подсвеченным сектором, иначе сразу бой с 1-го.
-    if(save.tutorialDone || sector>1 || Object.keys(stars||{}).length>0) showCampaignMap();
-    else newCampaign();
+    // «Играть» можно нажать раньше, чем придёт облачный сейв (на Пикабу init
+    // до 15 с). Локальный сейв поднимаем сразу, иначе чистый старт затрёт флаги.
+    if(!progressLoaded){
+      const loc=readLocalSave();
+      if(loc){ applySaveV2(loc); updateContinueBtn(); }
+    }
+    const enter=()=>{
+      UI.welcomeScreen.style.display='none';
+      // Есть прогресс — открываем карту с подсвеченным сектором, иначе сразу бой с 1-го.
+      if(save.tutorialDone || sector>1 || Object.keys(stars||{}).length>0) showCampaignMap();
+      else newCampaign();
+    };
+    // Вступление — один раз, только на чистом старте; кадр закрывает welcome.
+    if(introSceneWanted())showScene('intro',enter);
+    else enter();
   });
   if(UI.welcomeGear)UI.welcomeGear.addEventListener('click',()=>{ initAudio(); openSettings(); });
+  // Вставки: «Пропустить», тап/клик по кадру, Esc/Space/Enter.
+  if(UI.sceneSkip)UI.sceneSkip.addEventListener('click',e=>{ e.stopPropagation(); closeScene(true); });
+  if(UI.sceneOverlay)UI.sceneOverlay.addEventListener('click',()=>closeScene(true));
+  if(UI.sceneOverlay)UI.sceneOverlay.addEventListener('keydown',e=>{
+    if(e.code==='Escape'||e.code==='Space'||e.code==='Enter'){ e.preventDefault(); closeScene(true); }
+  });
+  // Тумблер «Показывать вставки»: включение заново открывает обе сцены.
+  const sceneToggle=document.getElementById('sceneToggle');
+  if(sceneToggle)sceneToggle.addEventListener('change',e=>{
+    save.showScenes=e.target.checked!==false;
+    if(save.showScenes){ save.seenIntro=false; save.seenFinale=false; }
+    saveAll();
+  });
   // Карта кампании: узлы, карточка сектора, кнопки хаба.
   if(UI.cmRoute)UI.cmRoute.addEventListener('click',e=>{
     const node=e.target.closest&&e.target.closest('.cmNode');
@@ -7675,6 +7879,18 @@ function runSelfTest(){
     crates=bakCratesR; trainBoss=bakTrainR; particles=bakParticlesR; players=bakPlayersR;
   }
 
+  // 12. Вставки (кат-сцены на статичных кадрах): флаги сейва, тумблер, тайминг.
+  const sceneM=migrateSave({v:2,seenIntro:true,settings:{showScenes:false}});
+  add(sceneM.seenIntro===true&&sceneM.seenFinale===false,'вставки: флаги сейва v2 читаются');
+  add(sceneM.settings.showScenes===false,'вставки: тумблер «Показывать вставки» сохраняется');
+  const sceneDef=migrateSave({});
+  add(sceneDef.seenIntro===false&&sceneDef.seenFinale===false&&sceneDef.settings.showScenes===true,'вставки: дефолты — не показаны, тумблер включён');
+  add(same(sceneM,migrateSave(sceneM)),'вставки: миграция идемпотентна');
+  add(SCENE_LINES.intro.length===4&&SCENE_LINES.finale.length===4,'вставки: по 4 реплики');
+  add(SCENE_DURATION_MS===11000,'вставки: сцена 11,0 с (4×2,6 + 0,6)');
+  add(SCENE_LINES.intro[0].indexOf('Сокол')>=0&&SCENE_LINES.finale[3].indexOf('дошёл')>=0,'вставки: тексты реплик на месте');
+  add(!/\.(mp3|wav|ogg)/i.test(SCENE_ART.intro+SCENE_ART.finale),'вставки: без озвучки, только кадры');
+
   return selftestWrite(lines);
 }
 
@@ -7754,6 +7970,7 @@ window.addEventListener('load', async ()=>{
     applySaveV2(saved);
     updateContinueBtn();
   }
+  progressLoaded=true;
   if(isPikabu()) recoverPikabuPurchases();
 
   // Прогресс есть — Welcome остаётся, карта откроется по «Играть» (Э5).

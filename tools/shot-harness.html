@@ -109,7 +109,7 @@
     return boot().then(function(){
       if(vs('#welcomeScreen')) return clickWhenVisible('#welcomePlayBtn', 12000, 'welcomePlayBtn');
       return true;
-    }).then(function(){
+    }).then(dismissScene).then(function(){
       return waitFor(function(){ return vs('#shopOpenBtn'); }, 25000, 'battle loaded (shopOpenBtn)');
     }).then(function(){
       // РёРЅС‚СЂРѕ СЃРµРєС‚РѕСЂР° (2.6 СЃ) вЂ” Р¶РґС‘Рј, РїРѕРєР° РѕРЅРѕ Р·Р°РєСЂРѕРµС‚СЃСЏ
@@ -121,6 +121,16 @@
   }
 
   // РР· Р±РѕСЏ РЅР° РєР°СЂС‚Сѓ РєР°РјРїР°РЅРёРё: #menuBtn -> РїРѕРґС‚РІРµСЂР¶РґРµРЅРёРµ РІС‹С…РѕРґР° -> РєР°СЂС‚Р°.
+  // Вставка может появиться сразу после «Играть»: закрываем её, чтобы
+  // боевые сценарии не ждали 11 с. Если сцены нет — уходим сразу.
+  function dismissScene(){
+    return waitFor(function(){ return vs('#sceneOverlay') || vs('#shopOpenBtn'); }, 15000, 'scene or battle')
+      .then(function(){
+        if(vs('#sceneOverlay')) return clickWhenVisible('#sceneSkip', 5000, 'sceneSkip');
+        return true;
+      });
+  }
+
   function toMenu(){
     return startBattle()
       .then(function(){ return clickWhenVisible('#menuBtn', 8000, 'menuBtn'); })
@@ -674,6 +684,11 @@
         .then(function(){
           stage.contentWindow.eval('playingSector=10; sector=10; stars={1:3,2:3,3:3,4:3,5:3,6:3,7:3,8:3,9:3}; cratesOpened=2; sectorDeaths=0; save.journal={}; for(var i=1;i<=9;i++)save.journal[String(i)]=SECTORS[i-1].journal; sectorComplete()');
           hlog('sectorComplete(10)');
+        })
+        .then(function(){ return waitFor(function(){ return vs('#sceneOverlay') || vs('#campaignVictory'); }, 9000, 'finale or victory'); })
+        .then(function(){
+          if(vs('#sceneOverlay')) return clickWhenVisible('#sceneSkip', 5000, 'sceneSkip');
+          return true;
         })
         .then(function(){ return waitFor(function(){ return vs('#campaignVictory'); }, 8000, 'campaignVictory'); })
         .then(function(){ return waitGameMs(300); });
@@ -1407,6 +1422,192 @@
           if(s.train) throw new Error('train did not disappear');
           if(s.spawning) throw new Error('wave did not close');
           if(s.complete) throw new Error('unexpected sector complete');
+        });
+    },
+    /* ===== Вставки: кат-сцены на статичных кадрах ===== */
+    // Вступление: кадр + субтитр третьей реплики (середина сцены), кнопка «Пропустить».
+    sceneintro: function(){
+      return boot()
+        .then(function(){
+          stage.contentWindow.eval('save.seenIntro=false; save.seenFinale=false; save.showScenes=true; saveAll(); "reset"');
+          hlog('scenes reset');
+        })
+        .then(function(){ return clickWhenVisible('#welcomePlayBtn', 8000, 'welcomePlayBtn'); })
+        .then(function(){ return waitFor(function(){ return vs('#sceneOverlay') && $('#sceneImg') && $('#sceneImg').naturalWidth > 0; }, 12000, 'scene overlay'); })
+        .then(function(){ return waitFor(function(){ var el = $('#sceneSub'); return el && el.classList.contains('on') && el.textContent.indexOf('Дорога одна') >= 0; }, 10000, 'third line'); })
+        .then(function(){ return waitGameMs(600); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({seen:save.seenIntro,open:!!sceneOpen,dur:SCENE_DURATION_MS,skip:(function(){var b=document.getElementById("sceneSkip");return b?getComputedStyle(b).display:"none";})()})'));
+          hlog('sceneintro ' + JSON.stringify(s));
+          if(!s.seen) throw new Error('seenIntro not set when shown');
+          if(!s.open) throw new Error('scene is not open');
+          if(s.dur !== 11000) throw new Error('scene duration ' + s.dur);
+          if(s.skip === 'none') throw new Error('skip button hidden');
+        });
+    },
+    // «Пропустить» закрывает кадр сразу и пускает бой.
+    sceneskip: function(){
+      return boot()
+        .then(function(){
+          stage.contentWindow.eval('save.seenIntro=false; save.seenFinale=false; save.showScenes=true; saveAll(); "reset"');
+        })
+        .then(function(){ return clickWhenVisible('#welcomePlayBtn', 8000, 'welcomePlayBtn'); })
+        .then(function(){ return waitFor(function(){ return vs('#sceneOverlay'); }, 12000, 'scene overlay'); })
+        .then(function(){ return waitGameMs(500); })
+        .then(function(){ return clickWhenVisible('#sceneSkip', 4000, 'sceneSkip'); })
+        .then(function(){ return waitFor(function(){ return !vs('#sceneOverlay') && vs('#shopOpenBtn'); }, 12000, 'battle after skip'); })
+        .then(function(){
+          return waitFor(function(){
+            var el = $('#levelIntro');
+            return el && !el.classList.contains('show');
+          }, 10000, 'sector intro closed');
+        })
+        .then(function(){ return waitGameMs(700); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({seen:save.seenIntro,open:!!sceneOpen,running:gameRunning})'));
+          hlog('sceneskip ' + JSON.stringify(s));
+          if(!s.seen) throw new Error('seenIntro not set');
+          if(s.open) throw new Error('scene still open');
+          if(!s.running) throw new Error('battle did not start after skip');
+        });
+    },
+    // Авто-закрытие через 11 с, бой не на паузе; после перезагрузки сцена не повторяется.
+    sceneauto: function(){
+      return boot()
+        .then(function(){ stage.contentWindow.eval('save.seenIntro=false; save.seenFinale=false; save.showScenes=true; saveAll(); "reset"'); })
+        .then(function(){ return clickWhenVisible('#welcomePlayBtn', 8000, 'welcomePlayBtn'); })
+        .then(function(){ return waitFor(function(){ return vs('#sceneOverlay'); }, 12000, 'scene overlay'); })
+        .then(function(){
+          hlog('scene shown at ' + Math.round(performance.now()));
+          return waitFor(function(){ return !vs('#sceneOverlay'); }, 16000, 'scene auto close');
+        })
+        .then(function(){
+          hlog('scene closed at ' + Math.round(performance.now()));
+          return waitFor(function(){ return vs('#shopOpenBtn'); }, 12000, 'battle after auto close');
+        })
+        .then(function(){
+          return waitFor(function(){
+            var el = $('#levelIntro');
+            return el && !el.classList.contains('show');
+          }, 10000, 'sector intro closed');
+        })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({seen:save.seenIntro,paused:gamePaused,running:gameRunning})'));
+          hlog('sceneauto ' + JSON.stringify(s));
+          if(!s.seen) throw new Error('seenIntro not persisted');
+          if(s.paused || !s.running) throw new Error('battle paused after scene');
+          stage.contentWindow.location.reload();
+          hlog('reload for second run');
+        })
+        .then(function(){ return boot(); })
+        .then(function(){ return clickWhenVisible('#welcomePlayBtn', 10000, 'welcomePlayBtn 2'); })
+        .then(function(){ return waitGameMs(1500); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({open:(function(){var e=document.getElementById("sceneOverlay");return !!e&&e.classList.contains("show");})(),localSeen:JSON.parse(localStorage.getItem(getSaveKey())).seenIntro,running:gameRunning})'));
+          hlog('sceneauto second run ' + JSON.stringify(s));
+          if(s.open) throw new Error('intro shown again after reload');
+          if(!s.localSeen) throw new Error('seenIntro lost after reload');
+        });
+    },
+    // Тап/клик по кадру (не по кнопке) тоже закрывает вставку.
+    scenetap: function(){
+      return boot()
+        .then(function(){ stage.contentWindow.eval('save.seenIntro=false; save.showScenes=true; saveAll(); "reset"'); })
+        .then(function(){ return clickWhenVisible('#welcomePlayBtn', 8000, 'welcomePlayBtn'); })
+        .then(function(){ return waitFor(function(){ return vs('#sceneOverlay'); }, 12000, 'scene overlay'); })
+        .then(function(){ return waitGameMs(400); })
+        .then(function(){ stage.contentWindow.eval('document.getElementById("sceneOverlay").click()'); hlog('overlay click'); })
+        .then(function(){ return waitFor(function(){ return !vs('#sceneOverlay'); }, 4000, 'closed by tap'); })
+        .then(function(){ return waitFor(function(){ return vs('#shopOpenBtn'); }, 12000, 'battle after tap'); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({open:!!sceneOpen,running:gameRunning})'));
+          hlog('scenetap ' + JSON.stringify(s));
+          if(s.open) throw new Error('scene still open after tap');
+          if(!s.running) throw new Error('battle did not start after tap');
+        });
+    },
+    // seenIntro=true: повторный запуск идёт мимо вставки.
+    sceneseen: function(){
+      return boot()
+        .then(function(){ stage.contentWindow.eval('save.seenIntro=true; save.showScenes=true; saveAll(); "seen"'); })
+        .then(function(){ return clickWhenVisible('#welcomePlayBtn', 8000, 'welcomePlayBtn'); })
+        .then(function(){ return waitGameMs(1200); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({open:(function(){var e=document.getElementById("sceneOverlay");return !!e&&e.classList.contains("show");})(),running:gameRunning})'));
+          hlog('sceneseen ' + JSON.stringify(s));
+          if(s.open) throw new Error('scene shown with seenIntro=true');
+          if(!s.running) throw new Error('battle not started');
+        });
+    },
+    // Тумблер выключен: вступление не показывается.
+    scenemuted: function(){
+      return boot()
+        .then(function(){ stage.contentWindow.eval('save.showScenes=false; save.seenIntro=false; save.seenFinale=false; saveAll(); "muted"'); })
+        .then(function(){ return clickWhenVisible('#welcomePlayBtn', 8000, 'welcomePlayBtn'); })
+        .then(function(){ return waitGameMs(1200); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({open:(function(){var e=document.getElementById("sceneOverlay");return !!e&&e.classList.contains("show");})(),show:save.showScenes,running:gameRunning})'));
+          hlog('scenemuted ' + JSON.stringify(s));
+          if(s.open) throw new Error('scene shown with toggle off');
+          if(s.show !== false) throw new Error('showScenes flag ' + s.show);
+          if(!s.running) throw new Error('battle not started');
+        });
+    },
+    // Настройки: тумблер «Показывать вставки» — выкл. сохраняется, вкл. сбрасывает флаги.
+    scenetoggle: function(){
+      return scenarios.welcomegear()
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({checked:document.getElementById("sceneToggle").checked,show:save.showScenes})'));
+          hlog('toggle default ' + JSON.stringify(s));
+          if(!s.checked || s.show !== true) throw new Error('toggle default is not on');
+          stage.contentWindow.eval('save.seenIntro=true; save.seenFinale=true; updateVolumeSliders(); "flags set"');
+        })
+        .then(function(){ return clickWhenVisible('#sceneToggle', 4000, 'sceneToggle'); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({checked:document.getElementById("sceneToggle").checked,show:save.showScenes,seenIntro:save.seenIntro,stored:JSON.parse(localStorage.getItem(getSaveKey())).settings.showScenes})'));
+          hlog('toggle off ' + JSON.stringify(s));
+          if(s.checked || s.show !== false || s.stored !== false) throw new Error('toggle off not saved: ' + JSON.stringify(s));
+          if(s.seenIntro !== true) throw new Error('flags must stay on disable');
+        })
+        .then(function(){ return clickWhenVisible('#sceneToggle', 4000, 'sceneToggle'); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({checked:document.getElementById("sceneToggle").checked,show:save.showScenes,seenIntro:save.seenIntro,seenFinale:save.seenFinale,stored:JSON.parse(localStorage.getItem(getSaveKey())).settings.showScenes})'));
+          hlog('toggle on ' + JSON.stringify(s));
+          if(!s.checked || s.show !== true || s.stored !== true) throw new Error('toggle on not saved');
+          if(s.seenIntro || s.seenFinale) throw new Error('flags not reset on enable');
+          return waitGameMs(200);
+        });
+    },
+    // Финал: кадр scene-finale.jpg перед «Вышел к своим», субтитр второй реплики.
+    scenefinale: function(){
+      return startBattle()
+        .then(function(){ return waitGameMs(900); })
+        .then(function(){
+          stage.contentWindow.eval('save.seenFinale=false; save.showScenes=true; playingSector=10; sector=10; stars={1:3,2:3,3:3,4:3,5:3,6:3,7:3,8:3,9:3}; cratesOpened=2; sectorDeaths=0; save.journal={}; for(var i=1;i<=9;i++)save.journal[String(i)]=SECTORS[i-1].journal; sectorComplete()');
+          hlog('sectorComplete(10) with finale');
+        })
+        .then(function(){ return waitFor(function(){ return vs('#sceneOverlay') && $('#sceneImg') && $('#sceneImg').naturalWidth > 0; }, 12000, 'finale overlay'); })
+        .then(function(){ return waitFor(function(){ var el=$('#sceneSub'); return el && el.classList.contains('on') && el.textContent.indexOf('Свои') >= 0; }, 10000, 'second line'); })
+        .then(function(){ return waitGameMs(600); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({seen:save.seenFinale,src:document.getElementById("sceneImg").getAttribute("src"),victory:(function(){var v=document.getElementById("campaignVictory");return v?getComputedStyle(v).display:"none";})(),skip:!!document.getElementById("sceneSkip")})'));
+          hlog('scenefinale ' + JSON.stringify(s));
+          if(!s.seen) throw new Error('seenFinale not set');
+          if(s.src.indexOf('scene-finale') < 0) throw new Error('wrong art ' + s.src);
+          if(s.victory !== 'none') throw new Error('victory shown under the scene');
+          if(!s.skip) throw new Error('skip button missing');
+        });
+    },
+    // Пропуск финальной вставки ведёт на «Вышел к своим».
+    scenefinaleflow: function(){
+      return scenarios.scenefinale()
+        .then(function(){ return clickWhenVisible('#sceneSkip', 4000, 'sceneSkip'); })
+        .then(function(){ return waitFor(function(){ return vs('#campaignVictory'); }, 8000, 'campaignVictory'); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({open:!!sceneOpen,seen:save.seenFinale,offer:!!ngPlusOffer})'));
+          hlog('scenefinaleflow ' + JSON.stringify(s));
+          if(s.open) throw new Error('scene still open');
+          if(!s.seen) throw new Error('seenFinale not set');
         });
     }
   };
