@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>shot-harness</title>
+<link rel="icon" href="data:,">
 <style>
   html,body{margin:0;padding:0;background:#101418;overflow:hidden;}
   #stage{position:absolute;top:0;left:0;border:0;display:block;margin:0;box-shadow:none;}
@@ -292,7 +293,89 @@
           if(s.sector !== 2 || s.cur !== '2') throw new Error('after win state ' + JSON.stringify(s));
         });
     },
-    // «Вышел к своим» → «Начать забег+»: реликвии сброшены, ngPlus++, сектор 1, звёзды целы.
+    // Карточка сектора 4 с артом (Э7в): ждём, пока PNG подгрузится в .cmCardArt.
+    mapcard4: function(){
+      return scenarios.map4()
+        .then(function(){ return waitGameMs(150); })
+        .then(function(){ stage.contentWindow.eval('openSectorCard(4)'); hlog('openSectorCard(4)'); })
+        .then(function(){ return waitFor(function(){ var el=$('#cmCardArt'); return el && el.style.display==='block' && /sector-04/.test(el.style.backgroundImage); }, 8000, 'sector 4 art'); })
+        .then(function(){ return waitGameMs(200); });
+    },
+    // Карточка сектора 6 с артом (Э7в).
+    mapcard6: function(){
+      return scenarios.map4()
+        .then(function(){ return waitGameMs(150); })
+        .then(function(){ stage.contentWindow.eval('openSectorCard(6)'); hlog('openSectorCard(6)'); })
+        .then(function(){ return waitFor(function(){ var el=$('#cmCardArt'); return el && el.style.display==='block' && /sector-06/.test(el.style.backgroundImage); }, 8000, 'sector 6 art'); })
+        .then(function(){ return waitGameMs(200); });
+    },
+    // Масштаб врагов рядом с игроком: четыре тира в кадре, без спавн-анимации.
+    enemysquad: function(){
+      return startBattle()
+        .then(function(){ return waitGameMs(700); })
+        .then(function(){
+          stage.contentWindow.eval('enemies=[]; var _p=players[0]; var _o=[[-60,-80,0],[70,-70,2],[-80,70,4],[80,80,6]]; for(var i=0;i<_o.length;i++){ var _e=new EnemyTank(_p.x+_o[i][0],_p.y+_o[i][1],_o[i][2]); _e.spawnTime=0; enemies.push(_e); } "spawned"');
+          hlog('enemy squad spawned');
+          return waitGameMs(350);
+        });
+    },
+    // Всплывающие карточки справа сверху: новый враг + награда, бой не на паузе.
+    enemycard: function(){
+      return startBattle()
+        .then(function(){ return waitGameMs(900); })
+        .then(function(){
+          var w = stage.contentWindow;
+          w.eval('var _col=document.getElementById("notifColumn"); if(_col)_col.innerHTML=""; save.seenEnemies={artillery:true,spook:true,pt:true,fast:true,flanker:true,boss:true,heavy:true}; var _e=new EnemyTank(players[0].x+120,players[0].y,2); showEnemyIntro("heavy",_e); showToast(t("ach_k1")+" +100",true); "notif"');
+          hlog('enemy + reward cards');
+          return waitGameMs(400);
+        })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({cards:document.querySelectorAll("#notifColumn .notifCard").length,paused:gamePaused,pe:getComputedStyle(document.getElementById("notifColumn")).pointerEvents,op:getComputedStyle(document.querySelector("#notifColumn .notifCard")).opacity,cw:Math.round(document.getElementById("notifColumn").getBoundingClientRect().width)})'));
+          hlog('notif ' + JSON.stringify(s));
+          if(s.cards < 2) throw new Error('expected 2 notif cards, got ' + s.cards);
+          if(s.paused) throw new Error('battle paused by notification');
+          if(s.pe !== 'none') throw new Error('notification column captures input');
+          if(Math.abs(Number(s.op) - 0.5) > 0.01) throw new Error('card opacity ' + s.op);
+        });
+    },
+    // Автоскрытие карточки через 5 секунд.
+    notiffade: function(){
+      return startBattle()
+        .then(function(){ return waitGameMs(900); })
+        .then(function(){
+          stage.contentWindow.eval('showToast("fade check",true); "toast"');
+          hlog('toast shown');
+          return waitGameMs(5600);
+        })
+        .then(function(){
+          var n = stage.contentWindow.eval('document.querySelectorAll("#notifColumn .notifCard").length');
+          hlog('cards after 5.6s=' + n);
+          if(n !== 0) throw new Error('card did not auto-hide: ' + n);
+        });
+    },
+    // Замер стоимости draw() на текущем размере канваса (Э7в).
+    perf: function(){
+      return startBattle()
+        .then(function(){ return waitGameMs(1200); })
+        .then(function(){
+          var w = stage.contentWindow;
+          var n = 120, t0 = performance.now();
+          for(var i=0;i<n;i++) w.eval('draw()');
+          var avg = (performance.now()-t0)/n;
+          return new Promise(function(resolve){
+            var frames = 0, start = performance.now();
+            function step(t){
+              frames++;
+              if(t - start < 1500) requestAnimationFrame(step);
+              else resolve({drawMs:avg, fps:frames/((t-start)/1000), cssW:w.canvasCssW, cssH:w.canvasCssH, dpr:w.canvasDpr});
+            }
+            requestAnimationFrame(step);
+          });
+        })
+        .then(function(r){
+          hlog('perf ' + JSON.stringify({drawMs:Number(r.drawMs.toFixed(2)),fps:Number(r.fps.toFixed(1)),cssW:r.cssW,cssH:r.cssH,dpr:r.dpr}));
+        });
+    },
     ngplus: function(){
       return scenarios.victory()
         .then(function(){ return clickWhenVisible('#cvNgPlus', 6000, 'cvNgPlus'); })

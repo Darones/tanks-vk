@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="icon" href="data:,">
 <title>Танковый Рубеж</title>
 <script src="assets/vk-bridge.min.js"></script>
 <script src="platform.js"></script>
@@ -175,6 +176,23 @@ p,span,div,label,b{font-family:inherit}
 #cloudStatus{position:fixed;right:12px;bottom:12px;background:var(--paper);color:var(--ink);border:1px solid var(--khaki);padding:8px 14px;border-radius:var(--r-card);font-size:var(--fs-body);font-weight:700;z-index:400;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;box-shadow:var(--shadow);max-width:min(92vw,420px)}
 #cloudStatus.show{opacity:1;transform:translateY(0)}
 #cloudStatus.fail{border-color:var(--rust);color:var(--rust-ink)}
+/* ---- всплывающие карточки (Э7в): узкая колонка справа сверху, бой не перекрывает ---- */
+#notifColumn{position:fixed;top:64px;right:12px;width:280px;display:flex;flex-direction:column;gap:8px;z-index:450;pointer-events:none}
+.notifCard{position:relative;background:var(--paper) url('assets/art/tex-paper.png') center/cover no-repeat;border:1px solid var(--paper-dark);border-radius:var(--r-card);box-shadow:var(--shadow);padding:9px 10px;color:var(--ink);opacity:0;transform:translateX(12px);transition:opacity .25s ease,transform .25s ease;pointer-events:none;overflow:hidden}
+.notifCard.in{opacity:.5;transform:translateX(0)}
+.notifCard.out{opacity:0;transform:translateX(12px)}
+.notifCard.fail{border-color:var(--rust)}
+.notifTitle{font-size:var(--fs-cap);font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--rust-ink);margin-bottom:4px}
+.notifRow{display:flex;align-items:center;gap:8px}
+.notifArt{flex:0 0 56px;width:56px;height:56px;background:#EFE9DA;border:1px solid var(--paper-dark);border-radius:8px}
+.notifText{font-size:var(--fs-cap);line-height:1.35;color:var(--ink);min-width:0;overflow-wrap:anywhere}
+.notifMsg{font-size:var(--fs-body);font-weight:700;line-height:1.35;color:var(--ink);overflow-wrap:anywhere}
+@media (max-width:520px){
+  #notifColumn{width:190px;right:12px;top:64px}
+  .notifArt{flex-basis:44px;width:44px;height:44px}
+  .notifText{font-size:11px}
+  .notifMsg{font-size:12px}
+}
 .gp-focus{outline:2px solid var(--gold-ink) !important;outline-offset:2px;box-shadow:0 0 0 3px rgba(224,184,0,.25) !important;z-index:5;position:relative}
 .gp-focus::before{content:none !important}
 /* ---- панели: достижения / ежедневка / настройки ---- */
@@ -2133,16 +2151,34 @@ let _uiTick=0;
    (lerp 0.12 за кадр) и прижимается к границам карты, чтобы за краем не было пустоты.
    HUD живёт на отдельном uiOverlay-канвасе и под трансформ не попадает. */
 const ZOOM_WIDE=1.6, ZOOM_PORTRAIT=1.7;
-let camZoom=ZOOM_WIDE, camX=W/2, camY=H/2, camSnap=true, canvasCssW=W;
-function measureGameCanvas(){
+let camZoom=ZOOM_WIDE, camX=W/2, camY=H/2, camSnap=true, canvasCssW=W, canvasCssH=H, canvasDpr=1;
+/* Внутренний размер канваса = CSS-размер контейнера × devicePixelRatio (не больше 2).
+   Мир по-прежнему 1000×700: экран показывает окно viewW×viewH мировых единиц. */
+function resizeGameCanvas(){
   if(!canvas)return;
+  const host=canvas.parentElement;
+  const cw=Math.max(1,Math.floor(host?host.clientWidth:window.innerWidth));
+  const ch=Math.max(1,Math.floor(host?host.clientHeight:window.innerHeight));
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  canvasCssW=cw; canvasCssH=ch; canvasDpr=dpr;
+  canvas.style.width=cw+'px'; canvas.style.height=ch+'px';
+  const bw=Math.round(cw*dpr), bh=Math.round(ch*dpr);
+  if(canvas.width!==bw)canvas.width=bw;
+  if(canvas.height!==bh)canvas.height=bh;
+  camZoom=isPortraitView()?ZOOM_PORTRAIT:ZOOM_WIDE;
+}
+function isPortraitView(){ return canvasCssW<480||canvasCssH>canvasCssW; }
+function viewW(){ return canvasCssW/camZoom; }
+function viewH(){ return canvasCssH/camZoom; }
+function worldToScreen(x,y){ return {x:(x-camX+viewW()/2)*camZoom, y:(y-camY+viewH()/2)*camZoom}; }
+function screenToWorld(clientX,clientY){
   const r=canvas.getBoundingClientRect();
-  if(r&&r.width>0)canvasCssW=r.width;
+  return {x:camX+((clientX-r.left)-canvasCssW/2)/camZoom, y:camY+((clientY-r.top)-canvasCssH/2)/camZoom};
 }
 function updateCamera(){
-  camZoom = canvasCssW<480 ? ZOOM_PORTRAIT : ZOOM_WIDE;
+  camZoom = isPortraitView() ? ZOOM_PORTRAIT : ZOOM_WIDE;
   const p = players && players[0];
-  const vw=W/camZoom, vh=H/camZoom;
+  const vw=viewW(), vh=viewH();
   let tx = p?p.x:W/2, ty = p?p.y:H/2;
   // Если мир в масштабе меньше экрана — ставим по центру, иначе держим в границах.
   tx = (vw>=W) ? W/2 : clamp(tx, vw/2, W-vw/2);
@@ -2946,6 +2982,7 @@ function hasLineOfFire(x1,y1,x2,y2){
   return true;
 }
 
+const ENEMY_DRAW_SCALE=1.1;
 class EnemyTank{
   constructor(x,y,ti,isBoss=false,hpMul=1,forceType=null){
     this.x=x; this.y=y; this.tierIdx=clamp(ti,0,9);
@@ -3399,11 +3436,15 @@ class EnemyTank{
     ctx.beginPath(); ctx.ellipse(3,4,this.radius*1.35,this.radius*1.1,0,0,Math.PI*2); ctx.fill();
     ctx.restore();
     // Новые PNG. Если не загрузились — прежний рисованный танк, не пустой кадр.
+    // Обычные враги рисуются на 10% крупнее (Э7в), хитбокс/radius не меняются.
+    const artScale=this.isBoss?1:ENEMY_DRAW_SCALE;
+    if(artScale!==1){ ctx.save(); ctx.translate(this.x,this.y); ctx.scale(artScale,artScale); ctx.translate(-this.x,-this.y); }
     if(!this.drawSpriteArt()){
       drawTankBody(this.x,this.y,this.bodyAngle,this.radius*1.05,ak.body,ak.tint);
       // Башни у врагов нет: орудие смотрит по корпусу.
       drawTankTurret(this.x,this.y,this.bodyAngle,this.radius*1.05,ak.turret,ak.barrel,ak.tint);
     }
+    if(artScale!==1)ctx.restore();
     if(bl){ ctx.save(); ctx.globalAlpha=0.45; ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(this.x,this.y,this.radius,0,Math.PI*2); ctx.fill(); ctx.restore(); }
     if(this.isBoss){ ctx.fillStyle='#e8b100'; ctx.beginPath(); ctx.moveTo(this.x-11,this.y-this.radius-15); ctx.lineTo(this.x-7,this.y-this.radius-24); ctx.lineTo(this.x,this.y-this.radius-16); ctx.lineTo(this.x+7,this.y-this.radius-24); ctx.lineTo(this.x+11,this.y-this.radius-15); ctx.closePath(); ctx.fill(); }
     const hpPct=this.hp/this.maxHp; const bw=this.isBoss?100:30;
@@ -3826,7 +3867,7 @@ function ensureMapCache(){
 }
 /* Видимый диапазон тайлов — чтобы не перебирать всю карту каждый кадр. */
 function visibleTileRange(){
-  const hw=W/(2*camZoom), hh=H/(2*camZoom);
+  const hw=viewW()/2, hh=viewH()/2;
   return {
     i0:Math.max(0,Math.floor((camX-hw)/TILE_SIZE)), i1:Math.min(COLS-1,Math.floor((camX+hw)/TILE_SIZE)),
     j0:Math.max(0,Math.floor((camY-hh)/TILE_SIZE)), j1:Math.min(ROWS-1,Math.floor((camY+hh)/TILE_SIZE))
@@ -3966,38 +4007,48 @@ function showLevelIntro(callback){
     if(callback)callback();
   }, 2600);
 }
-const enemyIntroQueue=[];
-let enemyIntroOpen=false,enemyIntroPreviousPause=false;
-function showEnemyIntro(enemyType,enemyObj){
-  enemyIntroQueue.push({enemyType,enemyObj});
-  if(enemyIntroOpen)return;
-  enemyIntroOpen=true;enemyIntroPreviousPause=gamePaused;showNextEnemyIntro();
+/* Всплывающие карточки (Э7в): колонка справа сверху, бой и ввод не трогаем. */
+function getNotifColumn(){
+  let col=document.getElementById('notifColumn');
+  if(!col){ col=document.createElement('div'); col.id='notifColumn'; document.body.appendChild(col); }
+  return col;
 }
-function showNextEnemyIntro(){
-  const entry=enemyIntroQueue.shift();
-  if(!entry){enemyIntroOpen=false;gamePaused=enemyIntroPreviousPause;lastFrameTs=0;return;}
-  gamePaused=true;
-  const {enemyType,enemyObj}=entry;
-  const overlay=document.createElement('div');
-  overlay.style.cssText='position:fixed;inset:0;z-index:600;display:flex;align-items:center;justify-content:center;background:rgba(43,47,38,.55);padding:20px;box-sizing:border-box';
-  const panel=document.createElement('div');
-  panel.style.cssText='width:min(420px,100%);max-height:90vh;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:14px;padding:22px;border:1px solid #DCD0B8;border-radius:12px;background:#F5EFE0;color:#2B2F26;text-align:center;box-shadow:0 6px 18px rgba(43,47,38,.18)';
-  const titleEl=document.createElement('h2');titleEl.textContent=t('enemy_'+enemyType);
-  titleEl.style.cssText='margin:0;color:#2B2F26;font-size:22px';
-  const preview=document.createElement('canvas');preview.width=100;preview.height=100;
-  preview.style.cssText='width:100px;height:100px;background:#EFE9DA;border:1px solid #DCD0B8;border-radius:10px';
-  const description=document.createElement('p');description.textContent=t('enemy_'+enemyType+'_d');
-  description.style.cssText='margin:0;line-height:1.45;font-size:15px;color:#4C5B33';
-  const ok=document.createElement('button');ok.className='bigBtn';ok.textContent=t('gotIt');
-  ok.style.cssText='min-width:180px;max-width:100%';
-  panel.append(titleEl,preview,description,ok);overlay.appendChild(panel);document.body.appendChild(overlay);
+function pushNotifCard(card, ttl){
+  const col=getNotifColumn();
+  if(!col)return null;
+  card.classList.add('notifCard');
+  col.appendChild(card);
+  // Не даём колонке уехать за низ экрана при пачке событий.
+  while(col.children.length>5)col.firstElementChild.remove();
+  void card.offsetWidth;
+  card.classList.add('in');
+  const hide=()=>{
+    if(!card.isConnected)return;
+    card.classList.remove('in'); card.classList.add('out');
+    setTimeout(()=>{ if(card.isConnected)card.remove(); },280);
+  };
+  setTimeout(hide, ttl||5000);
+  return card;
+}
+function showEnemyIntro(enemyType,enemyObj){
+  if(!enemyType||!enemyObj)return;
+  const card=document.createElement('div');
+  const titleEl=document.createElement('div'); titleEl.className='notifTitle'; titleEl.textContent=t('enemy_'+enemyType);
+  const row=document.createElement('div'); row.className='notifRow';
+  const preview=document.createElement('canvas'); preview.className='notifArt'; preview.width=112; preview.height=112;
+  const description=document.createElement('div'); description.className='notifText'; description.textContent=t('enemy_'+enemyType+'_d');
+  row.append(preview,description); card.append(titleEl,row);
+  pushNotifCard(card,5000);
   const previewCtx=preview.getContext('2d');
   if(previewCtx){
-    const oldCtx=ctx,oldSpawnTime=enemyObj.spawnTime;previewCtx.save();
-    try{previewCtx.translate(50, 50); previewCtx.scale(0.6, 0.6); previewCtx.translate(-enemyObj.x, -enemyObj.y); ctx=previewCtx; enemyObj.spawnTime=0; enemyObj.draw();}
-    finally{enemyObj.spawnTime=oldSpawnTime;ctx=oldCtx;previewCtx.restore();}
+    const oldCtx=ctx,oldSpawnTime=enemyObj.spawnTime,oldAngle=enemyObj.bodyAngle;
+    previewCtx.save();
+    try{
+      const sc=Math.min(2.4,76/Math.max(24,enemyObj.radius*2.7));
+      previewCtx.translate(56,56); previewCtx.scale(sc,sc); previewCtx.translate(-enemyObj.x,-enemyObj.y);
+      ctx=previewCtx; enemyObj.spawnTime=0; enemyObj.bodyAngle=0; enemyObj.draw();
+    } finally { enemyObj.spawnTime=oldSpawnTime; enemyObj.bodyAngle=oldAngle; ctx=oldCtx; previewCtx.restore(); }
   }
-  ok.addEventListener('click',()=>{overlay.remove();showNextEnemyIntro();},{once:true});
 }
 function maybeShowEnemyIntro(enemy){
   if(!enemy||!save.seenEnemies)return;
@@ -4268,16 +4319,11 @@ function renderAchievements(){
 }
 function closePanel(id){ document.getElementById(id).style.display='none'; gamepadCooldown = Math.max(gamepadCooldown, 15); }
 function showToast(msg, ok){
-  let el = document.getElementById('cloudStatus');
-  if(!el){
-    el = document.createElement('div');
-    el.id = 'cloudStatus';
-    document.body.appendChild(el);
-  }
-  el.textContent = msg;
-  el.className = 'show' + (ok ? '' : ' fail');
-  clearTimeout(showToast._t);
-  showToast._t = setTimeout(()=>el.classList.remove('show'), 2200);
+  const card=document.createElement('div');
+  if(!ok)card.classList.add('fail');
+  const text=document.createElement('div'); text.className='notifMsg'; text.textContent=msg;
+  card.appendChild(text);
+  pushNotifCard(card,5000);
 }
 
 /* ================= SETTINGS ================= */
@@ -5149,7 +5195,7 @@ function update(dt){
    Всё, что в мировых координатах (тайлы, танки, снаряды, частицы, цифры), — здесь,
    поэтому эффекты совпадают с полем. HUD/оверлеи — вне трансформа. */
 function drawWorld(){
-  const vw=W/camZoom, vh=H/camZoom;
+  const vw=viewW(), vh=viewH();
   const vx=camX-vw/2, vy=camY-vh/2;
   // Фон + неразрушимая сталь одним блитом из кэша (только видимый кусок).
   // Без сглаживания: бикубика по 11 МБ-кэшу стоит в разы дороже, а шум текстуры
@@ -5157,7 +5203,12 @@ function drawWorld(){
   waterFrame=Math.floor(Date.now()/420)%3;
   const cache=ensureMapCache();
   ctx.imageSmoothingEnabled=false;
-  ctx.drawImage(cache, vx*TILE_RES, vy*TILE_RES, vw*TILE_RES, vh*TILE_RES, vx, vy, vw, vh);
+  const sx0=Math.max(0,vx), sy0=Math.max(0,vy), sx1=Math.min(W,vx+vw), sy1=Math.min(H,vy+vh);
+  if(sx1>sx0&&sy1>sy0){
+    ctx.drawImage(cache, sx0*TILE_RES, sy0*TILE_RES, (sx1-sx0)*TILE_RES, (sy1-sy0)*TILE_RES, sx0, sy0, sx1-sx0, sy1-sy0);
+  } else {
+    ctx.fillStyle='#E8DCC0'; ctx.fillRect(vx,vy,vw,vh);
+  }
   ctx.imageSmoothingEnabled=true;
   const r=visibleTileRange();
   if(tiles&&tiles.length){
@@ -5186,33 +5237,37 @@ function drawWorld(){
     }
   }
 }
-/* Лёгкая вигнетка 0.12 к краям — заранее отрисованный слой в размер канваса.
+/* Лёгкая вигнетка 0.12 к краям — заранее отрисованный слой в размер экрана.
    Градиент в реальном времени стоил ~11 мс на кадр; блит 1:1 — 0.9 мс. */
 function drawVignette(){
-  if(!drawVignette._c){
-    const c=document.createElement('canvas'); c.width=W; c.height=H;
+  const cw=Math.max(1,Math.round(canvasCssW)), ch=Math.max(1,Math.round(canvasCssH));
+  if(!drawVignette._c||drawVignette._cw!==cw||drawVignette._ch!==ch||drawVignette._dpr!==canvasDpr){
+    const c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(cw*canvasDpr)); c.height=Math.max(1,Math.round(ch*canvasDpr));
     const g=c.getContext('2d');
-    const grad=g.createRadialGradient(W/2,H/2,Math.min(W,H)*0.42,W/2,H/2,Math.max(W,H)*0.74);
+    const w=c.width,h=c.height;
+    const grad=g.createRadialGradient(w/2,h/2,Math.min(w,h)*0.42,w/2,h/2,Math.max(w,h)*0.74);
     grad.addColorStop(0,'rgba(43,47,38,0)');
     grad.addColorStop(1,'rgba(43,47,38,0.12)');
-    g.fillStyle=grad; g.fillRect(0,0,W,H);
-    drawVignette._c=c;
+    g.fillStyle=grad; g.fillRect(0,0,w,h);
+    drawVignette._c=c; drawVignette._cw=cw; drawVignette._ch=ch; drawVignette._dpr=canvasDpr;
   }
-  ctx.drawImage(drawVignette._c,0,0);
+  ctx.drawImage(drawVignette._c,0,0,canvasCssW,canvasCssH);
 }
 /* Индикаторы врагов за кадром (только узкие/портретные экраны):
    цветная стрелка у края экрана, чтобы не было «убийств из ниоткуда». */
 function drawOffscreenIndicators(){
   if(!enemies||!enemies.length)return;
-  const hw=W/(2*camZoom), hh=H/(2*camZoom);
+  const hw=viewW()/2, hh=viewH()/2;
   const l=camX-hw, r=camX+hw, t=camY-hh, b=camY+hh;
-  const pad=Math.min(W,H)*0.045;
-  const s=Math.max(20,Math.min(40,12*(W/Math.max(1,canvasCssW))));
+  const pad=Math.min(canvasCssW,canvasCssH)*0.045;
+  const s=Math.max(18,Math.min(34,canvasCssW*0.055));
   for(const e of enemies){
     if(!e||e.hp<=0||e.spawnTime>0)continue;
     if(e.x>=l&&e.x<=r&&e.y>=t&&e.y<=b)continue;
-    const sx=clamp((e.x-l)*camZoom, pad, W-pad);
-    const sy=clamp((e.y-t)*camZoom, pad, H-pad);
+    const sp=worldToScreen(e.x,e.y);
+    const sx=clamp(sp.x, pad, canvasCssW-pad);
+    const sy=clamp(sp.y, pad, canvasCssH-pad);
     const a=Math.atan2(e.y-camY,e.x-camX);
     ctx.save();
     ctx.translate(sx,sy); ctx.rotate(a);
@@ -5225,11 +5280,11 @@ function drawOffscreenIndicators(){
 }
 function draw(){
   updateCamera();
-  ctx.setTransform(1,0,0,1,0,0);
-  ctx.fillStyle='#E8DCC0'; ctx.fillRect(0,0,W,H);
+  ctx.setTransform(canvasDpr,0,0,canvasDpr,0,0);
+  ctx.fillStyle='#E8DCC0'; ctx.fillRect(0,0,canvasCssW,canvasCssH);
   ctx.save();
   ctx.scale(camZoom,camZoom);
-  ctx.translate(W/(2*camZoom)-camX, H/(2*camZoom)-camY);
+  ctx.translate(viewW()/2-camX, viewH()/2-camY);
   drawWorld();
   ctx.restore();
   drawVignette();
@@ -5243,15 +5298,11 @@ let mobileMoveTouch=null, mobileFireTouch=null, mobileEdgeVibrated=false, mobile
 let MOBILE_MOVE_CENTER={x:0,y:0};
 let MOBILE_FIRE_CENTER={x:0,y:0};
 function updateMobileCenters(){
-  // Игровой canvas (1000×700) масштабируется в окно по принципу
-  // «вписать целиком» — по бокам остаются чёрные полосы.
-  // Стики ставим точно по центру этих полос.
-  const sc=Math.min(overlayW/W,overlayH/H);
-  const canvasCssW=W*sc;
-  const blackBarW=Math.max(0,(overlayW-canvasCssW)/2);
-  const stickX=blackBarW/2;
-  MOBILE_MOVE_CENTER={x:stickX,y:overlayH-100};
-  MOBILE_FIRE_CENTER={x:overlayW-95,y:overlayH-240};
+  // Поле теперь заполняет весь экран (Э7в): джойстик ставим с отступом
+  // от левого края, огонь — у правого, чтобы круги не срезались экраном.
+  const stickX=Math.max(70,Math.min(96,overlayW*0.20));
+  MOBILE_MOVE_CENTER={x:stickX,y:overlayH-110};
+  MOBILE_FIRE_CENTER={x:overlayW-88,y:overlayH-240};
 }
 function resizeOverlay(){
   const dpr=window.devicePixelRatio||1;
@@ -5263,7 +5314,6 @@ function resizeOverlay(){
   uiOverlay.height=Math.round(overlayH*dpr);
   uiCtx.setTransform(dpr,0,0,dpr,0,0);
   updateMobileCenters();
-  measureGameCanvas();
 }
 const MOBILE_WEAPONS=[
   {id:'cannon',side:'left',y:25},
@@ -5275,7 +5325,7 @@ const MOBILE_WEAPONS=[
 ];
 function screenToCanvas(touch){
   const r=canvas.getBoundingClientRect();
-  return {x:(touch.clientX-r.left)*(canvas.width/r.width),y:(touch.clientY-r.top)*(canvas.height/r.height)};
+  return {x:touch.clientX-r.left,y:touch.clientY-r.top};
 }
 function mobileVibrate(pattern){
   if(!IS_TOUCH||!navigator.vibrate)return;
@@ -5717,8 +5767,27 @@ function openSectorCard(id){
   if(UI.cmCardTitle)UI.cmCardTitle.textContent=sec.name;
   if(UI.cmCardIco)UI.cmCardIco.innerHTML='<svg viewBox="0 0 24 24"><use href="#'+(SECTOR_ICONS[id]||'i-star')+'"/></svg>';
   if(UI.cmCardArt){
-    if(id===1){ UI.cmCardArt.style.display='block'; UI.cmCardArt.style.backgroundImage="url('assets/art/sector-01.jpg')"; }
-    else { UI.cmCardArt.style.display='none'; UI.cmCardArt.style.backgroundImage=''; }
+    const el=UI.cmCardArt;
+    if(id>=1&&id<=10){
+      const src=`assets/art/sector-${String(id).padStart(2,'0')}.jpg`;
+      el.style.display='none';
+      el.style.backgroundImage='';
+      el.dataset.art=src;
+      const im=new Image();
+      im.onload=()=>{
+        if(el.dataset.art!==src)return;
+        el.style.backgroundImage="url('"+src+"')";
+        el.style.display='block';
+      };
+      im.onerror=()=>{
+        if(el.dataset.art!==src)return;
+        el.style.display='none'; el.style.backgroundImage='';
+      };
+      im.src=src;
+    } else {
+      el.dataset.art='';
+      el.style.display='none'; el.style.backgroundImage='';
+    }
   }
   const bossText=sec.boss?(' · '+(BOSS_LABEL[sec.boss]||'босс')):'';
   if(UI.cmCardMeta)UI.cmCardMeta.textContent='Волн: '+sec.waves.length+bossText+' · Звёзд: '+n+'/3';
@@ -5812,7 +5881,7 @@ function flashShopBtn(){
 }
 function tryShowBossTip(){
   if(!gameRunning) return;
-  if(enemyIntroOpen || gamePaused){
+  if(gamePaused){
     setTimeout(tryShowBossTip, 500);
     return;
   }
@@ -6481,7 +6550,6 @@ window.addEventListener('load', async ()=>{
   canvas=document.getElementById('gameCanvas');
   ctx=canvas.getContext('2d');
   resizeOverlay();
-  window.addEventListener('resize',resizeOverlay);
   cacheUI();
   initMapBackground();
   spriteArt('tex-sand.png'); // фон поля (Э7б) — грузим заранее, чтобы кэш собрался без «плоского» кадра
@@ -6501,20 +6569,13 @@ window.addEventListener('load', async ()=>{
   brickHp=Array.from({length:ROWS},()=>Array(COLS).fill(0));
   concreteHp=Array.from({length:ROWS},()=>Array(COLS).fill(0));
 
-  const resize = () => {
-    // Берем реальные размеры контейнера, чтобы избежать проблем с сайдбарами браузера
-    const cw = canvas.parentElement ? canvas.parentElement.clientWidth : window.innerWidth;
-    const ch = canvas.parentElement ? canvas.parentElement.clientHeight : window.innerHeight;
-
-    // Масштабируем так, чтобы холст занимал 100% доступной высоты
-    const sc = Math.min(cw / W, ch / H);
-    canvas.style.width  = (W * sc) + 'px';
-    canvas.style.height = (H * sc) + 'px';
-    measureGameCanvas(); // ZOOM зависит от CSS-ширины: узкий экран — 1.7, широкий — 1.6
+  const resizeAll = () => {
+    resizeOverlay();
+    resizeGameCanvas();
   };
-  window.addEventListener('resize',resize);
-  window.addEventListener('orientationchange',()=>setTimeout(resize,100));
-  resize();
+  window.addEventListener('resize',resizeAll);
+  window.addEventListener('orientationchange',()=>setTimeout(resizeAll,100));
+  resizeGameCanvas();
 
   window.addEventListener('pointerdown', ()=>{ initAudio(); tryFullscreen(); }, { once:true });
   window.addEventListener('keydown', ()=>{ initAudio(); tryFullscreen(); }, { once:true });
