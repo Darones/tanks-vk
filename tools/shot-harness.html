@@ -25,7 +25,7 @@
   var stage = document.getElementById('stage');
   var errBox = document.getElementById('err');
 
-  // ?touch=1 (и ?sector=N) прокидываем в игру — нужно для тач-эмуляции кадров.
+  // ?touch=1 (Рё ?sector=N) РїСЂРѕРєРёРґС‹РІР°РµРј РІ РёРіСЂСѓ вЂ” РЅСѓР¶РЅРѕ РґР»СЏ С‚Р°С‡-СЌРјСѓР»СЏС†РёРё РєР°РґСЂРѕРІ.
   var extra = [];
   if(q.get('touch') === '1') extra.push('touch=1');
   if(q.get('sector')) extra.push('sector=' + encodeURIComponent(q.get('sector')));
@@ -96,13 +96,13 @@
       var d = doc();
       if(!d || !d.body) return false;
       // #menu is displayed by CSS before the game boots, so treat it as ready
-      // only after boot removed the "Загрузка…" line
+      // only after boot removed the "Р—Р°РіСЂСѓР·РєР°вЂ¦" line
       var menuReady = vs('#menu') && !d.getElementById('menuLoading');
       return vs('#welcomeScreen') || menuReady;
     }, 25000, 'boot (welcome or menu)');
   }
 
-  // Start sector 1 from welcome (v2 flow: «Играть» сразу в бой, обучения нет).
+  // Start sector 1 from welcome (v2 flow: В«РРіСЂР°С‚СЊВ» СЃСЂР°Р·Сѓ РІ Р±РѕР№, РѕР±СѓС‡РµРЅРёСЏ РЅРµС‚).
   function startBattle(){
     return boot().then(function(){
       if(vs('#welcomeScreen')) return clickWhenVisible('#welcomePlayBtn', 12000, 'welcomePlayBtn');
@@ -110,7 +110,7 @@
     }).then(function(){
       return waitFor(function(){ return vs('#shopOpenBtn'); }, 25000, 'battle loaded (shopOpenBtn)');
     }).then(function(){
-      // интро сектора (2.6 с) — ждём, пока оно закроется
+      // РёРЅС‚СЂРѕ СЃРµРєС‚РѕСЂР° (2.6 СЃ) вЂ” Р¶РґС‘Рј, РїРѕРєР° РѕРЅРѕ Р·Р°РєСЂРѕРµС‚СЃСЏ
       return waitFor(function(){
         var el = $('#levelIntro');
         return el && !el.classList.contains('show');
@@ -118,7 +118,7 @@
     });
   }
 
-  // Из боя на карту кампании: #menuBtn -> подтверждение выхода -> карта.
+  // РР· Р±РѕСЏ РЅР° РєР°СЂС‚Сѓ РєР°РјРїР°РЅРёРё: #menuBtn -> РїРѕРґС‚РІРµСЂР¶РґРµРЅРёРµ РІС‹С…РѕРґР° -> РєР°СЂС‚Р°.
   function toMenu(){
     return startBattle()
       .then(function(){ return clickWhenVisible('#menuBtn', 8000, 'menuBtn'); })
@@ -126,7 +126,7 @@
       .then(function(){ return waitFor(function(){ return vs('#campaignMap'); }, 12000, 'campaignMap visible'); });
   }
 
-  // Бой на заданном секторе с прогрессом (Э3б: способности).
+  // Р‘РѕР№ РЅР° Р·Р°РґР°РЅРЅРѕРј СЃРµРєС‚РѕСЂРµ СЃ РїСЂРѕРіСЂРµСЃСЃРѕРј (Р­3Р±: СЃРїРѕСЃРѕР±РЅРѕСЃС‚Рё).
   function startBattleAt(sectorNo, starsObj){
     return startBattle()
       .then(function(){ return waitGameMs(500); })
@@ -144,13 +144,27 @@
       .then(function(){ return waitGameMs(500); });
   }
 
+  // Р­8: РґРѕР¶РґР°С‚СЊСЃСЏ PNG СЃРѕСЃС‚Р°РІР°/Р±Р°С€РЅРё/Р±РѕСЃСЃРѕРІ, РёРЅР°С‡Рµ РєР°РґСЂ СЃРЅРёРјР°РµС‚СЃСЏ СЃ fallback-Р°СЂС‚РѕРј.
+  function waitTrainArt(){
+    return waitFor(function(){
+      var w=stage.contentWindow;
+      try{ return w.eval('artReady(spriteArt("boss-train.png"))&&artReady(spriteArt("tank-turret.png"))'); }catch(e){ return false; }
+    },12000,'train art');
+  }
+  function waitBossArt(){
+    return waitFor(function(){
+      var w=stage.contentWindow;
+      try{ return w.eval('spriteReady("siege")&&spriteReady("twin")'); }catch(e){ return false; }
+    },12000,'boss art');
+  }
+
   var scenarios = {
     welcome: function(){
       return boot().then(function(){
         return waitFor(function(){ return vs('#welcomePlayBtn'); }, 12000, 'welcomePlayBtn visible');
       });
     },
-    // Отладочный параметр ?sector=4&stars=12: карта сразу на секторе 4 с 12 звёздами.
+    // РћС‚Р»Р°РґРѕС‡РЅС‹Р№ РїР°СЂР°РјРµС‚СЂ ?sector=4&stars=12: РєР°СЂС‚Р° СЃСЂР°Р·Сѓ РЅР° СЃРµРєС‚РѕСЂРµ 4 СЃ 12 Р·РІС‘Р·РґР°РјРё.
     mapparam: function(){
       return waitFor(function(){ return vs('#campaignMap') && all('#cmRoute .cmNode').length === 10; }, 25000, 'campaignMap from URL')
         .then(function(){ return waitGameMs(300); })
@@ -165,20 +179,20 @@
         .then(function(){ return clickWhenVisible('#welcomeGear', 6000, 'welcomeGear'); })
         .then(function(){ return waitFor(function(){ return vs('#settingsPanel'); }, 8000, 'settingsPanel'); });
     },
-    // «Купить монеты» с карты открывает панель покупки.
+    // В«РљСѓРїРёС‚СЊ РјРѕРЅРµС‚С‹В» СЃ РєР°СЂС‚С‹ РѕС‚РєСЂС‹РІР°РµС‚ РїР°РЅРµР»СЊ РїРѕРєСѓРїРєРё.
     buycoins: function(){
       return scenarios.map()
         .then(function(){ return clickWhenVisible('#buyCoinsBtn', 6000, 'buyCoinsBtn'); })
         .then(function(){ return waitFor(function(){ return vs('#buyCoinsPanel'); }, 8000, 'buyCoinsPanel'); });
     },
-    // Карта кампании: новый игрок, сектор 1.
+    // РљР°СЂС‚Р° РєР°РјРїР°РЅРёРё: РЅРѕРІС‹Р№ РёРіСЂРѕРє, СЃРµРєС‚РѕСЂ 1.
     map: function(){
       return boot()
         .then(function(){ stage.contentWindow.eval('showCampaignMap()'); hlog('showCampaignMap()'); })
         .then(function(){ return waitFor(function(){ return vs('#campaignMap') && all('#cmRoute .cmNode').length === 10; }, 10000, 'campaignMap 10 nodes'); })
         .then(function(){ return waitGameMs(350); });
     },
-    // Карта на секторе 4 с 12 звёздами (пройденные узлы 1-4).
+    // РљР°СЂС‚Р° РЅР° СЃРµРєС‚РѕСЂРµ 4 СЃ 12 Р·РІС‘Р·РґР°РјРё (РїСЂРѕР№РґРµРЅРЅС‹Рµ СѓР·Р»С‹ 1-4).
     map4: function(){
       return boot()
         .then(function(){
@@ -193,14 +207,14 @@
           if(s.stars !== 12 || s.nodes !== 10 || s.cur !== 1) throw new Error('map4 state wrong: ' + JSON.stringify(s));
         });
     },
-    // Карточка сектора 1 (новый игрок): иллюстрация и «В бой».
+    // РљР°СЂС‚РѕС‡РєР° СЃРµРєС‚РѕСЂР° 1 (РЅРѕРІС‹Р№ РёРіСЂРѕРє): РёР»Р»СЋСЃС‚СЂР°С†РёСЏ Рё В«Р’ Р±РѕР№В».
     mapcard1: function(){
       return scenarios.map()
         .then(function(){ stage.contentWindow.eval('openSectorCard(1)'); hlog('openSectorCard(1)'); })
         .then(function(){ return waitFor(function(){ var el=$('#cmCard'); return el && el.classList.contains('show'); }, 8000, 'sector card'); })
         .then(function(){ return waitGameMs(250); });
     },
-    // Карточка пройденного сектора 3: звёзды, условия, журнал, «Повторить».
+    // РљР°СЂС‚РѕС‡РєР° РїСЂРѕР№РґРµРЅРЅРѕРіРѕ СЃРµРєС‚РѕСЂР° 3: Р·РІС‘Р·РґС‹, СѓСЃР»РѕРІРёСЏ, Р¶СѓСЂРЅР°Р», В«РџРѕРІС‚РѕСЂРёС‚СЊВ».
     mapcard: function(){
       return scenarios.map4()
         .then(function(){ return waitGameMs(150); })
@@ -209,10 +223,10 @@
         .then(function(){
           var t = stage.contentWindow.eval('document.getElementById("cmCardAction").textContent');
           hlog('card action=' + t);
-          if(t !== 'Повторить') throw new Error('card action should be Повторить, got ' + t);
+          if(t !== 'РџРѕРІС‚РѕСЂРёС‚СЊ') throw new Error('card action should be РџРѕРІС‚РѕСЂРёС‚СЊ, got ' + t);
         });
     },
-    // Финальный экран «Вышел к своим»: сектор 10 пройден.
+    // Р¤РёРЅР°Р»СЊРЅС‹Р№ СЌРєСЂР°РЅ В«Р’С‹С€РµР» Рє СЃРІРѕРёРјВ»: СЃРµРєС‚РѕСЂ 10 РїСЂРѕР№РґРµРЅ.
     victory: function(){
       return startBattle()
         .then(function(){ return waitGameMs(900); })
@@ -223,7 +237,7 @@
         .then(function(){ return waitFor(function(){ return vs('#campaignVictory'); }, 8000, 'campaignVictory'); })
         .then(function(){ return waitGameMs(300); });
     },
-    // Поток с прогрессом: Welcome → «Играть» → карта, текущий узел подсвечен.
+    // РџРѕС‚РѕРє СЃ РїСЂРѕРіСЂРµСЃСЃРѕРј: Welcome в†’ В«РРіСЂР°С‚СЊВ» в†’ РєР°СЂС‚Р°, С‚РµРєСѓС‰РёР№ СѓР·РµР» РїРѕРґСЃРІРµС‡РµРЅ.
     flow: function(){
       return boot()
         .then(function(){
@@ -238,7 +252,7 @@
           if(s.cur !== '4') throw new Error('current node ' + s.cur);
         });
     },
-    // Магазин → «На карту» (через подтверждение) ведёт на карту.
+    // РњР°РіР°Р·РёРЅ в†’ В«РќР° РєР°СЂС‚СѓВ» (С‡РµСЂРµР· РїРѕРґС‚РІРµСЂР¶РґРµРЅРёРµ) РІРµРґС‘С‚ РЅР° РєР°СЂС‚Сѓ.
     shopexit: function(){
       return startBattle()
         .then(function(){ return waitGameMs(700); })
@@ -248,7 +262,7 @@
         .then(function(){ return clickWhenVisible('#exitConfirmYes', 6000, 'exitConfirmYes'); })
         .then(function(){ return waitFor(function(){ return vs('#campaignMap'); }, 10000, 'campaignMap'); });
     },
-    // Клавиатура на карте: стрелки водят фокус по узлам, Enter открывает карточку, Esc закрывает.
+    // РљР»Р°РІРёР°С‚СѓСЂР° РЅР° РєР°СЂС‚Рµ: СЃС‚СЂРµР»РєРё РІРѕРґСЏС‚ С„РѕРєСѓСЃ РїРѕ СѓР·Р»Р°Рј, Enter РѕС‚РєСЂС‹РІР°РµС‚ РєР°СЂС‚РѕС‡РєСѓ, Esc Р·Р°РєСЂС‹РІР°РµС‚.
     keyboard: function(){
       function key(code){
         stage.contentWindow.eval('document.dispatchEvent(new KeyboardEvent("keydown",{code:"'+code+'",bubbles:true,cancelable:true}))');
@@ -264,7 +278,7 @@
         .then(function(){
           var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({open:document.getElementById("cmCard").classList.contains("show"),act:document.getElementById("cmCardAction").textContent,dis:document.getElementById("cmCardAction").disabled})'));
           hlog('locked card ' + JSON.stringify(s));
-          if(!s.open || s.act !== 'Закрыто' || s.dis !== true) throw new Error('locked card wrong');
+          if(!s.open || s.act !== 'Р—Р°РєСЂС‹С‚Рѕ' || s.dis !== true) throw new Error('locked card wrong');
           key('Escape'); return waitGameMs(150);
         })
         .then(function(){
@@ -275,10 +289,10 @@
         .then(function(){
           var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({open:document.getElementById("cmCard").classList.contains("show"),act:document.getElementById("cmCardAction").textContent})'));
           hlog('current card ' + JSON.stringify(s));
-          if(!s.open || s.act !== 'В бой') throw new Error('current card wrong: ' + JSON.stringify(s));
+          if(!s.open || s.act !== 'Р’ Р±РѕР№') throw new Error('current card wrong: ' + JSON.stringify(s));
         });
     },
-    // После сектора: итог → реликвия → «На карту» → карта, следующий узел текущий.
+    // РџРѕСЃР»Рµ СЃРµРєС‚РѕСЂР°: РёС‚РѕРі в†’ СЂРµР»РёРєРІРёСЏ в†’ В«РќР° РєР°СЂС‚СѓВ» в†’ РєР°СЂС‚Р°, СЃР»РµРґСѓСЋС‰РёР№ СѓР·РµР» С‚РµРєСѓС‰РёР№.
     afterwin: function(){
       return startBattle()
         .then(function(){ return waitGameMs(700); })
@@ -293,7 +307,7 @@
           if(s.sector !== 2 || s.cur !== '2') throw new Error('after win state ' + JSON.stringify(s));
         });
     },
-    // Карточка сектора 4 с артом (Э7в): ждём, пока PNG подгрузится в .cmCardArt.
+    // РљР°СЂС‚РѕС‡РєР° СЃРµРєС‚РѕСЂР° 4 СЃ Р°СЂС‚РѕРј (Р­7РІ): Р¶РґС‘Рј, РїРѕРєР° PNG РїРѕРґРіСЂСѓР·РёС‚СЃСЏ РІ .cmCardArt.
     mapcard4: function(){
       return scenarios.map4()
         .then(function(){ return waitGameMs(150); })
@@ -301,7 +315,7 @@
         .then(function(){ return waitFor(function(){ var el=$('#cmCardArt'); return el && el.style.display==='block' && /sector-04/.test(el.style.backgroundImage); }, 8000, 'sector 4 art'); })
         .then(function(){ return waitGameMs(200); });
     },
-    // Карточка сектора 6 с артом (Э7в).
+    // РљР°СЂС‚РѕС‡РєР° СЃРµРєС‚РѕСЂР° 6 СЃ Р°СЂС‚РѕРј (Р­7РІ).
     mapcard6: function(){
       return scenarios.map4()
         .then(function(){ return waitGameMs(150); })
@@ -309,7 +323,7 @@
         .then(function(){ return waitFor(function(){ var el=$('#cmCardArt'); return el && el.style.display==='block' && /sector-06/.test(el.style.backgroundImage); }, 8000, 'sector 6 art'); })
         .then(function(){ return waitGameMs(200); });
     },
-    // Масштаб врагов рядом с игроком: четыре тира в кадре, без спавн-анимации.
+    // РњР°СЃС€С‚Р°Р± РІСЂР°РіРѕРІ СЂСЏРґРѕРј СЃ РёРіСЂРѕРєРѕРј: С‡РµС‚С‹СЂРµ С‚РёСЂР° РІ РєР°РґСЂРµ, Р±РµР· СЃРїР°РІРЅ-Р°РЅРёРјР°С†РёРё.
     enemysquad: function(){
       return startBattle()
         .then(function(){ return waitGameMs(700); })
@@ -319,7 +333,7 @@
           return waitGameMs(350);
         });
     },
-    // Всплывающие карточки справа сверху: новый враг + награда, бой не на паузе.
+    // Р’СЃРїР»С‹РІР°СЋС‰РёРµ РєР°СЂС‚РѕС‡РєРё СЃРїСЂР°РІР° СЃРІРµСЂС…Сѓ: РЅРѕРІС‹Р№ РІСЂР°Рі + РЅР°РіСЂР°РґР°, Р±РѕР№ РЅРµ РЅР° РїР°СѓР·Рµ.
     enemycard: function(){
       return startBattle()
         .then(function(){ return waitGameMs(900); })
@@ -338,7 +352,7 @@
           if(Math.abs(Number(s.op) - 0.5) > 0.01) throw new Error('card opacity ' + s.op);
         });
     },
-    // Автоскрытие карточки через 5 секунд.
+    // РђРІС‚РѕСЃРєСЂС‹С‚РёРµ РєР°СЂС‚РѕС‡РєРё С‡РµСЂРµР· 5 СЃРµРєСѓРЅРґ.
     notiffade: function(){
       return startBattle()
         .then(function(){ return waitGameMs(900); })
@@ -353,7 +367,7 @@
           if(n !== 0) throw new Error('card did not auto-hide: ' + n);
         });
     },
-    // Замер стоимости draw() на текущем размере канваса (Э7в).
+    // Р—Р°РјРµСЂ СЃС‚РѕРёРјРѕСЃС‚Рё draw() РЅР° С‚РµРєСѓС‰РµРј СЂР°Р·РјРµСЂРµ РєР°РЅРІР°СЃР° (Р­7РІ).
     perf: function(){
       return startBattle()
         .then(function(){ return waitGameMs(1200); })
@@ -386,7 +400,7 @@
           if(s.ng !== 1 || s.sector !== 1 || s.playing !== 1 || s.relics !== 0 || s.stars < 27) throw new Error('ng+ state ' + JSON.stringify(s));
         });
     },
-    // Повтор пройденного сектора не откатывает прогресс и не снижает звёзды.
+    // РџРѕРІС‚РѕСЂ РїСЂРѕР№РґРµРЅРЅРѕРіРѕ СЃРµРєС‚РѕСЂР° РЅРµ РѕС‚РєР°С‚С‹РІР°РµС‚ РїСЂРѕРіСЂРµСЃСЃ Рё РЅРµ СЃРЅРёР¶Р°РµС‚ Р·РІС‘Р·РґС‹.
     retry: function(){
       return startBattle()
         .then(function(){ return waitGameMs(600); })
@@ -396,7 +410,7 @@
         })
         .then(function(){
           var act = stage.contentWindow.eval('document.getElementById("cmCardAction").textContent');
-          if(act !== 'Повторить') throw new Error('replay card action=' + act);
+          if(act !== 'РџРѕРІС‚РѕСЂРёС‚СЊ') throw new Error('replay card action=' + act);
           stage.contentWindow.eval('closeSectorCard(); startSector(2)');
         })
         .then(function(){
@@ -425,7 +439,7 @@
         .then(function(){ return clickWhenVisible('#achBtn', 8000, 'achBtn'); })
         .then(function(){ return waitFor(function(){ return vs('#achievementPanel'); }, 10000, 'achievementPanel'); });
     },
-    // Дейли-награда: кнопка открывается с 3-го сектора.
+    // Р”РµР№Р»Рё-РЅР°РіСЂР°РґР°: РєРЅРѕРїРєР° РѕС‚РєСЂС‹РІР°РµС‚СЃСЏ СЃ 3-РіРѕ СЃРµРєС‚РѕСЂР°.
     daily: function(){
       return toMenu()
         .then(function(){
@@ -454,13 +468,13 @@
         .then(function(){ return clickWhenVisible('#shopOpenBtn', 6000, 'shopOpenBtn click'); })
         .then(function(){ return waitFor(function(){ return vs('#shopPanel'); }, 8000, 'shopPanel'); });
     },
-    // Магазин на вкладке «Снабжение» (Э3).
+    // РњР°РіР°Р·РёРЅ РЅР° РІРєР»Р°РґРєРµ В«РЎРЅР°Р±Р¶РµРЅРёРµВ» (Р­3).
     shopsupply: function(){
       return scenarios.shop()
         .then(function(){ return clickWhenVisible('#shopTabs .tab[data-tab="supply"]', 6000, 'supply tab'); })
         .then(function(){ return waitFor(function(){ return $('#tabContent .skill-btn'); }, 8000, 'supply skills'); });
     },
-    // Магазин на вкладке «Умения» (Э3б).
+    // РњР°РіР°Р·РёРЅ РЅР° РІРєР»Р°РґРєРµ В«РЈРјРµРЅРёСЏВ» (Р­3Р±).
     shopabilities: function(){
       return startBattleAt(5, {1:3,2:3})
         .then(function(){ stage.contentWindow.eval('coins=12000'); return waitGameMs(100); })
@@ -469,7 +483,7 @@
         .then(function(){ return clickWhenVisible('#shopTabs .tab[data-tab="abilities"]', 6000, 'abilities tab'); })
         .then(function(){ return waitFor(function(){ return $('#tabContent .skill-btn'); }, 8000, 'ability rows'); });
     },
-    // Магазин «Умения» в первом секторе: вкладка видна, бесплатные заперты, платные доступны.
+    // РњР°РіР°Р·РёРЅ В«РЈРјРµРЅРёСЏВ» РІ РїРµСЂРІРѕРј СЃРµРєС‚РѕСЂРµ: РІРєР»Р°РґРєР° РІРёРґРЅР°, Р±РµСЃРїР»Р°С‚РЅС‹Рµ Р·Р°РїРµСЂС‚С‹, РїР»Р°С‚РЅС‹Рµ РґРѕСЃС‚СѓРїРЅС‹.
     shopabilities1: function(){
       return startBattle()
         .then(function(){ return waitGameMs(800); })
@@ -478,7 +492,7 @@
         .then(function(){ return clickWhenVisible('#shopTabs .tab[data-tab="abilities"]', 6000, 'abilities tab'); })
         .then(function(){ return waitFor(function(){ return $('#tabContent .skill-btn'); }, 8000, 'ability rows'); });
     },
-    // Сектор 1: кнопок способностей нет вообще.
+    // РЎРµРєС‚РѕСЂ 1: РєРЅРѕРїРѕРє СЃРїРѕСЃРѕР±РЅРѕСЃС‚РµР№ РЅРµС‚ РІРѕРѕР±С‰Рµ.
     abilities1: function(){
       return startBattle()
         .then(function(){ return waitGameMs(800); })
@@ -490,7 +504,7 @@
           if(res.bar !== 'none') throw new Error('ability bar visible in sector 1');
         });
     },
-    // Сектор 2: одна способность (Рывок) в HUD.
+    // РЎРµРєС‚РѕСЂ 2: РѕРґРЅР° СЃРїРѕСЃРѕР±РЅРѕСЃС‚СЊ (Р С‹РІРѕРє) РІ HUD.
     abilities2: function(){
       return startBattleAt(2, {1:3})
         .then(function(){
@@ -499,7 +513,7 @@
           if(n !== 1) throw new Error('sector 2 expected 1 ability, got ' + n);
         });
     },
-    // Сектор 3: две способности и кулдаун на первой.
+    // РЎРµРєС‚РѕСЂ 3: РґРІРµ СЃРїРѕСЃРѕР±РЅРѕСЃС‚Рё Рё РєСѓР»РґР°СѓРЅ РЅР° РїРµСЂРІРѕР№.
     abilities3: function(){
       return startBattleAt(3, {1:3,2:3})
         .then(function(){
@@ -513,7 +527,7 @@
           if(n !== 2) throw new Error('sector 3 expected 2 abilities, got ' + n);
         });
     },
-    // ПК: направление снаряда строго по корпусу.
+    // РџРљ: РЅР°РїСЂР°РІР»РµРЅРёРµ СЃРЅР°СЂСЏРґР° СЃС‚СЂРѕРіРѕ РїРѕ РєРѕСЂРїСѓСЃСѓ.
     pcaim: function(){
       return startBattle()
         .then(function(){ return waitGameMs(900); })
@@ -524,7 +538,7 @@
           if(res.diff > 1e-6) throw new Error('PC bullet not along body: ' + res.diff);
         });
     },
-    // Тач (?touch=1): ассист доводит снаряд по врагу в пределах ±8°.
+    // РўР°С‡ (?touch=1): Р°СЃСЃРёСЃС‚ РґРѕРІРѕРґРёС‚ СЃРЅР°СЂСЏРґ РїРѕ РІСЂР°РіСѓ РІ РїСЂРµРґРµР»Р°С… В±8В°.
     touchassist: function(){
       return startBattle()
         .then(function(){ return waitGameMs(900); })
@@ -536,25 +550,25 @@
           if(res.diffDeg > 0.2) throw new Error('assist did not snap bullet: ' + res.diffDeg);
         });
     },
-    // Всплывающий текст бонуса «Ярость 8 с».
+    // Р’СЃРїР»С‹РІР°СЋС‰РёР№ С‚РµРєСЃС‚ Р±РѕРЅСѓСЃР° В«РЇСЂРѕСЃС‚СЊ 8 СЃВ».
     bonus: function(){
       return startBattle()
         .then(function(){ return waitGameMs(1200); })
         .then(function(){
-          stage.contentWindow.eval("var _p=players[0]; var _pw=new Powerup(_p.x+30,_p.y,'fury'); powerups.push(_pw); _pw.apply(_p); floaters.push(new Floater(_p.x,_p.y-64,'Ярость 8 с','#ff6644',600)); 'bonus'");
+          stage.contentWindow.eval("var _p=players[0]; var _pw=new Powerup(_p.x+30,_p.y,'fury'); powerups.push(_pw); _pw.apply(_p); floaters.push(new Floater(_p.x,_p.y-64,'РЇСЂРѕСЃС‚СЊ 8 СЃ','#ff6644',600)); 'bonus'");
           hlog('bonus applied');
         })
         .then(function(){ return waitGameMs(200); });
     },
-    // Бой сектора 1 ровно на 3-й секунде игрового времени.
+    // Р‘РѕР№ СЃРµРєС‚РѕСЂР° 1 СЂРѕРІРЅРѕ РЅР° 3-Р№ СЃРµРєСѓРЅРґРµ РёРіСЂРѕРІРѕРіРѕ РІСЂРµРјРµРЅРё.
     battle3: function(){
       return startBattle().then(function(){ return waitGameMs(3000); });
     },
-    // HUD и бой через 12 секунд игрового времени.
+    // HUD Рё Р±РѕР№ С‡РµСЂРµР· 12 СЃРµРєСѓРЅРґ РёРіСЂРѕРІРѕРіРѕ РІСЂРµРјРµРЅРё.
     hud12: function(){
       return startBattle().then(function(){ return waitGameMs(12000); });
     },
-    // Экран итога сектора: вызываем sectorComplete() в окне игры.
+    // Р­РєСЂР°РЅ РёС‚РѕРіР° СЃРµРєС‚РѕСЂР°: РІС‹Р·С‹РІР°РµРј sectorComplete() РІ РѕРєРЅРµ РёРіСЂС‹.
     sectorDone: function(){
       return startBattle()
         .then(function(){ return waitGameMs(1500); })
@@ -565,7 +579,7 @@
         })
         .then(function(){ return waitFor(function(){ return vs('#levelComplete'); }, 8000, 'levelComplete'); });
     },
-    // Итог с 3 звёздами: оба груза собраны.
+    // РС‚РѕРі СЃ 3 Р·РІС‘Р·РґР°РјРё: РѕР±Р° РіСЂСѓР·Р° СЃРѕР±СЂР°РЅС‹.
     sectorDoneCrates: function(){
       return startBattle()
         .then(function(){ return waitGameMs(1500); })
@@ -576,7 +590,7 @@
         })
         .then(function(){ return waitFor(function(){ return vs('#levelComplete'); }, 8000, 'levelComplete'); });
     },
-    // Смерть -> респавн через 2 с, в HUD две жизни.
+    // РЎРјРµСЂС‚СЊ -> СЂРµСЃРїР°РІРЅ С‡РµСЂРµР· 2 СЃ, РІ HUD РґРІРµ Р¶РёР·РЅРё.
     death: function(){
       return startBattle()
         .then(function(){ return waitGameMs(800); })
@@ -589,14 +603,14 @@
           if(!(s.deaths === 1 && s.alive === true)) throw new Error('respawn failed ' + JSON.stringify(s));
         });
     },
-    // Третья смерть -> экран «СЕКТОР ПРОВАЛЕН».
+    // РўСЂРµС‚СЊСЏ СЃРјРµСЂС‚СЊ -> СЌРєСЂР°РЅ В«РЎР•РљРўРћР  РџР РћР’РђР›Р•РќВ».
     fail: function(){
       return startBattle()
         .then(function(){ return waitGameMs(800); })
         .then(function(){ stage.contentWindow.eval('sectorDeaths=2; players[0].die()'); hlog('third death'); })
         .then(function(){ return waitFor(function(){ return vs('#gameOver'); }, 8000, 'gameOver visible'); });
     },
-    // Подсказка магазина: второй фраг в секторе 1 включает мигание.
+    // РџРѕРґСЃРєР°Р·РєР° РјР°РіР°Р·РёРЅР°: РІС‚РѕСЂРѕР№ С„СЂР°Рі РІ СЃРµРєС‚РѕСЂРµ 1 РІРєР»СЋС‡Р°РµС‚ РјРёРіР°РЅРёРµ.
     flash: function(){
       return startBattle()
         .then(function(){ return waitGameMs(500); })
@@ -609,6 +623,349 @@
           var has = w.document.getElementById('shopOpenBtn').classList.contains('flash');
           hlog('shop flash=' + has + ' kills=' + w.eval('kills'));
           if(!has) throw new Error('shop button did not flash');
+        });
+    },
+    // Р­8: Р±СЂРѕРЅРµРїРѕРµР·Рґ РЅР° 5-Р№ РІРѕР»РЅРµ СЃРµРєС‚РѕСЂР° 5, Р±Р°С€РЅСЏ РІР°РіРѕРЅР° СЃРјРѕС‚СЂРёС‚ РЅР° РёРіСЂРѕРєР°.
+    trainboss: function(){
+      return startBattleAt(5, {1:3,2:3})
+        .then(waitTrainArt)
+        .then(function(){ return waitGameMs(250); })
+        .then(function(){
+          stage.contentWindow.eval('wave=4; waveTotal=SECTORS[4].waves.length; startWave(); UI.bossWarning.style.display="none"; enemiesToSpawn=0; enemies=[]; var _p=players[0]; _p.x=401; _p.y=560; _p.bodyAngle=-Math.PI/2; trainBoss.x=500; trainBoss.turretCd=0; trainBoss.aimTimer=0; "train"');
+          hlog('train wave started');
+          return waitGameMs(900);
+        })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({alive:!!trainBoss,y:trainBoss&&trainBoss.y,dir:trainBoss&&trainBoss.dir,turret:trainBoss&&trainBoss.turretAngle,hp:trainBoss&&trainBoss.hp,max:trainBoss&&trainBoss.maxHp,wave:wave})'));
+          hlog('train ' + JSON.stringify(s));
+          if(!s.alive || s.y !== 375) throw new Error('train not on rails: ' + JSON.stringify(s));
+          if(s.wave !== 5) throw new Error('train wave ' + s.wave);
+        });
+    },
+    // Р­8: РїРѕРїР°РґР°РЅРёРµ РёРіСЂРѕРєР° РІ Р±СЂРѕРЅРµРїРѕРµР·Рґ вЂ” РІРµСЂС…РЅСЏСЏ HP-РїРѕР»РѕСЃР° СѓРјРµРЅСЊС€РёР»Р°СЃСЊ.
+    trainhit: function(){
+      return startBattleAt(5, {1:3,2:3})
+        .then(waitTrainArt)
+        .then(function(){ return waitGameMs(250); })
+        .then(function(){
+          stage.contentWindow.eval('wave=4; waveTotal=6; startWave(); UI.bossWarning.style.display="none"; enemiesToSpawn=0; enemies=[]; var _p=players[0]; _p.x=401; _p.y=560; _p.bodyAngle=-Math.PI/2; trainBoss.x=500; trainBoss.turretCd=99999; trainBoss.aimTimer=0; trainBoss.hp=620; currentWeaponIds[0]="rocket"; "train"');
+          return waitGameMs(250);
+        })
+        .then(function(){
+          var w = stage.contentWindow;
+          var before = Number(w.eval('trainBoss.hp'));
+          w.eval('players[0].fireCooldown=0; players[0].fire(); "shot"');
+          hlog('train hp before=' + before);
+          return waitGameMs(600).then(function(){ return before; });
+        })
+        .then(function(before){
+          var after = Number(stage.contentWindow.eval('trainBoss.hp'));
+          hlog('train hp after=' + after);
+          if(!(after < before)) throw new Error('train hp not reduced: ' + before + ' -> ' + after);
+        });
+    },
+    // Р­8: РіРёР±РµР»СЊ Р±СЂРѕРЅРµРїРѕРµР·РґР° вЂ” РІР·СЂС‹РІ РїРѕ РІСЃРµР№ РґР»РёРЅРµ, РґС‹Рј, РґСЂРѕРї.
+    trainexplode: function(){
+      return startBattleAt(5, {1:3,2:3})
+        .then(waitTrainArt)
+        .then(function(){ return waitGameMs(250); })
+        .then(function(){
+          stage.contentWindow.eval('wave=4; waveTotal=6; startWave(); UI.bossWarning.style.display="none"; enemiesToSpawn=0; enemies=[]; var _p=players[0]; _p.x=401; _p.y=560; trainBoss.x=500; trainBoss.turretCd=99999; trainBoss.hp=120; "train low"');
+          return waitGameMs(250);
+        })
+        .then(function(){
+          stage.contentWindow.eval('trainBoss.takeDamage(200); var _c=document.getElementById("notifColumn"); if(_c)_c.innerHTML=""; "boom"');
+          hlog('train destroyed');
+          return waitGameMs(220);
+        })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({train:!!trainBoss,parts:particles.length,drops:powerups.length})'));
+          hlog('after boom ' + JSON.stringify(s));
+          if(s.train) throw new Error('train still alive');
+          if(s.parts < 100) throw new Error('too few explosion particles: ' + s.parts);
+        });
+    },
+    // Р­8: СЃРµРєС‚РѕСЂ 9, РІРѕР»РЅР° 6 вЂ” Р±РѕСЃСЃ siege.
+    boss9: function(){
+      return startBattleAt(9, {1:3,2:3,3:3,4:3,5:3,6:3,7:3,8:3})
+        .then(waitBossArt)
+        .then(function(){ return waitGameMs(250); })
+        .then(function(){
+          stage.contentWindow.eval('save.seenEnemies.boss=true; wave=5; waveTotal=SECTORS[8].waves.length; startWave(); UI.bossWarning.style.display="none"; "boss9"');
+          return waitGameMs(450);
+        })
+        .then(function(){
+          var w = stage.contentWindow;
+          w.eval('enemies=enemies.filter(function(e){return e.isBoss;}); enemiesToSpawn=0; enemyBullets=[]; var _p=players[0]; _p.x=500; _p.y=560; if(enemies[0]){ enemies[0].x=520; enemies[0].y=410; enemies[0].spawnTime=0; enemies[0].shootCooldown=9999; enemies[0].bodyAngle=Math.PI/2; enemies[0].speed=0; enemies[0].update=function(){}; } "placed"');
+          return waitGameMs(250);
+        })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({n:enemies.length,kind:enemies[0]&&enemies[0].bossKind,wave:wave})'));
+          hlog('boss9 ' + JSON.stringify(s));
+          if(s.n !== 1 || s.kind !== 'siege') throw new Error('siege boss missing: ' + JSON.stringify(s));
+          if(s.wave !== 6) throw new Error('boss9 wave ' + s.wave);
+        });
+    },
+    // Р­8: СЃРµРєС‚РѕСЂ 10, РІРѕР»РЅР° 6 вЂ” РґРІР° twin СЂСЏРґРѕРј.
+    boss10: function(){
+      return startBattleAt(10, {1:3,2:3,3:3,4:3,5:3,6:3,7:3,8:3,9:3})
+        .then(waitBossArt)
+        .then(function(){ return waitGameMs(250); })
+        .then(function(){
+          stage.contentWindow.eval('save.seenEnemies.boss=true; wave=5; waveTotal=SECTORS[9].waves.length; startWave(); UI.bossWarning.style.display="none"; "boss10"');
+          return waitGameMs(450);
+        })
+        .then(function(){
+          var w = stage.contentWindow;
+          w.eval('enemies=enemies.filter(function(e){return e.isBoss;}); enemiesToSpawn=0; enemyBullets=[]; var _p=players[0]; _p.x=500; _p.y=560; for(var i=0;i<enemies.length;i++){ enemies[i].x=400+i*200; enemies[i].y=410; enemies[i].spawnTime=0; enemies[i].shootCooldown=9999; enemies[i].bodyAngle=Math.PI/2; enemies[i].speed=0; enemies[i].update=function(){}; } "placed"');
+          return waitGameMs(250);
+        })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({n:enemies.length,kinds:enemies.map(function(e){return e.bossKind;}),wave:wave})'));
+          hlog('boss10 ' + JSON.stringify(s));
+          if(s.n !== 2 || s.kinds.join(',') !== 'twin,twin') throw new Error('double twin missing: ' + JSON.stringify(s));
+          if(s.wave !== 6) throw new Error('boss10 wave ' + s.wave);
+        });
+    },
+    // Р­8 runtime-РїСЂРѕР±Р°: РґРІРёР¶РµРЅРёРµ, РЅРµР·Р°РІРёСЃРёРјР°СЏ Р±Р°С€РЅСЏ, РѕР±С‰РёР№ HP, РіРёР±РµР»СЊ, Р·Р°РєСЂС‹С‚РёРµ РІРѕР»РЅС‹.
+    // Р­10: СЂРёРєРѕС€РµС‚ вЂ” РїСЂРѕР±Р° С‚СЂС‘С… РїРѕРїР°РґР°РЅРёР№ Рё РєР°РґСЂ СЃ РёСЃРєСЂР°РјРё/СЃР»РµРґРѕРј/РїРѕРґСЃРєР°Р·РєРѕР№.
+    ricochet: function(){
+      return startBattleAt(8, {1:3,2:3,3:3,4:3,5:3,6:3,7:3})
+        .then(function(){ return waitGameMs(700); })
+        .then(function(){
+          var w = stage.contentWindow;
+          w.eval('wave=2; spawning=false; waveTimer=999; enemies=[]; enemyBullets=[]; bullets=[]; particles=[]; wrecks=[]; trainBoss=null; gamePaused=false; gameRunning=false;');
+          // РћРґРёРЅ СЃРЅР°СЂСЏРґ РјРµР¶РґСѓ Р±РµС‚РѕРЅРЅС‹РјРё РїР»РёС‚Р°РјРё x=400 Рё x=500 (СЂСЏРґ 3, y=180):
+          // 1-Рµ Рё 2-Рµ РїРѕРїР°РґР°РЅРёСЏ вЂ” РѕС‚СЃРєРѕРє, 3-Рµ вЂ” РіР°С€РµРЅРёРµ.
+          var probe = JSON.parse(w.eval(
+            'bullets=[]; particles=[];' +
+            'var _pb=new Bullet(470,180,Math.PI,6,20,"player0",0,1,false,0,180,false); bullets=[_pb];' +
+            'var _log=[]; for(var i=0;i<160&&_pb.life>0;i++){ _pb.update(1); if(_pb.bounces>_log.length+0&&_pb.bounces<=2){ _log.push({n:_pb.bounces,vx:Math.round(_pb.vx),dmg:_pb.damage}); } }' +
+            'JSON.stringify({log:_log,life:_pb.life,bounces:_pb.bounces})'
+          ));
+          hlog('ricoprobe ' + JSON.stringify(probe));
+          if(probe.log.length !== 2) throw new Error('probe bounces=' + probe.log.length);
+          if(!(probe.log[0].vx > 0 && probe.log[1].vx < 0)) throw new Error('probe dirs ' + JSON.stringify(probe.log));
+          if(probe.log[0].dmg !== 16 || probe.log[1].dmg !== 13) throw new Error('probe dmg ' + JSON.stringify(probe.log));
+          if(probe.life > 0) throw new Error('third hit did not extinguish');
+          // РљР°РґСЂ: СЃРІРµР¶РёР№ СЃРЅР°СЂСЏРґ, РїРµСЂРІС‹Р№ РѕС‚СЃРєРѕРє, РїР°СѓР·Р° РЅР° РёСЃРєСЂР°С….
+          var state = JSON.parse(w.eval(
+            'particles=[]; bullets=[]; save.seenRicochetTip=false; gameRunning=true;' +
+            'var _p=players[0]; _p.x=450; _p.y=300; _p.bodyAngle=-Math.PI/2; _p.invincible=0;' +
+            'camX=450; camY=260;' +
+            'var _b=new Bullet(470,180,Math.PI,6,20,"player0",0,1,false,0,180,false); bullets=[_b];' +
+            'for(var i=0;i<40&&_b.life>0;i++){ _b.update(1); if(_b.bounces>0)break; }' +
+            'gamePaused=true;' +
+            'JSON.stringify({bounces:_b.bounces,x:Math.round(_b.x),vx:Math.round(_b.vx)})'
+          ));
+          hlog('ricoshot ' + JSON.stringify(state));
+          if(state.bounces !== 1 || state.vx <= 0) throw new Error('shot did not ricochet');
+          return waitGameMs(450);
+        });
+    },
+    // Р­10: РѕСЃС‚РѕРІ РІСЂР°РіР° РІ Р±РѕСЋ (СЂРµР°Р»СЊРЅР°СЏ СЃРјРµСЂС‚СЊ EnemyTank).
+    wreck: function(){
+      return startBattleAt(8, {1:3,2:3,3:3,4:3,5:3,6:3,7:3})
+        .then(function(){ return waitGameMs(700); })
+        .then(function(){
+          var w = stage.contentWindow;
+          var s = JSON.parse(w.eval(
+            'wave=2; spawning=false; waveTimer=999; enemies=[]; bullets=[]; enemyBullets=[]; particles=[]; wrecks=[]; trainBoss=null; gamePaused=false;' +
+            'achievements.k1=true;' +
+            'var _e=new EnemyTank(430,300,2,false,1,null); _e.spawnTime=0; _e.hp=1; enemies.push(_e); _e.takeDamage(999);' +
+            'var _p=players[0]; _p.x=370; _p.y=300; _p.bodyAngle=0; _p.invincible=0; camX=400; camY=300;' +
+            'floaters=[]; particles=[]; powerups=[]; gamePaused=true;' +
+            'JSON.stringify({wrecks:wrecks.length,key:wrecks[0]&&wrecks[0].key})'
+          ));
+          hlog('wreck ' + JSON.stringify(s));
+          if(s.wrecks !== 1 || !s.key) throw new Error('no wreck after kill: ' + s.wrecks);
+          return waitGameMs(450);
+        });
+    },
+    // Р­10: РѕСЃС‚РѕРІ СЃРґРІРёРЅСѓС‚ РєРѕСЂРїСѓСЃРѕРј РёРіСЂРѕРєР°.
+    wreckpush: function(){
+      return startBattleAt(8, {1:3,2:3,3:3,4:3,5:3,6:3,7:3})
+        .then(function(){ return waitGameMs(700); })
+        .then(function(){
+          var w = stage.contentWindow;
+          var s = JSON.parse(w.eval(
+            'wave=2; spawning=false; waveTimer=999; enemies=[]; bullets=[]; enemyBullets=[]; particles=[]; wrecks=[]; trainBoss=null; gamePaused=false;' +
+            'achievements.k1=true;' +
+            'var _e=new EnemyTank(430,300,2,false,1,null); _e.spawnTime=0; _e.hp=1; enemies.push(_e); _e.takeDamage(999);' +
+            'var _p=players[0]; _p.x=380; _p.y=300; _p.bodyAngle=0; _p.invincible=0; _p.input.up=true;' +
+            'var _w=wrecks[0], _x0=_w?Math.round(_w.x):0;' +
+            'for(var i=0;i<34;i++)_p.update(1);' +
+            '_p.input.up=false; floaters=[]; particles=[]; powerups=[]; gamePaused=true;' +
+            'JSON.stringify({x0:_x0,x1:_w?Math.round(_w.x):0,gap:_w?Math.round(dist(_p.x,_p.y,_w.x,_w.y)):0,min:_p.radius+(_w?_w.radius:0)})'
+          ));
+          hlog('wreckpush ' + JSON.stringify(s));
+          if(!(s.x1 > s.x0 + 8)) throw new Error('wreck not pushed: ' + s.x0 + ' -> ' + s.x1);
+          if(s.gap < s.min - 1) throw new Error('wreck overlaps player: gap=' + s.gap);
+          return waitGameMs(400);
+        });
+    },
+    // Р­10: РїРѕР»РѕСЃР° HP Р±СЂРѕРЅРµРїРѕРµР·РґР° РЅР° 360px РЅРµ РїРµСЂРµРєСЂС‹РІР°РµС‚ РІРµСЂС…РЅРёРµ РєРЅРѕРїРєРё.
+    bosstrain360: function(){
+      return startBattleAt(5, {1:3,2:3})
+        .then(waitTrainArt)
+        .then(function(){ return waitGameMs(250); })
+        .then(function(){
+          stage.contentWindow.eval('wave=4; waveTotal=5; startWave(); UI.bossWarning.style.display="none"; enemiesToSpawn=0; enemies=[]; trainBoss.x=500; gamePaused=false;');
+          return waitGameMs(500);
+        })
+        .then(function(){
+          var w = stage.contentWindow;
+          var s = JSON.parse(w.eval('JSON.stringify({cw:canvasCssW,barW:Math.min(canvasCssW*0.7,420),barY:canvasCssW<480?96:30,shop:{x:65,y:18,w:44,h:44},slotTop:25,slotBot:85})'));
+          hlog('bossbar ' + JSON.stringify(s));
+          if(s.cw >= 480) throw new Error('scenario expects narrow width, cw=' + s.cw);
+          if(s.barY < 90 || s.barW > 420) throw new Error('boss bar geometry wrong: ' + JSON.stringify(s));
+          return waitGameMs(400);
+        });
+    },
+    // Э10: живой выстрел игрока в бетонную плиту — отскок в игровом цикле.
+    ricolive: function(){
+      return startBattleAt(8, {1:3,2:3,3:3,4:3,5:3,6:3,7:3})
+        .then(function(){ return waitGameMs(700); })
+        .then(function(){
+          var s0 = JSON.parse(stage.contentWindow.eval(
+            'wave=2; spawning=false; waveTimer=999; enemies=[]; enemyBullets=[]; particles=[]; wrecks=[]; trainBoss=null; gamePaused=false;' +
+            'save.seenRicochetTip=true;' +
+            'var _p=players[0]; _p.x=350; _p.y=260; _p.bodyAngle=-Math.PI/2; _p.invincible=0; camX=350; camY=280;' +
+            '_p.fire();' +
+            'JSON.stringify({n:bullets.length,own:bullets[0]&&bullets[0].owner})'
+          ));
+          hlog('ricolive start ' + s0);
+          if(s0.n !== 1 || s0.own !== 'player0') throw new Error('no live shell: ' + JSON.stringify(s0));
+          var w = stage.contentWindow, samples = [];
+          function sample(){
+            return waitGameMs(50).then(function(){
+              samples.push(JSON.parse(w.eval('JSON.stringify(bullets.map(function(x){return {b:x.bounces,y:Math.round(x.y),vy:Math.round(x.vy),p:particles.length};}))')));
+              if(samples.length < 12) return sample();
+            });
+          }
+          return sample().then(function(){
+            var best = 0, sawParticles = false;
+            for(var i=0;i<samples.length;i++){
+              for(var j=0;j<samples[i].length;j++){
+                best = Math.max(best, samples[i][j].b);
+                if(samples[i][j].p >= 6) sawParticles = true;
+              }
+            }
+            hlog('ricolive bounces=' + best + ' particles=' + sawParticles + ' samples=' + JSON.stringify(samples));
+            if(best < 1) throw new Error('live shot did not ricochet');
+            if(!sawParticles) throw new Error('no ricochet particles in live loop');
+          });
+        });
+    },
+    // Э10: живой выстрел в стальную плиту (сектор 5) — два отскока, третье гашение.
+    ricosteel: function(){
+      return startBattleAt(5, {1:3,2:3})
+        .then(function(){ return waitGameMs(700); })
+        .then(function(){
+          var s0 = JSON.parse(stage.contentWindow.eval(
+            'wave=1; spawning=false; waveTimer=999; enemies=[]; enemyBullets=[]; particles=[]; wrecks=[]; trainBoss=null; gamePaused=false;' +
+            'save.seenRicochetTip=true;' +
+            'var _p=players[0]; _p.x=250; _p.y=200; _p.bodyAngle=-Math.PI/2; _p.invincible=0; camX=250; camY=230;' +
+            '_p.fire();' +
+            'JSON.stringify({n:bullets.length,own:bullets[0]&&bullets[0].owner,tile:tiles[2][5]})'
+          ));
+          hlog('ricosteel start ' + JSON.stringify(s0));
+          if(s0.n !== 1 || s0.tile !== 2) throw new Error('steel probe setup wrong: ' + JSON.stringify(s0));
+          var w = stage.contentWindow, samples = [];
+          function sample(){
+            return waitGameMs(100).then(function(){
+              samples.push(JSON.parse(w.eval('JSON.stringify(bullets.map(function(x){return {b:x.bounces,y:Math.round(x.y),vy:Math.round(x.vy)};}))')));
+              if(samples.length < 18) return sample();
+            });
+          }
+          return sample().then(function(){
+            var best = 0, last = [];
+            for(var i=0;i<samples.length;i++){
+              last = samples[i];
+              for(var j=0;j<samples[i].length;j++) best = Math.max(best, samples[i][j].b);
+            }
+            hlog('ricosteel bounces=' + best + ' alive=' + last.length + ' samples=' + JSON.stringify(samples));
+            if(best < 2) throw new Error('steel did not bounce twice: ' + best);
+            if(last.length !== 0) throw new Error('third steel hit did not extinguish: ' + JSON.stringify(last));
+          });
+        });
+    },
+    // Э10: остов исчезает по таймеру в живом цикле (ускоренно: life=0.7 с).
+    wreckfade: function(){
+      return startBattleAt(8, {1:3,2:3,3:3,4:3,5:3,6:3,7:3})
+        .then(function(){ return waitGameMs(700); })
+        .then(function(){
+          stage.contentWindow.eval('achievements.k1=true; wave=2; spawning=false; waveTimer=999; enemies=[]; wrecks=[]; var _e=new EnemyTank(430,300,2,false,1,null); _e.spawnTime=0; _e.hp=1; enemies.push(_e); _e.takeDamage(999); wrecks[0].life=0.7; gamePaused=false;');
+          return waitGameMs(1500);
+        })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({wrecks:wrecks.length})'));
+          hlog('wreckfade ' + JSON.stringify(s));
+          if(s.wrecks !== 0) throw new Error('wreck did not fade: ' + s.wrecks);
+        });
+    },
+    // Э10: производительность с 8 остовами (лимит) на 360x640.
+    perfwreck: function(){
+      var nw = parseInt(q.get('nw') || '8', 10) || 0;
+      var nodraw = q.get('nodraw') === '1';
+      return startBattle()
+        .then(function(){ return waitGameMs(1200); })
+        .then(function(){
+          var w = stage.contentWindow;
+          w.eval('wrecks=[]; for(var i=0;i<' + nw + ';i++){ wrecks.push(new Wreck(180+(i%4)*180,250+Math.floor(i/4)*180,i*0.4,"medium",16,false)); }');
+          if(nodraw) w.eval('for(var i=0;i<wrecks.length;i++)wrecks[i].draw=function(){};');
+          var n = 120, t0 = performance.now();
+          for(var i=0;i<n;i++) w.eval('draw()');
+          var avg = (performance.now()-t0)/n;
+          return new Promise(function(resolve){
+            var frames = 0, start = performance.now();
+            function step(t){
+              frames++;
+              if(t - start < 1500) requestAnimationFrame(step);
+              else resolve({drawMs:avg, fps:frames/((t-start)/1000), wrecks:w.eval('wrecks.length')});
+            }
+            requestAnimationFrame(step);
+          });
+        })
+        .then(function(r){
+          hlog('perfwreck ' + JSON.stringify({drawMs:Number(r.drawMs.toFixed(2)),fps:Number(r.fps.toFixed(1)),wrecks:r.wrecks,nw:nw}));
+          if(r.wrecks !== nw) throw new Error('wreck count ' + r.wrecks);
+        });
+    },
+    trainprobe: function(){
+      return startBattleAt(5, {1:3,2:3})
+        .then(waitTrainArt)
+        .then(function(){ return waitGameMs(250); })
+        .then(function(){
+          stage.contentWindow.eval('wave=4; waveTotal=6; startWave(); UI.bossWarning.style.display="none"; enemiesToSpawn=0; enemies=[]; var _p=players[0]; _p.x=401; _p.y=560; trainBoss.x=500; "probe start"');
+          var w = stage.contentWindow;
+          var s0 = JSON.parse(w.eval('JSON.stringify({x:trainBoss.x,y:trainBoss.y,dir:trainBoss.dir})'));
+          return waitGameMs(1200).then(function(){ return s0; });
+        })
+        .then(function(s0){
+          var w = stage.contentWindow;
+          var s1 = JSON.parse(w.eval('JSON.stringify({x:trainBoss.x,y:trainBoss.y,dir:trainBoss.dir,ta:trainBoss.turretAngle,tx:trainBoss.turretX,ty:trainBoss.turretY,hp:trainBoss.hp,max:trainBoss.maxHp})'));
+          var want=Math.atan2(560-s1.ty,401-s1.tx);
+          var diff=Math.abs(Math.atan2(Math.sin(want-s1.ta),Math.cos(want-s1.ta)));
+          hlog('probe move ' + JSON.stringify({s0:s0,s1:s1,turretDiff:Number(diff.toFixed(3))}));
+          if(Math.abs(s1.x-s0.x) < 20) throw new Error('train did not move: ' + s0.x + ' -> ' + s1.x);
+          if(s1.y !== 375) throw new Error('train left rails: y=' + s1.y);
+          if(diff > 0.25) throw new Error('turret not aiming player: ' + diff);
+          // РЈСЂРѕРЅ РІ Р»РµРІСѓСЋ Рё РїСЂР°РІСѓСЋ С‡Р°СЃС‚СЊ вЂ” РѕРґРёРЅ Рё С‚РѕС‚ Р¶Рµ HP СЃРѕСЃС‚Р°РІР°.
+          w.eval('trainBoss.takeDamage(100); trainBoss.takeDamage(100); "dmg"');
+          var hp2 = Number(w.eval('trainBoss.hp'));
+          hlog('probe hp ' + s1.hp + ' -> ' + hp2);
+          if(hp2 !== s1.hp-200) throw new Error('train hp not shared: ' + s1.hp + ' -> ' + hp2);
+          // Р”РѕР±РёРІР°РµРј: СЃРѕСЃС‚Р°РІ РёСЃС‡РµР·Р°РµС‚, РІРѕР»РЅР° Р·Р°РєСЂС‹РІР°РµС‚СЃСЏ Р±РµР· РёС‚РѕРіР° СЃРµРєС‚РѕСЂР°.
+          w.eval('trainBoss.hp=50; trainBoss.takeDamage(100); "dead"');
+          return waitGameMs(500);
+        })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({train:!!trainBoss,spawning:spawning,wave:wave,complete:levelCompleteOpen})'));
+          hlog('probe end ' + JSON.stringify(s));
+          if(s.train) throw new Error('train did not disappear');
+          if(s.spawning) throw new Error('wave did not close');
+          if(s.complete) throw new Error('unexpected sector complete');
         });
     }
   };

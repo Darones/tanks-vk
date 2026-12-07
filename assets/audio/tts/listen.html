@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Танковый Рубеж — тест голоса</title>
+<style>
+  body{margin:0;padding:20px;background:#2b2f26;color:#f5efe0;font:15px/1.5 'Segoe UI',Arial,sans-serif}
+  h1{font-size:20px;margin:0 0 4px}
+  p.hint{color:#c9bfa6;font-size:13px;margin:0 0 18px}
+  .card{background:#f5efe0;color:#2b2f26;border:1px solid #dcd0b8;border-radius:10px;padding:14px 16px;margin:0 0 12px}
+  .card h2{font-size:15px;margin:0 0 2px}
+  .card .meta{font-size:12px;color:#6b7a4f;margin:0 0 8px}
+  audio{width:100%}
+</style>
+</head>
+<body>
+<h1>Тест голоса для кат-сцен</h1>
+<p class="hint">Фраза: «Ангар позади. Топлива на десять переходов. Дорога одна — на восток.»</p>
+
+<div class="card"><h2>Дмитрий — радио</h2><div class="meta">низкий, быстрый, «срочная передача»</div><audio controls src="piper-dmitri-radio.wav"></audio></div>
+<div class="card"><h2>Денис — радио</h2><div class="meta">ровный, спокойный, командир</div><audio controls src="piper-denis-radio.wav"></audio></div>
+<div class="card"><h2>Ирина — радио</h2><div class="meta">женский, теплее</div><audio controls src="piper-irina-radio.wav"></audio></div>
+
+<div class="card"><h2>Дмитрий — без фильтра</h2><div class="meta">для сравнения, чистый синтез</div><audio controls src="piper-dmitri.wav"></audio></div>
+<div class="card"><h2>Денис — без фильтра</h2><div class="meta">для сравнения, чистый синтез</div><audio controls src="piper-denis.wav"></audio></div>
+
+<div class="card"><h2>Windows Irina — без фильтра</h2><div class="meta">старый встроенный голос, для сравнения</div><audio controls src="../voice-test-rate-1.wav"></audio></div>
+</body>
+</html>

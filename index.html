@@ -1147,6 +1147,7 @@ enemy_fast:'Танк-Скороход', enemy_fast_d:'Очень быстрый 
 enemy_heavy:'Тяжелый танк', enemy_heavy_d:'Бронированный танк. Имеет х2 HP и 50% поглощение урона. Очень опасен!',
 enemy_flanker:'Танк-Разрушитель', enemy_flanker_d:'Едет по краю и целенаправленно ломает кирпичи, чтобы пробить путь к игроку. Остановите его!',
 enemy_boss:'БОСС', enemy_boss_d:'Колоссальный запас здоровья, двойные пушки и разрушительная мощь. Когда его HP упадёт ниже 60%, он выпустит веер снарядов!',
+ricoTitle:'Рикошет', ricoDesc:'Снаряды отражаются от стали и бетона.',
 },
 en:{
 cloudSaved:'Saved to VK', cloudSavedOK:'Saved to OK', cloudFail:'Save failed', cloudOffline:'Offline mode: progress is not synced',
@@ -1235,6 +1236,7 @@ enemy_fast:'Speed Tank', enemy_fast_d:'Very fast enemy rushing at you. Can shoot
 enemy_heavy:'Heavy Tank', enemy_heavy_d:'Armored tank. Has x2 HP and 50% damage reduction. Very dangerous!',
 enemy_flanker:'Demolition Tank', enemy_flanker_d:'It moves along the edge and deliberately breaks bricks to reach you. Stop it!',
 enemy_boss:'BOSS', enemy_boss_d:'Massive health, twin guns and devastating power. Below 60% HP, it fires a fan of projectiles!',
+ricoTitle:'Ricochet', ricoDesc:'Shells bounce off steel and concrete.',
 },
 };
 
@@ -1383,6 +1385,21 @@ function sfxHit(){ if(_audioBlocked()) return;
   const lp=audioCtx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=500;
   const g=audioCtx.createGain(); g.gain.setValueAtTime(0.18,n); g.gain.exponentialRampToValueAtTime(0.001,n+d);
   ns.connect(lp).connect(g).connect(masterGain||audioCtx.destination); ns.start(n); ns.stop(n+d);
+}
+// Э10: короткий металлический «дзынь» рикошета. Троттлинг — чтобы огнемёт
+// и пулемёт не забивали звук пачкой отскоков за кадр.
+let _lastRicochetSfx=0;
+function sfxRicochet(){ if(_audioBlocked()) return;
+  const now=Date.now(); if(now-_lastRicochetSfx<45)return; _lastRicochetSfx=now;
+  const n=audioCtx.currentTime,d=0.14;
+  const o=audioCtx.createOscillator(); o.type='triangle';
+  o.frequency.setValueAtTime(2200,n); o.frequency.exponentialRampToValueAtTime(760,n+d);
+  const g=audioCtx.createGain(); g.gain.setValueAtTime(0.085,n); g.gain.exponentialRampToValueAtTime(0.001,n+d);
+  o.connect(g).connect(masterGain||audioCtx.destination); o.start(n); o.stop(n+d);
+  const o2=audioCtx.createOscillator(); o2.type='square';
+  o2.frequency.setValueAtTime(3400,n); o2.frequency.exponentialRampToValueAtTime(1500,n+0.06);
+  const g2=audioCtx.createGain(); g2.gain.setValueAtTime(0.03,n); g2.gain.exponentialRampToValueAtTime(0.001,n+0.07);
+  o2.connect(g2).connect(masterGain||audioCtx.destination); o2.start(n); o2.stop(n+0.08);
 }
 let _lastExplosionSfx = 0;
 function sfxExplosion(){
@@ -2116,6 +2133,7 @@ let relicPicked=false, ngPlusOffer=false;
 let tiles=[], brickHp=[], concreteHp=[];
 let mapVersion=0; // ++ при loadMap — повод перерисовать кэш статики карты
 let enemies=[], bullets=[], enemyBullets=[], particles=[], floaters=[], powerups=[], laserBeams=[], damageNumbers=[];
+let wrecks=[]; // Э10: остовы уничтоженных врагов (не враги: не стреляют, не дают монет)
 // Босс-бронепоезд (Э8) живёт отдельно от EnemyTank: у него прямоугольный хитбокс.
 let trainBoss=null;
 let crates=[], cratesOpened=0;
@@ -2150,7 +2168,7 @@ let metaCoins=0;
 // Кампания v2: звёзды по секторам, текущий сектор, забег+ и реликвии забега.
 let stars={}, sector=1, ngPlus=0, relicsRun=[];
 let playingSector=1, mapFocus=-1;
-let save={tutorialDone:false,pendingBonus:0,money:0,lastFreeBonusDay:'',seenEnemies:{artillery:false,spook:false,pt:false,fast:false,flanker:false,boss:false,heavy:false},seenDeathTip:false,seenBossTip:false,purchasedWeapons:{},abilities:{owned:[],slots:[null,null]},journal:{}};
+let save={tutorialDone:false,pendingBonus:0,money:0,lastFreeBonusDay:'',seenEnemies:{artillery:false,spook:false,pt:false,fast:false,flanker:false,boss:false,heavy:false},seenDeathTip:false,seenBossTip:false,seenRicochetTip:false,purchasedWeapons:{},abilities:{owned:[],slots:[null,null]},journal:{}};
 let savedRun=null;
 let gamepadCooldown=0;
 let _uiTick=0;
@@ -2482,18 +2500,32 @@ class Bullet{
     this.radius=4+tier*0.6; this.damage=dmg; this.owner=owner; this.life=life; this.pierce=pierce; this.hits=0;
     this.tier=tier; this.crit=crit; this.aoe=aoe; this.isEnemy=(owner==='enemy'); this.isFlame=isFlame;
     this.weaponId=null; this.isRocket=false;
+    // Э10: рикошет только у пуль игрока. Отскоков не больше 2, урон ×0.8 за каждый.
+    this.bounces=0; this.prevX=x; this.prevY=y;
     this.color=this.isEnemy?'#ff5544':(this.isFlame?'#ff4400':(['#2fd3ff','#ffb02e','#9ef0ff','#ff5cf0','#ff7a2e','#26ff8a'][tier]||'#2fd3ff'));
     this.trail=[];
   }
   update(dt){
+    this.prevX=this.x; this.prevY=this.y;
     this.trail.push({x:this.x,y:this.y}); if(this.trail.length>6)this.trail.shift();
     this.x+=this.vx*dt; this.y+=this.vy*dt; this.life-=dt;
     const i=Math.floor(this.x/TILE_SIZE),j=Math.floor(this.y/TILE_SIZE);
     if(i>=0&&i<COLS&&j>=0&&j<ROWS){
       const tt=tiles[j][i];
       if(tt===TILE.BRICK){ brickHp[j][i]-=1; if(brickHp[j][i]<=0)tiles[j][i]=TILE.EMPTY; this.explode(); return; }
-      else if(tt===TILE.STEEL){ this.explode(); return; }
-      else if(tt===TILE.CONCRETE){ if(!this.isEnemy&&skillTree.concrete>=1){ concreteHp[j][i]-=1; if(concreteHp[j][i]<=0)tiles[j][i]=TILE.EMPTY; } this.explode(); return; }
+      else if(tt===TILE.STEEL||tt===TILE.CONCRETE){
+        if(this.ricochetAt(i,j))return;
+        if(tt===TILE.CONCRETE&&!this.isEnemy&&skillTree.concrete>=1){ concreteHp[j][i]-=1; if(concreteHp[j][i]<=0)tiles[j][i]=TILE.EMPTY; }
+        this.explode(); return;
+      }
+    }
+    // Остов врага — препятствие для любых пуль: и игрока, и врагов.
+    for(const w of wrecks){
+      if(w.life<=0)continue;
+      if(circlesHit(this.x,this.y,this.radius,w.x,w.y,w.radius)){
+        for(let k=0;k<4;k++)particles.push(new Particle(this.x,this.y,2.2,k%2?'#d8cbb2':'#8b8375',0.35));
+        sfxHit(); this.life=0; return;
+      }
     }
     if(this.isEnemy){
       for(const p of players){ if(!p||!p.alive||p.invincible>0)continue; if(circlesHit(this.x,this.y,this.radius,p.x,p.y,p.radius)){ p.takeDamage(this.damage); this.life=0; return; } }
@@ -2548,6 +2580,53 @@ class Bullet{
     }
     if(this.x<-30||this.x>W+30||this.y<-30||this.y>H+30)this.life=0;
   }
+  // Точка в непроходимой клетке (сталь/бетон/кирпич) — нужна после отражения,
+  // чтобы снаряд не «застрял» внутри стены на стыке клеток.
+  solidAt(x,y){
+    const i=Math.floor(x/TILE_SIZE),j=Math.floor(y/TILE_SIZE);
+    if(i<0||i>=COLS||j<0||j>=ROWS)return true;
+    const t=tiles[j][i];
+    return t===TILE.STEEL||t===TILE.CONCRETE||t===TILE.BRICK;
+  }
+  // Отражение от грани клетки. Возвращает true, если снаряд отскочил и жив.
+  ricochetAt(i,j){
+    if(this.isEnemy||this.bounces>=2)return false;
+    const S=TILE_SIZE, rx=i*S, ry=j*S;
+    const px=this.prevX, py=this.prevY;
+    // Грань определяем по тому, из какой стороны снаряд вошёл в клетку;
+    // если он уже был внутри/на границе — по наименьшему проникновению.
+    let horizontal;
+    if(px<rx||px>rx+S)horizontal=true;
+    else if(py<ry||py>ry+S)horizontal=false;
+    else {
+      const m=Math.min(this.x-rx,rx+S-this.x,this.y-ry,ry+S-this.y);
+      horizontal=(m===this.x-rx||m===rx+S-this.x);
+    }
+    let cx,cy;
+    if(horizontal){
+      const fromLeft=(px<rx)?true:((px>rx+S)?false:(this.vx>0));
+      if(fromLeft){ if(this.vx>0)this.vx=-this.vx; this.x=rx-this.radius-0.6; cx=rx; }
+      else { if(this.vx<0)this.vx=-this.vx; this.x=rx+S+this.radius+0.6; cx=rx+S; }
+      cy=clamp(this.y,ry,ry+S);
+    } else {
+      const fromTop=(py<ry)?true:((py>ry+S)?false:(this.vy>0));
+      if(fromTop){ if(this.vy>0)this.vy=-this.vy; this.y=ry-this.radius-0.6; cy=ry; }
+      else { if(this.vy<0)this.vy=-this.vy; this.y=ry+S+this.radius+0.6; cy=ry+S; }
+      cx=clamp(this.x,rx,rx+S);
+    }
+    this.bounces++;
+    this.damage=Math.max(1,Math.ceil(this.damage*0.8));
+    this.trail.length=0;
+    ricochetFx(cx,cy,this);
+    // Стык клеток/угол: если после отражения всё ещё в стене — наружу или погасить.
+    if(this.solidAt(this.x,this.y)){
+      const sp=Math.max(0.001,Math.hypot(this.vx,this.vy));
+      const ox=this.x+(this.vx/sp)*this.radius*2.2, oy=this.y+(this.vy/sp)*this.radius*2.2;
+      if(!this.solidAt(ox,oy)){ this.x=ox; this.y=oy; }
+      else this.life=0;
+    }
+    return true;
+  }
   explode(){ this.life=0; for(let k=0;k<5;k++)particles.push(new Particle(this.x,this.y,3,'#aa8844',0.35)); sfxHit(); }
   draw(){
     for(let i=0;i<this.trail.length;i++){
@@ -2588,11 +2667,169 @@ class Bullet{
   }
 }
 
+/* ================= ОБЛОМКИ (Э10) =================
+   Остов уничтоженного врага: не враг, а препятствие на 25 с. Блокирует пули,
+   врезается в танки и толкается корпусом игрока. Не больше 8 одновременно. */
+const WRECK_LIFE=25, WRECK_FADE=0.6, WRECK_MAX=8;
+const WRECK_ART={};
+// Затемнённый обесцвеченный силуэт того же PNG: кэш 128 px на тип,
+// чтобы 8 остовов не тянули в кадр восемь полноразмерных текстур.
+function wreckArt(key){
+  if(!key)return null;
+  const cached=WRECK_ART[key]; if(cached!==undefined)return cached;
+  const d=TANK_SPRITES[key]; if(!d)return null;
+  const img=spriteArt(d.file); if(!artReady(img))return null;
+  const k=Math.min(1,128/Math.max(img.width,img.height));
+  const cw=Math.max(1,Math.round(img.width*k)), ch=Math.max(1,Math.round(img.height*k));
+  const c=document.createElement('canvas'); c.width=cw; c.height=ch;
+  const g=c.getContext('2d');
+  if('filter' in g){
+    g.filter='grayscale(1) brightness(0.35)'; g.drawImage(img,0,0,cw,ch); g.filter='none';
+  } else {
+    g.drawImage(img,0,0,cw,ch);
+    g.globalCompositeOperation='source-atop';
+    g.fillStyle='rgba(20,20,16,0.68)'; g.fillRect(0,0,cw,ch);
+  }
+  const art={c,sf:img.width/cw};
+  WRECK_ART[key]=art;
+  return art;
+}
+// В секторе с бронепоездом остов не ставим на полосу рельсов/корпус состава.
+function onTrainRails(x,y){
+  if(playingSector!==5&&!trainBoss)return false;
+  return y>TRAIN_RAIL_Y-90&&y<TRAIN_RAIL_Y+40;
+}
+function spawnWreck(e){
+  if(!e||e.isBoss)return null;
+  let x=e.x,y=e.y;
+  if(isInWater(x,y)||onTrainRails(x,y))return null;
+  const p=players&&players[0];
+  // Не вплотную к игроку: отодвигаем по линии «игрок → враг», иначе не создаём.
+  if(p&&p.alive){
+    const d=dist(x,y,p.x,p.y);
+    if(d<40){
+      const a=d>1?Math.atan2(y-p.y,x-p.x):(p.bodyAngle||0);
+      let ok=false;
+      for(let k=1;k<=4&&!ok;k++){
+        const tx=x+Math.cos(a)*(40-d+10*k), ty=y+Math.sin(a)*(40-d+10*k);
+        if(tx>24&&tx<W-24&&ty>24&&ty<H-24&&!collidesWithTiles(tx,ty,e.radius*0.9)&&!isInWater(tx,ty)&&!onTrainRails(tx,ty)){ x=tx; y=ty; ok=true; }
+      }
+      if(!ok)return null;
+    }
+  }
+  if(collidesWithTiles(x,y,e.radius*0.85))return null;
+  if(wrecks.length>=WRECK_MAX)wrecks.shift();
+  const key=e.isArtillery?'hull':enemySpriteKey(e);
+  const w=new Wreck(x,y,e.bodyAngle||0,key,e.radius,!!e.isArtillery);
+  wrecks.push(w);
+  for(let k=0;k<2;k++)particles.push(new Particle(x+rand(-10,10),y+rand(-8,8),3+Math.random()*2,k?'#6a6156':'#8b8375',0.5,rand(-0.4,0.4),-rand(0.2,0.7)));
+  return w;
+}
+class Wreck{
+  constructor(x,y,angle,key,radius,isArtillery){
+    this.x=x; this.y=y; this.angle=angle; this.key=key; this.radius=radius;
+    this.isArtillery=!!isArtillery; this.hullLen=radius*2.7;
+    this.life=WRECK_LIFE; this.alive=true;
+  }
+  update(dt){ if(this.life>0)this.life=Math.max(0,this.life-dt/60); }
+  alpha(){ return this.life<WRECK_FADE?Math.max(0,this.life/WRECK_FADE):1; }
+  // Может ли остов сдвинуться в точку: стены, поезд, игрок, другие остовы.
+  canMoveTo(x,y){
+    if(x<this.radius||x>W-this.radius||y<this.radius||y>H-this.radius)return false;
+    if(collidesWithTiles(x,y,this.radius*0.9))return false;
+    if(trainBoss&&trainBoss.alive&&trainBoss.blocksCircle(x,y,this.radius*0.9))return false;
+    for(const p of players){ if(p&&p.alive&&circlesHit(x,y,this.radius,p.x,p.y,p.radius))return false; }
+    for(const e of enemies){ if(e&&e.hp>0&&e.spawnTime<=0&&circlesHit(x,y,this.radius,e.x,e.y,e.radius))return false; }
+    for(const w of wrecks){ if(w!==this&&w.life>0&&circlesHit(x,y,this.radius,w.x,w.y,w.radius))return false; }
+    return true;
+  }
+  draw(){
+    const a=this.alpha(); if(a<=0)return;
+    // За кадром не рисуем: 8 остовов на карте не должны стоить как 8 танков.
+    const vw=viewW(), vh=viewH(), m=this.radius*2.6+14;
+    if(this.x<camX-vw/2-m||this.x>camX+vw/2+m||this.y<camY-vh/2-m||this.y>camY+vh/2+m)return;
+    ctx.save(); ctx.globalAlpha=a;
+    ctx.fillStyle='rgba(20,18,14,0.28)';
+    ctx.beginPath(); ctx.ellipse(this.x+3,this.y+4,this.radius*1.3,this.radius*1.05,0,0,Math.PI*2); ctx.fill();
+    const d=TANK_SPRITES[this.key], art=wreckArt(this.key);
+    if(art&&d){
+      const img=art.c;
+      const s=(this.hullLen/d.hullLen)*ENEMY_DRAW_SCALE*(art.sf||1);
+      const w=img.width*s,h=img.height*s;
+      ctx.translate(this.x,this.y); ctx.rotate(this.angle+Math.PI/2);
+      ctx.drawImage(img,-w/2,-d.pivotY*s,w,h);
+    } else {
+      // Пока PNG не загрузился — тёмный силуэт корпуса со стволом.
+      ctx.translate(this.x,this.y); ctx.rotate(this.angle);
+      ctx.fillStyle='#2b2f26'; ctx.strokeStyle='#151713'; ctx.lineWidth=2;
+      ctx.fillRect(-this.radius*1.2,-this.radius*0.8,this.radius*2.4,this.radius*1.6);
+      ctx.strokeRect(-this.radius*1.2,-this.radius*0.8,this.radius*2.4,this.radius*1.6);
+      ctx.fillStyle='#191b17'; ctx.fillRect(this.radius*0.4,-2,this.radius*1.1,4);
+    }
+    ctx.restore();
+    // Иконка «сломан» (крестик в кружке, без эмодзи) — чтобы не путать с живым.
+    const iy=this.y-this.radius-11;
+    ctx.save(); ctx.globalAlpha=a;
+    ctx.fillStyle='rgba(24,26,22,0.86)'; ctx.strokeStyle='rgba(255,233,176,0.85)'; ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.arc(this.x,iy,7,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle='#ff8a65'; ctx.lineWidth=2; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(this.x-3,iy-3); ctx.lineTo(this.x+3,iy+3);
+    ctx.moveTo(this.x+3,iy-3); ctx.lineTo(this.x-3,iy+3); ctx.stroke();
+    ctx.restore();
+  }
+}
+// Искры + короткий след-дорожка по новому курсу.
+function ricochetFx(x,y,b){
+  const ang=Math.atan2(b.vy,b.vx);
+  for(let k=0;k<7;k++){
+    const a=ang+(Math.random()-0.5)*1.9, sp=1.5+Math.random()*3.5;
+    particles.push(new Particle(x,y,1.5+Math.random()*2,k%3===0?'#ffffff':(k%2?'#ffd76a':'#b9c6d4'),0.5,Math.cos(a)*sp,Math.sin(a)*sp));
+  }
+  for(let k=1;k<=4;k++){
+    const px=x+Math.cos(ang)*k*6, py=y+Math.sin(ang)*k*6;
+    particles.push(new Particle(px,py,2.2-k*0.3,'#ffe9a0',0.22,Math.cos(ang)*0.6,Math.sin(ang)*0.6));
+  }
+  sfxRicochet(); mobileVibrate(6);
+  if(gameRunning)showRicochetTip();
+}
+// Первый рикошет за кампанию — подсказка в существующей колонке уведомлений.
+function showRicochetTip(){
+  if(save.seenRicochetTip)return;
+  save.seenRicochetTip=true;
+  saveAll(); flushCloudNow();
+  const card=document.createElement('div');
+  const title=document.createElement('div'); title.className='notifTitle'; title.textContent=t('ricoTitle');
+  const msg=document.createElement('div'); msg.className='notifMsg'; msg.textContent=t('ricoDesc');
+  card.append(title,msg);
+  pushNotifCard(card,5000);
+}
+
 function shadeColor(hex,percent){
   const num=parseInt(hex.replace('#',''),16);
   let r=(num>>16)+percent,g=((num>>8)&0xFF)+percent,b=(num&0xFF)+percent;
   r=Math.max(0,Math.min(255,r)); g=Math.max(0,Math.min(255,g)); b=Math.max(0,Math.min(255,b));
   return '#'+((r<<16)|(g<<8)|b).toString(16).padStart(6,'0');
+}
+
+// Игрок толкает остов: смещение = выталкивание из перекрытия + 0,6 хода корпуса.
+// Если остов упёрся (стена/поезд/другой остов), игрока выталкиваем назад.
+function pushWrecksFromPlayer(p){
+  for(const w of wrecks){
+    if(!w||w.life<=0)continue;
+    const d=dist(p.x,p.y,w.x,w.y), minD=p.radius+w.radius;
+    if(d>=minD)continue;
+    let nx,ny;
+    if(d>0.001){ nx=(w.x-p.x)/d; ny=(w.y-p.y)/d; }
+    else { nx=Math.cos(p.bodyAngle); ny=Math.sin(p.bodyAngle); }
+    const overlap=minD-d;
+    const tx=w.x+nx*(overlap+0.4)+(p._mvx||0)*0.6;
+    const ty=w.y+ny*(overlap+0.4)+(p._mvy||0)*0.6;
+    if(w.canMoveTo(tx,ty)){ w.x=tx; w.y=ty; }
+    else {
+      const px=w.x-nx*(minD+0.4), py=w.y-ny*(minD+0.4);
+      if(px>p.radius&&px<W-p.radius&&py>p.radius&&py<H-p.radius&&!collidesWithTiles(px,py,p.radius)){ p.x=px; p.y=py; }
+    }
+  }
 }
 
 class Tank{
@@ -2680,6 +2917,7 @@ class Tank{
       }
     }
     throttle=clamp(throttle,-1,1); steer=clamp(steer,-1,1);
+    const px0=this.x, py0=this.y;
     if(steer!==0)this.bodyAngle+=steer*BODY_TURN_RATE*dt;
     if(throttle!==0){
       const rev=throttle<0?REVERSE_SPEED_FACTOR:1;
@@ -2690,6 +2928,9 @@ class Tank{
     }
     this.x=clamp(this.x,this.radius+2,W-this.radius-2);
     this.y=clamp(this.y,this.radius+2,H-this.radius-2);
+    this._mvx=this.x-px0; this._mvy=this.y-py0;
+    // Остов не блокирует игрока намертво: корпус толкает его вперёд.
+    if(this.alive&&wrecks.length)pushWrecksFromPlayer(this);
     const w=this.weapon;
     const effDelay=this.stunTimer>0?this.fireDelay*2:this.fireDelay;
     const isFiringNow=this.input.fireHeld||this.input.firePressed;
@@ -3314,6 +3555,7 @@ class EnemyTank{
     if(trainBoss&&trainBoss.alive&&trainBoss.blocksCircle(x,y,this.radius))return true;
     for(const p of players){ if(!p||!p.alive)continue; if(circlesHit(x,y,this.radius,p.x,p.y,p.radius))return true; }
     for(const e of enemies){ if(e===this||e.hp<=0||e.spawnTime>0)continue; if(circlesHit(x,y,this.radius,e.x,e.y,e.radius))return true; }
+    for(const w of wrecks){ if(w.life>0&&circlesHit(x,y,this.radius,w.x,w.y,w.radius))return true; }
     return false;
   }
   takeDamage(d){ if(this.spawnTime>0)return; if(this.isArtillery&&!this.hasFired)return; if(this.isHeavy) d *= 0.5; this.hp-=d; this.hitFlash=5; if(this.hp<=0)this.die(); }
@@ -3332,6 +3574,8 @@ class EnemyTank{
     const cnt=this.isBoss?80:14;
     for(let i=0;i<cnt;i++)particles.push(new Particle(this.x,this.y,this.isBoss?6:3,this.isBoss?['#ffdd00','#ff6600','#ffffff'][i%3]:['#ff8800','#ffcc00','#ffffff','#ff4400'][i%4],this.isBoss?1.2:0.6));
     sfxExplosion();
+    // Э10: обычные враги оставляют остов (боссы и поезд — нет).
+    if(!this.isBoss)spawnWreck(this);
     if(this.isBoss){ spawnPowerup(this.x-30,this.y,'shield'); spawnPowerup(this.x+30,this.y,'health'); }
     else if(Math.random()<0.15){ const ts=['coins','health','shield','freeze','bomb','fury','boost']; spawnPowerup(this.x,this.y,ts[randInt(0,ts.length-1)]); }
     checkAch();
@@ -3706,8 +3950,10 @@ function drawTrainRails(){
 // Верхняя полоса HP бронепоезда: HUD-слой в CSS-пикселях, поверх мира.
 function drawTrainBossBar(){
   if(!trainBoss||!trainBoss.alive)return;
-  const bw=Math.min(canvasCssW*0.78,460), bh=10;
-  const x=(canvasCssW-bw)/2, y=canvasCssW<480?78:30;
+  // Узкий экран: полоса ниже верхних кнопок (магазин, слоты оружия) и уже.
+  const narrow=canvasCssW<480;
+  const bw=Math.min(canvasCssW*(narrow?0.7:0.78),narrow?420:460), bh=10;
+  const x=(canvasCssW-bw)/2, y=narrow?96:30;
   const pct=clamp(trainBoss.hp/trainBoss.maxHp,0,1);
   ctx.save();
   ctx.fillStyle='rgba(20,16,10,0.72)';
@@ -3913,8 +4159,16 @@ function spawnCratesForSector(sec){
 }
 
 function spawnPowerup(x,y,type){
-  const p=isFreeSpawn(x,y,16)?{x,y}:findSafeSpawn(16,x,y);
+  let p=isFreeSpawn(x,y,16)?{x,y}:findSafeSpawn(16,x,y);
   if(!p)return;
+  // Бонус не прячем внутрь остова: игрок не сможет его взять, пока остов стоит.
+  for(const w of wrecks){
+    if(w.life>0&&circlesHit(p.x,p.y,16,w.x,w.y,w.radius+10)){
+      const alt=findSafeSpawn(16,w.x,w.y);
+      if(alt&&!wrecks.some(w2=>w2.life>0&&circlesHit(alt.x,alt.y,16,w2.x,w2.y,w2.radius+10)))p=alt;
+      break;
+    }
+  }
   powerups.push(new Powerup(p.x,p.y,type));
 }
 
@@ -4881,7 +5135,8 @@ function buildSaveV2(){
       sector1Done:!!(stars&&stars['1']),
       seenEnemies:{...save.seenEnemies},
       seenDeathTip:!!save.seenDeathTip,
-      seenBossTip:!!save.seenBossTip
+      seenBossTip:!!save.seenBossTip,
+      seenRicochetTip:!!save.seenRicochetTip
     },
     daily:{lastClaim:Math.max(0,Math.floor(saveNum(daily.lastClaim,0))),streak:Math.max(0,Math.floor(saveNum(daily.streak,0)))},
     savedRun:savedRun?{...savedRun}:null,
@@ -4934,7 +5189,8 @@ function migrateSave(raw){
       sector1Done:(tutSrc.sector1Done!==undefined?tutSrc.sector1Done===true:!!starsOut['1']),
       seenEnemies,
       seenDeathTip:(tutSrc.seenDeathTip!==undefined?tutSrc.seenDeathTip===true:src.seenDeathTip===true),
-      seenBossTip:(tutSrc.seenBossTip!==undefined?tutSrc.seenBossTip===true:src.seenBossTip===true)
+      seenBossTip:(tutSrc.seenBossTip!==undefined?tutSrc.seenBossTip===true:src.seenBossTip===true),
+      seenRicochetTip:(tutSrc.seenRicochetTip!==undefined?tutSrc.seenRicochetTip===true:src.seenRicochetTip===true)
     },
     daily:{lastClaim:Math.max(0,Math.floor(saveNum(dailySrc.lastClaim,0))),streak:Math.max(0,Math.floor(saveNum(dailySrc.streak,0)))},
     savedRun:(src.savedRun&&typeof src.savedRun==='object')?{...src.savedRun}:null,
@@ -4974,6 +5230,7 @@ function applySaveV2(s){
   for(const k in save.seenEnemies)save.seenEnemies[k]=tut.seenEnemies[k]===true;
   save.seenDeathTip=tut.seenDeathTip;
   save.seenBossTip=tut.seenBossTip;
+  save.seenRicochetTip=tut.seenRicochetTip;
   daily={...v2.daily};
   savedRun=v2.savedRun?JSON.parse(JSON.stringify(v2.savedRun)):null;
   save.pendingBonus=v2.pendingBonus;
@@ -5448,6 +5705,8 @@ function update(dt){
   mines=mines.filter(m=>m.life>0);
   for(const p of particles)p.update(dt);
   particles=particles.filter(p=>p.life>0);
+  for(const w of wrecks)w.update(dt);
+  wrecks=wrecks.filter(w=>w.life>0);
   for(const f of floaters)f.update(dt);
   floaters=floaters.filter(f=>f.life>0);
   for(const l of laserBeams)l.update(dt);
@@ -5492,6 +5751,7 @@ function drawWorld(){
 
   drawTrainRails();
 
+  for(const w of wrecks)w.draw();
   for(const p of powerups)p.draw();
   for(const c of crates)c.draw();
   for(const m of mines)m.draw();
@@ -6306,6 +6566,7 @@ function startSector(id){
   sectorLives=SECTOR_LIVES+(skillTree.startLives?1:0);
   kills=0; levelCompleteOpen=false;
   enemies=[]; bullets=[]; enemyBullets=[]; particles=[]; floaters=[]; powerups=[]; laserBeams=[]; damageNumbers=[]; artilleryShells=[];
+  wrecks=[];
   trainBoss=null;
   waveTimer=2; spawning=false; enemiesToSpawn=0; spawnTimer=0;
   isBossWave=false; bossSpawnedThisWave=false; forcedEnemyType=null; forcedEnemySpawned=false;
@@ -6841,7 +7102,7 @@ function runSelfTest(){
     achievements:allAch,
     stats:{totalKills:99999,totalCoins:999999,totalCoinsEarned:999999,totalBossKills:999,maxLevel:10,sectorsCleared:10,starsTotal:30,bossFlawless:9,campaignsCleared:9,ngPlusCleared:9,noDamageWins:9,noDeathWins:9,bestStreak:999,weaponKills:{cannon:99,mg:99,sniper:99,flame:99,rocket:99,laser:99}},
     settings:{volMaster:.5,volStreak:.5,volMusicMenu:.5,volMusicBattle:.5,volMusic:.5,music:true,lang:'ru',difficulty:'hard',selectedDifficulty:'hard'},
-    tutorialFlags:{tutorialDone:true,sector1Done:true,seenEnemies:{artillery:true,spook:true,pt:true,fast:true,flanker:true,boss:true,heavy:true},seenDeathTip:true,seenBossTip:true},
+    tutorialFlags:{tutorialDone:true,sector1Done:true,seenEnemies:{artillery:true,spook:true,pt:true,fast:true,flanker:true,boss:true,heavy:true},seenDeathTip:true,seenBossTip:true,seenRicochetTip:true},
     daily:{lastClaim:999999,streak:6},
     purchasedWeapons:allWeapons,
     controls:{p1Control:'gp1',keyCfg:{p1:{up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',fire:'Space'}},padCfg:{gp1:{fire:7,interact:0,prevW:4,nextW:6}}}
@@ -6918,6 +7179,79 @@ function runSelfTest(){
   add(!!aimB&&Math.abs(Math.atan2(aimB.vy,aimB.vx)-Math.PI/2)<1e-6,'управление: снаряд летит по bodyAngle корпуса');
   bullets=[];
   players=bakPlayersCtrl; enemies=bakEnemiesCtrl;
+
+  // 11. Э10: рикошет пуль игрока от стали и остовы врагов.
+  const bakTilesR=tiles, bakWrecksR=wrecks, bakBulletsR=bullets, bakEnemiesR=enemies;
+  const bakCratesR=crates, bakTrainR=trainBoss, bakParticlesR=particles, bakPlayersR=players;
+  try{
+    // Чистая площадка: две стальные плиты на одной линии, между ними снаряд.
+    tiles=[]; for(let j=0;j<ROWS;j++){ const row=[]; for(let i=0;i<COLS;i++)row.push(TILE.EMPTY); tiles.push(row); }
+    tiles[7][10]=TILE.STEEL; tiles[7][5]=TILE.STEEL;
+    wrecks=[]; bullets=[]; enemies=[]; crates=[]; trainBoss=null; particles=[]; players=[];
+    const ric=new Bullet(470,375,0,6,20,'player0',0,1,false,0,180,false);
+    for(let k=0;k<14&&ric.life>0;k++)ric.update(1);
+    add(ric.bounces===1&&ric.vx<0,'рикошет: пуля игрока отражается от стали');
+    add(ric.damage===16,'рикошет: урон после 1-го отскока 16 (20×0.8)');
+    for(let k=0;k<90&&ric.life>0&&ric.bounces<2;k++)ric.update(1);
+    add(ric.bounces===2&&ric.vx>0,'рикошет: второй отскок меняет курс');
+    add(ric.damage===13,'рикошет: урон после 2-го отскока 13 (16×0.8 вверх)');
+    for(let k=0;k<90&&ric.life>0;k++)ric.update(1);
+    add(ric.life<=0&&ric.bounces===2,'рикошет: третье попадание в сталь гасит снаряд (максимум 2)');
+    const eBul=new Bullet(470,375,0,6,20,'enemy',0,1,false,0,180,false);
+    for(let k=0;k<14&&eBul.life>0;k++)eBul.update(1);
+    add(eBul.bounces===0&&eBul.life<=0,'рикошет: пуля врага не отражается');
+    tiles[7][5]=TILE.EMPTY; tiles[7][10]=TILE.EMPTY;
+
+    // Остов: создание, блокировка пули, толчок, лимит и срок жизни.
+    wrecks=[]; players=[]; enemies=[]; bullets=[]; particles=[];
+    const w1=spawnWreck({x:300,y:300,bodyAngle:0.6,radius:16,isBoss:false,isArtillery:false,tierIdx:0});
+    add(!!w1&&wrecks.length===1,'обломки: остов создаётся на месте обычного врага');
+    add(!!w1&&Math.abs(w1.life-WRECK_LIFE)<0.001,'обломки: срок жизни '+WRECK_LIFE+' с');
+    wrecks=w1?[w1]:[];
+    const pBul=new Bullet(250,300,0,6,20,'player0',0,1,false,0,180,false);
+    for(let k=0;k<20&&pBul.life>0;k++)pBul.update(1);
+    add(pBul.life<=0&&wrecks.length===1,'обломки: остов блокирует пулю игрока');
+    const eBul2=new Bullet(250,300,0,6,20,'enemy',0,1,false,0,180,false);
+    for(let k=0;k<20&&eBul2.life>0;k++)eBul2.update(1);
+    add(eBul2.life<=0,'обломки: остов блокирует и пулю врага');
+
+    wrecks=[]; players=[];
+    const w2=spawnWreck({x:400,y:300,bodyAngle:0,radius:16,isBoss:false,isArtillery:false,tierIdx:0});
+    wrecks=w2?[w2]:[];
+    const pusher=new Tank(1,360,300,'#fff'); pusher.bodyAngle=0; pusher.invincible=0; pusher.input.up=true;
+    players=[pusher];
+    const w2x0=w2?w2.x:0;
+    for(let i=0;i<30;i++)pusher.update(1);
+    add(!!w2&&w2.x>w2x0+5,'обломки: остов сдвигается корпусом игрока');
+    add(!!w2&&dist(pusher.x,pusher.y,w2.x,w2.y)>=pusher.radius+w2.radius-1,'обломки: остов не наезжает на игрока');
+    if(w2){ w2.life=0.5; w2.update(60); }
+    add(!!w2&&w2.life<=0,'обломки: по истечении срока остов гаснет');
+    wrecks=wrecks.filter(w=>w.life>0);
+    add(!!w2&&wrecks.indexOf(w2)<0,'обломки: погасший остов убирается');
+
+    wrecks=[]; players=[];
+    for(let i=0;i<10;i++)spawnWreck({x:120+i*60,y:150,bodyAngle:0,radius:14,isBoss:false,isArtillery:false,tierIdx:0});
+    add(wrecks.length===8,'обломки: одновременно не больше 8 (сейчас '+wrecks.length+')');
+    add(wrecks.length>0&&wrecks[0].x>120,'обломки: старые остовы вытесняются первыми');
+
+    // Запреты места: вода, рельсы поезда, вплотную к игроку.
+    wrecks=[]; players=[];
+    tiles[5][5]=TILE.WATER;
+    add(spawnWreck({x:275,y:275,bodyAngle:0,radius:16,isBoss:false,tierIdx:0})===null,'обломки: не появляются на воде');
+    tiles[5][5]=TILE.EMPTY;
+    const bakPlaying=playingSector;
+    playingSector=5;
+    add(spawnWreck({x:325,y:375,bodyAngle:0,radius:16,isBoss:false,tierIdx:0})===null,'обломки: не появляются на рельсах поезда');
+    playingSector=bakPlaying;
+    players=[{x:300,y:300,alive:true,radius:18,bodyAngle:0}];
+    const nearW=spawnWreck({x:320,y:300,bodyAngle:0,radius:16,isBoss:false,isArtillery:false,tierIdx:0});
+    add(!!nearW&&dist(nearW.x,nearW.y,300,300)>=40,'обломки: не создаются вплотную к игроку (сдвиг)');
+    players=[];
+    add(migrateSave({v:2,tutorialFlags:{seenRicochetTip:true}}).tutorialFlags.seenRicochetTip===true,'сейв: флаг подсказки рикошета сохраняется');
+  } finally {
+    tiles=bakTilesR; wrecks=bakWrecksR; bullets=bakBulletsR; enemies=bakEnemiesR;
+    crates=bakCratesR; trainBoss=bakTrainR; particles=bakParticlesR; players=bakPlayersR;
+  }
 
   return selftestWrite(lines);
 }
