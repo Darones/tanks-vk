@@ -885,13 +885,13 @@ function getSaveKey(){
 }
 
 function saveProgress(d){
-  try{ localStorage.setItem(getSaveKey(), JSON.stringify(d)); }catch(e){}
+  try{ localStorage.setItem(getSaveKey(), JSON.stringify(migrateSave(d))); }catch(e){}
 }
 function flushCloudNow(){
   if(_cloudSaveTimer){ clearTimeout(_cloudSaveTimer); _cloudSaveTimer = null; }
   if(!Platform.isVK || !Platform.isVK()) return;
   let data = null;
-  try{ const s = localStorage.getItem(getSaveKey()); if(s) data = JSON.parse(s); }catch(e){}
+  try{ const s = localStorage.getItem(getSaveKey()); if(s) data = migrateSave(JSON.parse(s)); }catch(e){}
   if(!data) return;
   try{
     Platform.save(data, () => {});
@@ -919,10 +919,10 @@ function showCloudStatus(ok){
 }
 async function loadProgress(){
   let local = null;
-  try{ const s = localStorage.getItem(getSaveKey()); if(s) local = JSON.parse(s); }catch(e){}
+  try{ const s = localStorage.getItem(getSaveKey()); if(s) local = migrateSave(JSON.parse(s)); }catch(e){}
   try{
     const cloud = await Platform.load();
-    if(cloud) return local ? ({...local, ...cloud}) : cloud;
+    if(cloud && typeof cloud === 'object') return migrateSave(local ? ({...local, ...cloud}) : cloud);
   }catch(e){ log('Platform.load error:', e); }
   return local;
 }
@@ -1507,6 +1507,318 @@ const WEAPONS=[
 {id:'rocket',tier:4,damage:180,fireDelay:110,bulletSpeed:6,pierce:0,aoe:150,pellets:1,price:12000,autoFire:false,desc:'Мощный взрыв по площади. Бьет по всем врагам рядом.'},
 {id:'laser',tier:5,damage:360,fireDelay:90,bulletSpeed:0,pierce:99,aoe:0,pellets:1,price:18000,isLaser:true,autoFire:false,desc:'Уничтожает всех на линии огня. Бесконечное пробивание.'}
 ];
+
+/* ================= КАМПАНИЯ: СЕКТОРЫ И КАРТЫ (Э1) =================
+   Данные нового дизайна (DESIGN.md, р.3). Пока не подключены к игровому
+   потоку: generateMap() и старые 10 волн работают как раньше.
+   Координаты crates/spawns — в пикселях мира (1000x700), клетка 50 px. */
+// Флаги врага по тиру: 0 лёгкий, 1 средний, 2 быстрый, 3 тяжёлый,
+// 4 фланкер, 5 артиллерия, 6 призрак, 7 ПТ, 8-9 боссы/тяжёлые.
+const TIER_FLAGS=[
+  null, null, {fast:true}, {heavy:true}, {flanker:true},
+  {artillery:true}, {spook:true}, {pt:true}, {heavy:true}, {heavy:true}
+];
+const SECTORS=[
+  {
+    id:1, name:'Брошенный ангар', mapId:'hangar', boss:null,
+    waves:[
+      {count:1,tierMin:0,tierMax:1},
+      {count:2,tierMin:0,tierMax:1},
+      {count:3,tierMin:0,tierMax:1}
+    ],
+    crates:[{x:275,y:175},{x:725,y:475}],
+    spawns:[{x:525,y:75},{x:75,y:325},{x:925,y:325},{x:225,y:625}],
+    journal:'Из ангара вырвались на трофейной машине — топлива хватит до леса.',
+    star3:{id:'crates',text:'Оба груза'}
+  },
+  {
+    id:2, name:'Сосновая гать', mapId:'swamp', boss:null,
+    waves:[
+      {count:3,tierMin:0,tierMax:2},
+      {count:4,tierMin:0,tierMax:2},
+      {count:4,tierMin:0,tierMax:2}
+    ],
+    crates:[{x:275,y:225},{x:775,y:475}],
+    spawns:[{x:525,y:75},{x:75,y:325},{x:925,y:325},{x:525,y:625}],
+    journal:'Гать вывела к просёлку: за деревьями уже слышен двигатель колонны.',
+    star3:{id:'crates',text:'Оба груза'}
+  },
+  {
+    id:3, name:'Мельница на отшибе', mapId:'mill', boss:null,
+    waves:[
+      {count:4,tierMin:1,tierMax:3},
+      {count:4,tierMin:1,tierMax:3},
+      {count:5,tierMin:1,tierMax:3},
+      {count:5,tierMin:1,tierMax:3}
+    ],
+    crates:[{x:275,y:175},{x:775,y:525}],
+    spawns:[{x:525,y:75},{x:75,y:275},{x:925,y:275},{x:525,y:625}],
+    journal:'Мельницу обошли тихо. В подвале нашли карту с отмеченным мостом.',
+    star3:{id:'crates',text:'Оба груза'}
+  },
+  {
+    id:4, name:'Мост через Каменку', mapId:'bridge', boss:null,
+    waves:[
+      {count:4,tierMin:1,tierMax:4},
+      {count:5,tierMin:1,tierMax:4},
+      {count:5,tierMin:1,tierMax:4},
+      {count:6,tierMin:1,tierMax:4}
+    ],
+    crates:[{x:375,y:225},{x:625,y:475}],
+    spawns:[{x:525,y:75},{x:75,y:175},{x:925,y:175},{x:525,y:675}],
+    journal:'Мост за спиной. За Каменкой начинается территория бронепоезда.',
+    star3:{id:'crates',text:'Оба груза'}
+  },
+  {
+    id:5, name:'Разъезд-7', mapId:'rails', boss:'train',
+    waves:[
+      {count:5,tierMin:2,tierMax:4},
+      {count:5,tierMin:2,tierMax:4},
+      {count:6,tierMin:2,tierMax:4},
+      {count:6,tierMin:2,tierMax:4},
+      {count:2,boss:true,tierMin:2,tierMax:4}
+    ],
+    crates:[{x:275,y:225},{x:775,y:425}],
+    spawns:[{x:525,y:75},{x:75,y:175},{x:925,y:175},{x:525,y:625}],
+    journal:'Бронепоезд горит за разъездом. Дорога на юг открыта — пока.',
+    star3:{id:'crates',text:'Оба груза'}
+  },
+  {
+    id:6, name:'Топливный склад', mapId:'depot', boss:null,
+    waves:[
+      {count:5,tierMin:2,tierMax:5},
+      {count:6,tierMin:2,tierMax:5},
+      {count:6,tierMin:2,tierMax:5},
+      {count:7,tierMin:2,tierMax:5},
+      {count:7,tierMin:2,tierMax:5}
+    ],
+    crates:[{x:175,y:225},{x:825,y:475}],
+    spawns:[{x:525,y:75},{x:75,y:175},{x:925,y:175},{x:525,y:625}],
+    journal:'Склад рванул так, что зарево видно с перевала.',
+    star3:{id:'crates',text:'Оба груза'}
+  },
+  {
+    id:7, name:'Туманный перевал', mapId:'pass', boss:null,
+    waves:[
+      {count:5,tierMin:3,tierMax:6},
+      {count:6,tierMin:3,tierMax:6},
+      {count:6,tierMin:3,tierMax:6},
+      {count:7,tierMin:3,tierMax:6},
+      {count:8,tierMin:3,tierMax:6}
+    ],
+    crates:[{x:375,y:225},{x:625,y:475}],
+    spawns:[{x:525,y:125},{x:75,y:225},{x:925,y:225},{x:525,y:625}],
+    journal:'В тумане встретили своих разведчиков — они дали координаты завода.',
+    star3:{id:'crates',text:'Оба груза'}
+  },
+  {
+    id:8, name:'Заброшенный завод', mapId:'factory', boss:null,
+    waves:[
+      {count:5,tierMin:3,tierMax:7},
+      {count:6,tierMin:3,tierMax:7},
+      {count:6,tierMin:3,tierMax:7},
+      {count:7,tierMin:3,tierMax:7},
+      {count:7,tierMin:3,tierMax:7},
+      {count:8,tierMin:3,tierMax:7}
+    ],
+    crates:[{x:425,y:225},{x:675,y:425}],
+    spawns:[{x:525,y:75},{x:75,y:125},{x:925,y:125},{x:525,y:625}],
+    journal:'На заводе нашли топливо и снаряды. Осталось пройти минное поле.',
+    star3:{id:'crates',text:'Оба груза'}
+  },
+  {
+    id:9, name:'Минное поле', mapId:'mines', boss:null,
+    waves:[
+      {count:6,tierMin:4,tierMax:8},
+      {count:6,tierMin:4,tierMax:8},
+      {count:7,tierMin:4,tierMax:8},
+      {count:7,tierMin:4,tierMax:8},
+      {count:8,tierMin:4,tierMax:8},
+      {count:8,tierMin:4,tierMax:8}
+    ],
+    crates:[{x:425,y:225},{x:675,y:475}],
+    spawns:[{x:525,y:75},{x:75,y:125},{x:925,y:125},{x:525,y:625}],
+    journal:'Минное поле позади. Впереди — свои, совсем близко.',
+    star3:{id:'crates',text:'Оба груза'}
+  },
+  {
+    id:10, name:'Родной рубеж', mapId:'front', boss:'double',
+    waves:[
+      {count:6,tierMin:4,tierMax:9},
+      {count:7,tierMin:4,tierMax:9},
+      {count:7,tierMin:4,tierMax:9},
+      {count:8,tierMin:4,tierMax:9},
+      {count:8,tierMin:4,tierMax:9},
+      {count:4,boss:true,tierMin:4,tierMax:9}
+    ],
+    crates:[{x:425,y:225},{x:775,y:475}],
+    spawns:[{x:525,y:75},{x:75,y:175},{x:925,y:175},{x:525,y:625}],
+    journal:'Рубеж пройден. Свои. Кампания окончена — осталось вернуться за звёздами.',
+    star3:{id:'crates',text:'Оба груза'}
+  }
+];
+const MAPS={
+  hangar:{name:'Брошенный ангар',grid:[
+    '....................',
+    '....................',
+    '..BB....BB....BB....',
+    '..BB....BB....BB....',
+    '....................',
+    '....BBBB...BBBB.....',
+    '....BB......BB......',
+    '..BB..BB......BB....',
+    '....................',
+    '......BBB..BBB......',
+    '......BB......BB....',
+    '..BB..........BB....',
+    '....................',
+    '....................'
+  ]},
+  swamp:{name:'Сосновая гать',grid:[
+    '....................',
+    '....TT........TT....',
+    '..TTTT..BB..TTTT....',
+    '..TT..........TT....',
+    '....TT..BB..TT......',
+    '......TT..TT........',
+    '..BB..TT..TT..BB....',
+    '......TT..TT........',
+    '....TT..BB..TT......',
+    '..TT..........TT....',
+    '..TTTT..BB..TTTT....',
+    '....TT........TT....',
+    '....................',
+    '....................'
+  ]},
+  mill:{name:'Мельница на отшибе',grid:[
+    '....................',
+    '...BB..........BB...',
+    '...BB..BB..BB..BB...',
+    '.........BB.........',
+    '..BB..............BB',
+    '......BB....BB......',
+    '....................',
+    '..BB......BB..BB....',
+    '....................',
+    '..BB..............BB',
+    '.........BB.........',
+    '...BB..BB..BB..BB...',
+    '....................',
+    '....................'
+  ]},
+  bridge:{name:'Мост через Каменку',grid:[
+    '....................',
+    '..BB............BB..',
+    '..BB............BB..',
+    '....................',
+    '....BB........BB....',
+    '....BB........BB....',
+    'WWWWWWWW..WWWWWWWWWW',
+    'WWWWWWWW..WWWWWWWWWW',
+    '....BB........BB....',
+    '....BB........BB....',
+    '....................',
+    '..BB............BB..',
+    '....................',
+    '....................'
+  ]},
+  rails:{name:'Разъезд-7',grid:[
+    '....................',
+    '....................',
+    '..SSSSSS..SSSSSS....',
+    '....................',
+    '....................',
+    '..CCCC....CCCC......',
+    '....................',
+    '....SSSS....SSSS....',
+    '....................',
+    '..CCCC....CCCC......',
+    '....................',
+    '......SSSSSS........',
+    '....................',
+    '....................'
+  ]},
+  depot:{name:'Топливный склад',grid:[
+    '....................',
+    '...BB..........BB...',
+    '...BB..........BB...',
+    '..BB............BB..',
+    '....................',
+    '.....BB....BB.......',
+    '.....BB....BB.......',
+    '...BB..BB....BB.....',
+    '..BB............BB..',
+    '.....BB....BB.......',
+    '.....BB....BB.......',
+    '...BB..........BB...',
+    '....................',
+    '....................'
+  ]},
+  pass:{name:'Туманный перевал',grid:[
+    '....................',
+    '..CCC..........CCC..',
+    '..CCC..........CCC..',
+    '....CC........CC....',
+    '....................',
+    '.CC....CC..CC....CC.',
+    '.CC....CC..CC....CC.',
+    '....................',
+    '....CC........CC....',
+    '..CCC..........CCC..',
+    '..CCC..........CCC..',
+    '....................',
+    '....................',
+    '....................'
+  ]},
+  factory:{name:'Заброшенный завод',grid:[
+    '....................',
+    '..CCCC............CC',
+    '..CC............CC..',
+    '....CCCC..CCCC......',
+    '....................',
+    '..CC..........CC....',
+    '..CC......CC........',
+    '....CCCC....CCCC....',
+    '........CC....CC....',
+    '..CC..........CC....',
+    '..CC..............CC',
+    '....CCCC..CCCC......',
+    '....................',
+    '....................'
+  ]},
+  mines:{name:'Минное поле',grid:[
+    '....................',
+    '....BB......BB......',
+    '..SS..........SS....',
+    '..BB..BB......BB....',
+    '....................',
+    '....BB....BB........',
+    '..SS..............SS',
+    '..BB..BB......BB....',
+    '......SS....SS......',
+    '....BB....BB........',
+    '..SS..........SS....',
+    '..BB..BB......BB....',
+    '....................',
+    '....................'
+  ]},
+  front:{name:'Родной рубеж',grid:[
+    '....................',
+    '....................',
+    '..BBBB......BBBB....',
+    '..SS..........SS....',
+    '....BB........BB....',
+    '......CC....CC......',
+    '....................',
+    '....BB..BB..BB......',
+    '....................',
+    '......CC....CC......',
+    '..SS..........SS....',
+    '..BBBB......BBBB....',
+    '....................',
+    '....................'
+  ]}
+};
 const SKILLS_TANK=[
 {id:'damage',base:60,mult:1.45},{id:'fireRate',base:50,mult:1.45},
 {id:'speed',base:40,mult:1.45},{id:'maxHp',base:70,mult:1.40},
@@ -1626,6 +1938,8 @@ let achievements={};
 let stats={totalKills:0,totalCoins:1000,totalCoinsEarned:0,totalBossKills:0,maxLevel:1,weaponKills:{cannon:0,mg:0,sniper:0,flame:0,rocket:0,laser:0},noDamageWins:0,noDeathWins:0,bestStreak:0};
 let daily={lastClaim:0,streak:0};
 let metaCoins=0;
+// Кампания v2: звёзды по секторам, текущий сектор, забег+ и реликвии забега.
+let stars={}, sector=1, ngPlus=0, relicsRun=[];
 let save={tutorialDone:false,pendingBonus:0,money:0,lastFreeBonusDay:'',seenEnemies:{artillery:false,spook:false,pt:false,fast:false,flanker:false,boss:false,heavy:false},seenDeathTip:false,seenBossTip:false,purchasedWeapons:{}};
 let bonusTimerInterval=null;
 let savedRun=null;
@@ -1709,6 +2023,105 @@ function generateMap(){
   if(!hasPath()){ carvePath(9,2,9,11); carvePath(10,2,10,11); }
   generateBaseOverhead();
   generateBaseDefenseLayers();
+}
+/* ---- Фиксированные карты кампании (Э1, пока не в игровом потоке) ---- */
+function loadMap(mapId){
+  const def=MAPS[mapId];
+  if(!def||!Array.isArray(def.grid)){ log('loadMap: неизвестная карта', mapId); return false; }
+  const baseBrick=2+(skillTree.wallHp||0);
+  tiles=Array.from({length:ROWS},()=>Array(COLS).fill(TILE.EMPTY));
+  brickHp=Array.from({length:ROWS},()=>Array(COLS).fill(0));
+  concreteHp=Array.from({length:ROWS},()=>Array(COLS).fill(0));
+  for(let j=0;j<ROWS;j++){
+    const row=def.grid[j]||'';
+    for(let i=0;i<COLS;i++){
+      const ch=row[i]||'.';
+      if(ch==='B'){ tiles[j][i]=TILE.BRICK; brickHp[j][i]=baseBrick; }
+      else if(ch==='S'){ tiles[j][i]=TILE.STEEL; }
+      else if(ch==='W'){ tiles[j][i]=TILE.WATER; }
+      else if(ch==='T'){ tiles[j][i]=TILE.TREE; }
+      else if(ch==='C'){ tiles[j][i]=TILE.CONCRETE; concreteHp[j][i]=5; }
+    }
+  }
+  return true;
+}
+function isMapCharPassable(ch){ return ch==='.'||ch==='W'||ch==='T'; }
+function validateMaps(){
+  const errors=[];
+  const centerCells=[[9,7],[10,7],[9,6],[10,6],[9,8],[10,8]];
+  for(const id in MAPS){
+    const grid=MAPS[id].grid;
+    if(!Array.isArray(grid)||grid.length!==ROWS){ errors.push(id+': ожидалось строк '+ROWS+', получено '+(Array.isArray(grid)?grid.length:0)); continue; }
+    let shapeOk=true, cover=0;
+    for(let j=0;j<ROWS;j++){
+      if(typeof grid[j]!=='string'||grid[j].length!==COLS){ errors.push(id+': строка '+j+' длиной '+((grid[j]||'').length)+', нужно '+COLS); shapeOk=false; }
+    }
+    if(!shapeOk)continue;
+    for(let j=0;j<ROWS;j++)for(let i=0;i<COLS;i++){
+      const ch=grid[j][i];
+      if('BSWTC.'.indexOf(ch)<0){ errors.push(id+': неизвестный символ "'+ch+'" в '+i+','+j); }
+      if(ch!=='.')cover++;
+    }
+    const pct=Math.round(cover/(ROWS*COLS)*1000)/10;
+    if(pct<15||pct>25)errors.push(id+': плотность укрытий '+pct+'% (нужно 15-25%)');
+    for(let j=12;j<=13;j++)for(let i=9;i<=10;i++){
+      if(grid[j][i]!=='.')errors.push(id+': клетка базы '+i+','+j+' должна быть пустой');
+    }
+    const start=centerCells.find(([i,j])=>isMapCharPassable(grid[j][i]));
+    if(!start){ errors.push(id+': центр карты полностью закрыт'); continue; }
+    const seen=new Set([start[0]+','+start[1]]);
+    const queue=[start];
+    while(queue.length){
+      const [i,j]=queue.shift();
+      for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){
+        const ni=i+di,nj=j+dj;
+        if(ni<0||ni>=COLS||nj<0||nj>=ROWS)continue;
+        if(!isMapCharPassable(grid[nj][ni]))continue;
+        const k=ni+','+nj;
+        if(seen.has(k))continue;
+        seen.add(k); queue.push([ni,nj]);
+      }
+    }
+    for(let j=0;j<ROWS;j++)for(let i=0;i<COLS;i++){
+      if(isMapCharPassable(grid[j][i])&&!seen.has(i+','+j))errors.push(id+': замкнутый карман '+i+','+j);
+    }
+    let edgeTop=false,edgeBottom=false,edgeLeft=false,edgeRight=false;
+    for(let i=0;i<COLS;i++){
+      if(seen.has(i+',0'))edgeTop=true;
+      if(seen.has(i+','+(ROWS-1)))edgeBottom=true;
+    }
+    for(let j=0;j<ROWS;j++){
+      if(seen.has('0,'+j))edgeLeft=true;
+      if(seen.has((COLS-1)+','+j))edgeRight=true;
+    }
+    if(!edgeTop)errors.push(id+': нет прохода от верхнего края');
+    if(!edgeBottom)errors.push(id+': нет прохода от нижнего края');
+    if(!edgeLeft)errors.push(id+': нет прохода от левого края');
+    if(!edgeRight)errors.push(id+': нет прохода от правого края');
+    // Сектора ссылаются на карту: точки спавна и грузы должны быть на проходимых клетках.
+    for(const sec of SECTORS){
+      if(sec.mapId!==id)continue;
+      if(sec.crates.length!==2)errors.push('сектор '+sec.id+': грузов '+sec.crates.length+', нужно 2');
+      if(sec.spawns.length<3||sec.spawns.length>4)errors.push('сектор '+sec.id+': точек спавна '+sec.spawns.length+', нужно 3-4');
+      for(const p of sec.crates){
+        const i=Math.floor(p.x/TILE_SIZE),j=Math.floor(p.y/TILE_SIZE);
+        if(i<0||i>=COLS||j<0||j>=ROWS||!isMapCharPassable(grid[j][i]))errors.push('сектор '+sec.id+': груз вне прохода '+i+','+j);
+        else if(!seen.has(i+','+j))errors.push('сектор '+sec.id+': груз отрезан '+i+','+j);
+      }
+      for(const p of sec.spawns){
+        const i=Math.floor(p.x/TILE_SIZE),j=Math.floor(p.y/TILE_SIZE);
+        if(i<0||i>=COLS||j<0||j>=ROWS||!isMapCharPassable(grid[j][i]))errors.push('сектор '+sec.id+': спавн вне прохода '+i+','+j);
+        else if(!seen.has(i+','+j))errors.push('сектор '+sec.id+': спавн отрезан '+i+','+j);
+      }
+    }
+  }
+  for(const sec of SECTORS){
+    if(!MAPS[sec.mapId])errors.push('сектор '+sec.id+': нет карты '+sec.mapId);
+    if(!Array.isArray(sec.waves)||!sec.waves.length)errors.push('сектор '+sec.id+': нет волн');
+    if(!sec.journal)errors.push('сектор '+sec.id+': нет строки журнала');
+    if(!sec.star3)errors.push('сектор '+sec.id+': нет условия третьей звезды');
+  }
+  return errors;
 }
 function hasPath(){
   const q=[[9,1]],v=new Set(['9,1']); let f=false,it=0;
@@ -3638,16 +4051,230 @@ function saveRun(){
 }
 function saveAll(){
   if(resettingProgress)return;
-  saveProgress({
-    achievements, stats, daily, metaCoins, savedRun,
-    tutorialDone:!!save.tutorialDone, pendingBonus:Number(save.pendingBonus)||0, money:Number(save.money)||coins,
-    lastFreeBonusDay:save.lastFreeBonusDay||'', seenEnemies:{...save.seenEnemies}, seenDeathTip:!!save.seenDeathTip,
-    purchasedWeapons: save.purchasedWeapons || {},
-    unlockedWeapons, currentWeaponIds, p1Control, lastDifficulty, selectedDifficulty,
-    keyCfg, padCfg, volMaster, volStreak, langSetting,
-    musicEnabled, volMusicMenu, volMusicBattle, volMusic,
-    maxLevel:stats.maxLevel, totalCoins:coins, totalKills:stats.totalKills
-  });
+  save.money=Number(save.money)||coins;
+  saveProgress(buildSaveV2());
+}
+
+/* ---- Сейв v2 (DESIGN.md, р.16): единая схема + миграция из v1 ---- */
+const SAVE_VERSION=2;
+const SAVE_STATS_DEFAULTS={
+  totalKills:0,totalCoins:1000,totalCoinsEarned:0,totalBossKills:0,maxLevel:1,
+  weaponKills:{cannon:0,mg:0,sniper:0,flame:0,rocket:0,laser:0},
+  noDamageWins:0,noDeathWins:0,bestStreak:0
+};
+const SAVE_KEY_DEFAULTS={up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',fire:'Space'};
+const SAVE_PAD_DEFAULTS={fire:7,interact:0,prevW:4,nextW:6};
+const SAVE_SKILLS=[...SKILLS_TANK,...SKILLS_BASE];
+const SAVE_SKILL_IDS=SAVE_SKILLS.map(s=>s.id);
+function saveNum(v,def){ const n=Number(v); return Number.isFinite(n)?n:def; }
+function saveIntClamp(v,a,b,def){ return clamp(Math.round(saveNum(v,def)),a,b); }
+function normalizeSaveStars(src){
+  const out={};
+  if(src&&typeof src==='object'){
+    for(let s=1;s<=10;s++){
+      const raw=src[s];
+      if(raw===undefined||raw===null)continue;
+      out[String(s)]=saveIntClamp(raw,0,3,0);
+    }
+  }
+  return out;
+}
+function normalizeSaveSkills(src){
+  const out={};
+  const known=new Set(SAVE_SKILL_IDS);
+  if(src&&typeof src==='object'){
+    for(const k in src){
+      if(!known.has(k))continue;
+      out[k]=Math.max(0,Math.floor(saveNum(src[k],0)));
+    }
+  }
+  return out;
+}
+function normalizeSaveWeapons(src){
+  const out={cannon:true};
+  const known=new Set(WEAPONS.map(w=>w.id));
+  if(src&&typeof src==='object'){
+    for(const k in src){
+      if(k==='cannon')continue;
+      if(known.has(k)&&src[k])out[k]=true;
+    }
+  }
+  return out;
+}
+function normalizeSaveBoolMap(src){
+  const out={};
+  if(src&&typeof src==='object'){
+    for(const k in src)if(src[k])out[k]=true;
+  }
+  return out;
+}
+function normalizeSaveStats(src){
+  const out={weaponKills:{...SAVE_STATS_DEFAULTS.weaponKills}};
+  const s=(src&&typeof src==='object')?src:{};
+  for(const k in SAVE_STATS_DEFAULTS){
+    if(k==='weaponKills')continue;
+    out[k]=saveNum(s[k],SAVE_STATS_DEFAULTS[k]);
+  }
+  const wk=(s.weaponKills&&typeof s.weaponKills==='object')?s.weaponKills:{};
+  for(const w in out.weaponKills)out.weaponKills[w]=Math.max(0,Math.floor(saveNum(wk[w],0)));
+  return out;
+}
+function normalizeSaveSettings(settingsSrc,src){
+  const st=(settingsSrc&&typeof settingsSrc==='object')?settingsSrc:{};
+  const raw=(src&&typeof src==='object')?src:{};
+  const pick=(k,def)=>{ if(st[k]!==undefined)return st[k]; if(raw[k]!==undefined)return raw[k]; return def; };
+  let lang=String(pick('lang',pick('langSetting','auto')));
+  if(LANGS.indexOf(lang)<0)lang='auto';
+  let difficulty=String(pick('difficulty',pick('lastDifficulty','normal')));
+  if(['easy','normal','hard'].indexOf(difficulty)<0)difficulty='normal';
+  let selected=String(pick('selectedDifficulty',raw.selectedDifficulty||'easy'));
+  if(['easy','normal','hard'].indexOf(selected)<0)selected='easy';
+  return {
+    volMaster:clamp(saveNum(pick('volMaster',1),1),0,1),
+    volStreak:clamp(saveNum(pick('volStreak',0.7),0.7),0,1),
+    volMusicMenu:clamp(saveNum(pick('volMusicMenu',0.8),0.8),0,1),
+    volMusicBattle:clamp(saveNum(pick('volMusicBattle',0.1),0.1),0,1),
+    volMusic:clamp(saveNum(pick('volMusic',0.8),0.8),0,1),
+    music:pick('music',pick('musicEnabled',true))!==false,
+    lang,
+    difficulty,
+    selectedDifficulty:selected,
+    autoPerc:pick('autoPerc',false)===true
+  };
+}
+function normalizeSaveControls(controlsSrc,src){
+  const c=(controlsSrc&&typeof controlsSrc==='object')?controlsSrc:{};
+  const raw=(src&&typeof src==='object')?src:{};
+  const keySrc=(c.keyCfg&&c.keyCfg.p1)||(raw.keyCfg&&raw.keyCfg.p1)||{};
+  const padSrc=(c.padCfg&&c.padCfg.gp1)||(raw.padCfg&&raw.padCfg.gp1)||{};
+  const keyCfg={};
+  for(const k in SAVE_KEY_DEFAULTS)keyCfg[k]=(typeof keySrc[k]==='string')?keySrc[k]:SAVE_KEY_DEFAULTS[k];
+  const padCfg={};
+  for(const k in SAVE_PAD_DEFAULTS)padCfg[k]=Math.floor(saveNum(padSrc[k],SAVE_PAD_DEFAULTS[k]));
+  let p1=(c.p1Control||raw.p1Control)==='gp1'?'gp1':'kb';
+  return {p1Control:p1,keyCfg:{p1:keyCfg},padCfg:{gp1:padCfg}};
+}
+function normalizeSaveRelics(src){
+  if(!Array.isArray(src))return [];
+  const out=[];
+  for(const id of src){ if(RELIC_IDS.indexOf(id)>=0&&out.indexOf(id)<0)out.push(id); }
+  return out;
+}
+function buildSaveV2(){
+  return {
+    v:SAVE_VERSION,
+    sector:saveIntClamp(sector,1,10,1),
+    stars:normalizeSaveStars(stars),
+    coins:Math.max(0,Math.round(saveNum(metaCoins,0))), // кошелёк кампании: в старом коде это metaCoins (coins — монеты текущего боя)
+    ngPlus:ngPlus?1:0,
+    relicsRun:normalizeSaveRelics(relicsRun),
+    skills:normalizeSaveSkills(skillTree),
+    weapons:normalizeSaveWeapons(Object.assign({},save.purchasedWeapons||{},unlockedWeapons)),
+    weaponId:(WEAPONS.some(w=>w.id===currentWeaponIds[0])?currentWeaponIds[0]:'cannon'),
+    achievements:normalizeSaveBoolMap(achievements),
+    stats:normalizeSaveStats(stats),
+    settings:normalizeSaveSettings({volMaster,volStreak,volMusicMenu,volMusicBattle,volMusic,music:musicEnabled,lang:langSetting,difficulty:lastDifficulty,selectedDifficulty,autoPerc:!!save.autoPerc},null),
+    tutorialFlags:{
+      tutorialDone:!!save.tutorialDone,
+      sector1Done:!!(stars&&stars['1']),
+      seenEnemies:{...save.seenEnemies},
+      seenDeathTip:!!save.seenDeathTip,
+      seenBossTip:!!save.seenBossTip
+    },
+    daily:{lastClaim:Math.max(0,Math.floor(saveNum(daily.lastClaim,0))),streak:Math.max(0,Math.floor(saveNum(daily.streak,0)))},
+    savedRun:savedRun?{...savedRun}:null,
+    pendingBonus:Math.max(0,saveNum(save.pendingBonus,0)),
+    money:Math.max(0,saveNum(save.money,0)),
+    lastFreeBonusDay:save.lastFreeBonusDay||'',
+    purchasedWeapons:normalizeSaveBoolMap(save.purchasedWeapons),
+    controls:normalizeSaveControls({p1Control,keyCfg,padCfg},null)
+  };
+}
+function migrateSave(raw){
+  const src=(raw&&typeof raw==='object')?raw:{};
+  const tutSrc=(src.tutorialFlags&&typeof src.tutorialFlags==='object')?src.tutorialFlags:{};
+  const settings=normalizeSaveSettings(src.settings,src);
+  const skills=normalizeSaveSkills(src.skills||src.skillTree);
+  const weapons=normalizeSaveWeapons(Object.assign({},
+    (src.purchasedWeapons&&typeof src.purchasedWeapons==='object')?src.purchasedWeapons:{},
+    (src.unlockedWeapons&&typeof src.unlockedWeapons==='object')?src.unlockedWeapons:{},
+    (src.weapons&&typeof src.weapons==='object')?src.weapons:{}
+  ));
+  let weaponId='cannon';
+  if(typeof src.weaponId==='string'&&WEAPONS.some(w=>w.id===src.weaponId))weaponId=src.weaponId;
+  else if(Array.isArray(src.currentWeaponIds)&&WEAPONS.some(w=>w.id===src.currentWeaponIds[0]))weaponId=src.currentWeaponIds[0];
+  weapons[weaponId]=true;
+  const starsOut=normalizeSaveStars(src.stars);
+  const seenSrc=(tutSrc.seenEnemies&&typeof tutSrc.seenEnemies==='object')?tutSrc.seenEnemies:
+    ((src.seenEnemies&&typeof src.seenEnemies==='object')?src.seenEnemies:{});
+  const seenEnemies={};
+  for(const k of ['artillery','spook','pt','fast','flanker','boss','heavy'])seenEnemies[k]=seenSrc[k]===true;
+  const dailySrc=(src.daily&&typeof src.daily==='object')?src.daily:{};
+  const controls=normalizeSaveControls(src.controls,src);
+  return {
+    v:SAVE_VERSION,
+    sector:saveIntClamp(src.sector,1,10,1),
+    stars:starsOut,
+    coins:Math.max(0,Math.round(saveNum(src.coins!==undefined?src.coins:src.metaCoins,0))),
+    ngPlus:saveNum(src.ngPlus,0)?1:0,
+    relicsRun:normalizeSaveRelics(src.relicsRun),
+    skills,
+    weapons,
+    weaponId,
+    achievements:normalizeSaveBoolMap(src.achievements),
+    stats:normalizeSaveStats(src.stats),
+    settings,
+    tutorialFlags:{
+      tutorialDone:(tutSrc.tutorialDone!==undefined?tutSrc.tutorialDone===true:src.tutorialDone===true),
+      sector1Done:(tutSrc.sector1Done!==undefined?tutSrc.sector1Done===true:!!starsOut['1']),
+      seenEnemies,
+      seenDeathTip:(tutSrc.seenDeathTip!==undefined?tutSrc.seenDeathTip===true:src.seenDeathTip===true),
+      seenBossTip:(tutSrc.seenBossTip!==undefined?tutSrc.seenBossTip===true:src.seenBossTip===true)
+    },
+    daily:{lastClaim:Math.max(0,Math.floor(saveNum(dailySrc.lastClaim,0))),streak:Math.max(0,Math.floor(saveNum(dailySrc.streak,0)))},
+    savedRun:(src.savedRun&&typeof src.savedRun==='object')?{...src.savedRun}:null,
+    pendingBonus:Math.max(0,saveNum(src.pendingBonus,0)),
+    money:Math.max(0,saveNum(src.money,0)),
+    lastFreeBonusDay:(typeof src.lastFreeBonusDay==='string')?src.lastFreeBonusDay:'',
+    purchasedWeapons:normalizeSaveBoolMap(src.purchasedWeapons),
+    controls
+  };
+}
+function applySaveV2(s){
+  const v2=migrateSave(s);
+  metaCoins=v2.coins;
+  stars={...v2.stars};
+  sector=v2.sector;
+  ngPlus=v2.ngPlus;
+  relicsRun=[...v2.relicsRun];
+  skillTree={};
+  for(const sk of SAVE_SKILLS)skillTree[sk.id]=v2.skills[sk.id]||0;
+  unlockedWeapons={...v2.weapons};
+  if(!unlockedWeapons.cannon)unlockedWeapons.cannon=true;
+  currentWeaponIds=[v2.weaponId,currentWeaponIds[1]||'cannon'];
+  achievements={...v2.achievements};
+  Object.assign(stats,v2.stats);
+  stats.weaponKills={...v2.stats.weaponKills};
+  const set=v2.settings;
+  volMaster=set.volMaster; volStreak=set.volStreak;
+  volMusicMenu=set.volMusicMenu; volMusicBattle=set.volMusicBattle; volMusic=set.volMusic;
+  musicEnabled=set.music; langSetting=set.lang;
+  lastDifficulty=set.difficulty; selectedDifficulty=set.selectedDifficulty;
+  save.autoPerc=set.autoPerc;
+  const tut=v2.tutorialFlags;
+  save.tutorialDone=tut.tutorialDone;
+  for(const k in save.seenEnemies)save.seenEnemies[k]=tut.seenEnemies[k]===true;
+  save.seenDeathTip=tut.seenDeathTip;
+  save.seenBossTip=tut.seenBossTip;
+  daily={...v2.daily};
+  savedRun=v2.savedRun?JSON.parse(JSON.stringify(v2.savedRun)):null;
+  save.pendingBonus=v2.pendingBonus;
+  save.money=v2.money;
+  save.lastFreeBonusDay=v2.lastFreeBonusDay;
+  save.purchasedWeapons={...v2.purchasedWeapons};
+  p1Control=v2.controls.p1Control;
+  keyCfg.p1={...keyCfg.p1,...v2.controls.keyCfg.p1};
+  padCfg.gp1={...padCfg.gp1,...v2.controls.padCfg.gp1};
 }
 function cloudSync(){
   saveAll();
@@ -5268,6 +5895,117 @@ function cycleLang(dir){
   applyLang(); saveAll();
 }
 
+/* ================= SELF-TEST Э1: ?selftest=1 =================
+   Проверяет карты кампании и миграцию сейва. На обычную игру не влияет:
+   запускается только по параметру в URL и ничего не пишет в хранилище. */
+function selftestWrite(lines){
+  const fails=lines.filter(l=>l.indexOf('FAIL')===0).length;
+  let box=document.getElementById('selftest');
+  if(!box){
+    box=document.createElement('div');
+    box.id='selftest';
+    box.style.cssText='position:fixed;left:0;top:0;z-index:99999;max-width:100%;max-height:40vh;overflow:auto;padding:6px 8px;background:rgba(0,0,0,.85);color:#fff;font:11px/1.35 monospace;white-space:pre-wrap;pointer-events:none;';
+    document.body.appendChild(box);
+  }
+  box.textContent=lines.join('\n');
+  document.title=fails?'SELFTEST:FAIL':'SELFTEST:PASS';
+  try{ console.log('[SELFTEST]\n'+lines.join('\n')); }catch(e){}
+  return !fails;
+}
+function runSelfTest(){
+  const lines=[];
+  const add=(ok,label)=>lines.push((ok?'OK ':'FAIL ')+label);
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const near=(a,b)=>Math.abs(Number(a)-Number(b))<0.0001;
+
+  // 1. Карты: форма, плотность, проходимость, спавны, грузы, база.
+  const mapErrors=validateMaps();
+  if(mapErrors.length)mapErrors.forEach(e=>add(false,'карты: '+e));
+  else add(true,'карты: 10 из 10 проходимы, без карманов, спавны и грузы достижимы');
+
+  // 1б. Загрузчик: каждая карта раскладывается в tiles ровно по легенде.
+  let loadErrors=0;
+  for(const sec of SECTORS){
+    const grid=MAPS[sec.mapId].grid;
+    if(!loadMap(sec.mapId)){ add(false,'loadMap: карта '+sec.mapId+' не загрузилась'); loadErrors++; continue; }
+    let expected=0,actual=0;
+    for(let j=0;j<ROWS;j++)for(let i=0;i<COLS;i++){
+      if(grid[j][i]!=='.')expected++;
+      if(tiles[j][i]!==TILE.EMPTY)actual++;
+    }
+    if(expected!==actual){ loadErrors++; add(false,'loadMap: '+sec.mapId+' клеток '+actual+', ожидалось '+expected); }
+  }
+  if(!loadErrors)add(true,'loadMap: все 10 карт разложены в tiles');
+
+  // 2. Старый сейв v1: ничего не теряется, лишнее отбрасывается.
+  const v1={
+    metaCoins:4321,
+    skillTree:{damage:3,armor:2,hackSkill:9},
+    purchasedWeapons:{mg:true},
+    unlockedWeapons:{cannon:true,sniper:true},
+    currentWeaponIds:['sniper','cannon'],
+    achievements:{k1:true},
+    stats:{totalKills:42,weaponKills:{sniper:5}},
+    daily:{lastClaim:123,streak:2},
+    volMaster:0.45,volStreak:0.3,volMusicMenu:0.5,volMusicBattle:0.2,volMusic:0.6,
+    musicEnabled:false,langSetting:'en',
+    lastDifficulty:'hard',selectedDifficulty:'easy',autoPerc:true,
+    tutorialDone:true,savedRun:{level:3,wave:2,coins:500},
+    hackKey:'drop me'
+  };
+  const m1=migrateSave(v1);
+  add(m1.v===2,'v1: версия 2');
+  add(m1.coins===4321,'v1: монеты 4321 (metaCoins)');
+  add(m1.skills.damage===3&&m1.skills.armor===2,'v1: навыки сохранены');
+  add(m1.skills.hackSkill===undefined,'v1: неизвестный навык отброшен');
+  add(m1.weapons.mg===true&&m1.weapons.sniper===true,'v1: пушки сохранены');
+  add(m1.weaponId==='sniper','v1: выбранная пушка sniper');
+  add(m1.settings.lang==='en'&&m1.settings.volMaster===0.45&&m1.settings.music===false,'v1: язык и громкость сохранены');
+  add(m1.settings.difficulty==='hard'&&m1.settings.autoPerc===true,'v1: сложность и autoPerc сохранены');
+  add(m1.achievements.k1===true&&m1.stats.totalKills===42&&m1.stats.weaponKills.sniper===5,'v1: достижения и статистика сохранены');
+  add(m1.daily.streak===2&&m1.savedRun&&m1.savedRun.level===3,'v1: дейли и сохранённый забег сохранены');
+  add(m1.tutorialFlags.tutorialDone===true,'v1: обучение отмечено');
+  add(m1.hackKey===undefined,'v1: неизвестные ключи отброшены');
+  add(same(m1,migrateSave(m1)),'v1: повторная миграция идемпотентна');
+
+  // 3. Пустой объект: дефолты, ничего не падает.
+  const m0=migrateSave({});
+  add(m0.v===2&&m0.sector===1&&m0.coins===0,'пустой сейв: версия, сектор, монеты');
+  add(m0.weapons.cannon===true&&m0.weaponId==='cannon','пустой сейв: стартовая пушка');
+  add(m0.settings.lang==='auto'&&m0.settings.volMaster===1&&m0.settings.music===true,'пустой сейв: настройки по умолчанию');
+  add(same(m0,migrateSave(m0)),'пустой сейв: миграция идемпотентна');
+
+  // 4. Уже v2: значения не переписываются.
+  const v2={
+    v:2,sector:4,stars:{1:3,2:2},coins:3200,ngPlus:0,
+    relicsRun:['r_dmg','r_fire','r_bad'],
+    skills:{damage:5},weapons:{cannon:true,mg:true},weaponId:'mg',
+    achievements:{c1:true},stats:{totalKills:7},
+    settings:{volMaster:0.8,volStreak:0.2,music:false,lang:'ru',difficulty:'normal'},
+    tutorialFlags:{sector1Done:true}
+  };
+  const m2=migrateSave(v2);
+  add(m2.sector===4&&m2.coins===3200&&m2.stars['1']===3&&m2.stars['2']===2,'v2: сектор, монеты, звёзды');
+  add(m2.ngPlus===0&&m2.relicsRun.length===2&&m2.relicsRun.indexOf('r_bad')<0,'v2: забег+ и реликвии (лишняя отброшена)');
+  add(m2.skills.damage===5&&m2.weapons.mg===true&&m2.weaponId==='mg','v2: навыки, пушки, выбранная пушка');
+  add(m2.settings.lang==='ru'&&m2.settings.music===false&&m2.settings.volMaster===0.8,'v2: настройки сохранены');
+  add(m2.tutorialFlags.sector1Done===true,'v2: флаги обучения сохранены');
+  add(same(m2,migrateSave(m2)),'v2: повторная миграция идемпотентна');
+
+  // 5. Сборка v2 из живых глобалов и её стабильность.
+  const built=buildSaveV2();
+  add(built.v===2&&built.weapons.cannon===true&&built.settings&&built.stats,'сборка v2 из текущих глобалов');
+  add(same(built,migrateSave(built)),'сборка v2 стабильна после повторной миграции');
+
+  // 6. Применение к глобалам и откат к исходному состоянию.
+  applySaveV2(v1);
+  add(metaCoins===4321&&skillTree.damage===3&&unlockedWeapons.mg===true&&langSetting==='en'&&volMaster===0.45,'applySaveV2: старый сейв разложен по глобалам');
+  applySaveV2(built);
+  add(metaCoins===built.coins&&langSetting===built.settings.lang&&skillTree.damage===(built.skills.damage||0),'applySaveV2: исходное состояние восстановлено');
+
+  return selftestWrite(lines);
+}
+
 /* ================= BOOT ================= */
 window.addEventListener('load', async ()=>{
   canvas=document.getElementById('gameCanvas');
@@ -5335,38 +6073,7 @@ window.addEventListener('load', async ()=>{
 
   const saved=await loadProgress();
   if(saved){
-    if(saved.unlockedWeapons)Object.assign(unlockedWeapons,saved.unlockedWeapons);
-    if(Array.isArray(saved.currentWeaponIds))currentWeaponIds=[...saved.currentWeaponIds];
-    if(saved.achievements)achievements=saved.achievements;
-    if(saved.stats)Object.assign(stats,saved.stats);
-    if(saved.daily)daily=saved.daily;
-    if(typeof saved.tutorialDone==='boolean')save.tutorialDone=saved.tutorialDone;
-    if(saved.seenEnemies&&typeof saved.seenEnemies==='object'){
-      for(const type of Object.keys(save.seenEnemies))save.seenEnemies[type]=saved.seenEnemies[type]===true;
-    }
-    if(typeof saved.seenDeathTip==='boolean')save.seenDeathTip=saved.seenDeathTip;
-    if(typeof saved.pendingBonus==='number')save.pendingBonus=saved.pendingBonus;
-    if(typeof saved.money==='number')save.money=saved.money;
-    if(typeof saved.lastFreeBonusDay==='string')save.lastFreeBonusDay=saved.lastFreeBonusDay;
-    if(typeof saved.metaCoins==='number')metaCoins=saved.metaCoins;
-    if(saved.purchasedWeapons && typeof saved.purchasedWeapons==='object'){
-      save.purchasedWeapons = {};
-      for(const k in saved.purchasedWeapons){ if(saved.purchasedWeapons[k]) save.purchasedWeapons[k]=true; }
-      for(const k in save.purchasedWeapons){ if(save.purchasedWeapons[k]) unlockedWeapons[k]=true; }
-    }
-    if(saved.savedRun)savedRun=saved.savedRun;
-    if(saved.p1Control)p1Control=saved.p1Control;
-    if(typeof saved.lastDifficulty==='string')lastDifficulty=saved.lastDifficulty;
-    if(typeof saved.selectedDifficulty==='string')selectedDifficulty=saved.selectedDifficulty;
-    if(saved.keyCfg){ keyCfg.p1={...keyCfg.p1,...(saved.keyCfg.p1||{})}; }
-    if(saved.padCfg){ padCfg.gp1={...padCfg.gp1,...(saved.padCfg.gp1||{})}; }
-    if(typeof saved.volMaster==='number')volMaster=saved.volMaster;
-    if(typeof saved.volStreak==='number')volStreak=saved.volStreak;
-    if(typeof saved.musicEnabled==='boolean')musicEnabled=saved.musicEnabled;
-    if(typeof saved.volMusicMenu==='number')volMusicMenu=saved.volMusicMenu;
-    if(typeof saved.volMusicBattle==='number')volMusicBattle=saved.volMusicBattle;
-    if(typeof saved.volMusic==='number')volMusic=saved.volMusic;
-    if(saved.langSetting)langSetting=saved.langSetting;
+    applySaveV2(saved);
     updateContinueBtn();
     updateBonusUI();
   }
@@ -5382,6 +6089,10 @@ window.addEventListener('load', async ()=>{
   if(!isVK() && !isOK()){
     const co = document.getElementById('cloudOffline');
     if(co) co.style.display = 'inline-block';
+  }
+  if(new URLSearchParams(location.search).get('selftest')==='1'){
+    try{ runSelfTest(); }
+    catch(e){ selftestWrite(['FAIL selftest: '+((e&&e.message)||String(e))]); }
   }
   log('Boot OK — tanks-vk v1 (Platform)');
   try { Stats.track('session_start'); } catch(e){}

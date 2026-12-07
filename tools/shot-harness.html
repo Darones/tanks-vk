@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>shot-harness</title>
+<style>
+  html,body{margin:0;padding:0;background:#101418;overflow:hidden;}
+  #stage{position:absolute;top:0;left:0;border:0;display:block;margin:0;box-shadow:none;}
+  #err{position:fixed;left:4px;bottom:4px;z-index:9999;font:11px/1.3 monospace;color:#fff;
+       background:rgba(180,20,20,.88);padding:3px 6px;border-radius:4px;display:none;max-width:340px;}
+</style>
+</head>
+<body>
+<iframe id="stage" src="../index.html" scrolling="no"></iframe>
+<div id="err"></div>
+<pre id="hlog" style="display:none"></pre>
+<script>
+(function(){
+  'use strict';
+  var q = new URLSearchParams(location.search);
+  var W = parseInt(q.get('w') || '360', 10) || 360;
+  var H = parseInt(q.get('h') || '640', 10) || 640;
+  var screenName = q.get('screen') || 'welcome';
+  var stage = document.getElementById('stage');
+  var errBox = document.getElementById('err');
+
+  stage.width = W; stage.height = H;
+  stage.style.width = W + 'px'; stage.style.height = H + 'px';
+
+  function doc(){ try { return stage.contentDocument; } catch(e){ return null; } }
+  function $(sel){ var d = doc(); return d ? d.querySelector(sel) : null; }
+  function all(sel){ var d = doc(); return d ? Array.prototype.slice.call(d.querySelectorAll(sel)) : []; }
+
+  function isVisible(el){
+    if(!el || !el.isConnected) return false;
+    var win = el.ownerDocument.defaultView;
+    var cs = win.getComputedStyle(el);
+    if(cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) return false;
+    if(el.getClientRects().length === 0) return false;
+    var r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  }
+  function vs(sel){ return isVisible($(sel)); }
+
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+  var HL = [], hlogEl = document.getElementById('hlog');
+  function hlog(m){ HL.push(Math.round(performance.now()) + ' ' + m); if(hlogEl) hlogEl.textContent = HL.join('\n'); }
+
+  // wait until fn() returns truthy; polls instead of a fixed pause
+  function waitFor(fn, timeout, label){
+    timeout = timeout || 10000;
+    return new Promise(function(resolve, reject){
+      var t0 = performance.now();
+      var iv = setInterval(function(){
+        var v = false;
+        try { v = fn(); } catch(e){ v = false; }
+        if(v){ clearInterval(iv); resolve(v); return; }
+        if(performance.now() - t0 > timeout){
+          clearInterval(iv); reject(new Error('timeout: ' + (label || 'condition')));
+        }
+      }, 40);
+    });
+  }
+
+  // wait for an element to exist and be visible, then click it
+  function clickWhenVisible(sel, timeout, label){
+    return waitFor(function(){ return vs(sel) ? $(sel) : null; }, timeout || 12000, label || ('visible ' + sel))
+      .then(function(el){ hlog('click ' + sel); el.click(); return el; });
+  }
+
+  // let real game frames run: accumulates rAF deltas, so it tracks game time
+  function waitGameMs(ms){
+    return new Promise(function(resolve){
+      var acc = 0, last = performance.now();
+      function step(t){
+        acc += Math.min(t - last, 50);
+        last = t;
+        if(acc >= ms) resolve(acc); else requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+
+  function boot(){
+    return waitFor(function(){
+      var d = doc();
+      if(!d || !d.body) return false;
+      // #menu is displayed by CSS before the game boots, so treat it as ready
+      // only after boot removed the "Загрузка…" line
+      var menuReady = vs('#menu') && !d.getElementById('menuLoading');
+      return vs('#welcomeScreen') || menuReady;
+    }, 25000, 'boot (welcome or menu)');
+  }
+
+  // From welcome to menu. Fresh profile => tutorial starts, so use the in-game
+  // "Пропустить обучение" button (its own handler goes to menu). No game files touched.
+  function toMenu(){
+    return boot().then(function(){
+      var d = doc();
+      if(vs('#menu') && !d.getElementById('menuLoading')) return true;   // already on menu
+      return clickWhenVisible('#welcomePlayBtn', 12000, 'welcomePlayBtn');
+    }).then(function(){
+      return waitFor(function(){ return vs('#menu') || vs('#skipTrainingBtn'); }, 10000, 'menu or training')
+        .then(function(){
+          if(vs('#menu')) return true;
+          return clickWhenVisible('#skipTrainingBtn', 6000, 'skipTrainingBtn');
+        })
+        .then(function(){
+          return waitFor(function(){ return vs('#menu'); }, 15000, 'menu visible');
+        });
+    });
+  }
+
+  var scenarios = {
+    welcome: function(){
+      return boot().then(function(){
+        return waitFor(function(){ return vs('#welcomePlayBtn'); }, 12000, 'welcomePlayBtn visible');
+      });
+    },
+    menu: function(){
+      return toMenu();
+    },
+    ach: function(){
+      return toMenu()
+        .then(function(){ return clickWhenVisible('#achBtn', 8000, 'achBtn'); })
+        .then(function(){ return waitFor(function(){ return vs('#achievementPanel'); }, 10000, 'achievementPanel'); });
+    },
+    settings: function(){
+      return toMenu()
+        .then(function(){ return clickWhenVisible('#ctrlBtn', 8000, 'ctrlBtn'); })
+        .then(function(){ return waitFor(function(){ return vs('#settingsPanel'); }, 10000, 'settingsPanel'); });
+    },
+    sound: function(){
+      return toMenu()
+        .then(function(){ return clickWhenVisible('#ctrlBtn', 8000, 'ctrlBtn'); })
+        .then(function(){ return waitFor(function(){ return vs('#settingsPanel'); }, 10000, 'settingsPanel'); })
+        .then(function(){ return clickWhenVisible('#settingsPanel .set-tabs .tab[data-stab="sound"]', 6000, 'sound tab'); })
+        .then(function(){ return waitFor(function(){ return vs('#stabSound'); }, 8000, 'stabSound'); });
+    },
+    shop: function(){
+      return toMenu()
+        .then(function(){ return clickWhenVisible('#startBtn', 8000, 'startBtn'); })
+        .then(function(){ return waitFor(function(){ return vs('#shopOpenBtn'); }, 20000, 'battle loaded (shopOpenBtn)'); })
+        .then(function(){ return waitGameMs(2500); })   // 2.5s of game time so HUD is drawn
+        .then(function(){ return clickWhenVisible('#shopOpenBtn', 6000, 'shopOpenBtn click'); })
+        .then(function(){ return waitFor(function(){ return vs('#shopPanel'); }, 8000, 'shopPanel'); });
+    }
+  };
+
+  function done(ok, msg){
+    if(!ok){
+      errBox.style.display = 'block';
+      errBox.textContent = 'FAIL ' + screenName + ': ' + msg;
+    }
+    document.title = (ok ? 'READY:' : 'ERROR:') + screenName;
+  }
+
+  var started = false;
+  function run(){
+    if(started) return;
+    started = true;
+    hlog('run screen=' + screenName + ' ' + W + 'x' + H);
+    var fn = scenarios[screenName];
+    if(!fn){ done(false, 'unknown screen "' + screenName + '"'); return; }
+    fn().then(function(){ hlog('scenario done'); return sleep(250); }).then(function(){ done(true); })
+        .catch(function(e){ hlog('FAIL ' + ((e && e.message) || e)); done(false, (e && e.message) || String(e)); });
+  }
+
+  // the iframe may already be past its load event by the time this runs
+  if(doc() && doc().readyState === 'complete') run();
+  else stage.addEventListener('load', run);
+  setTimeout(run, 120);
+})();
+</script>
+</body>
+</html>
