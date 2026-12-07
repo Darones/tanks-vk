@@ -33,7 +33,9 @@
   if(q.get('map')) extra.push('map=' + encodeURIComponent(q.get('map')));
   if(q.get('platform')) extra.push('platform=' + encodeURIComponent(q.get('platform')));
   if(q.get('selftest')) extra.push('selftest=' + encodeURIComponent(q.get('selftest')));
-  if(extra.length) stage.src = '../index.html?' + extra.join('&');
+  // ?game=_perf_head.html — замер/сравнение с другой сборкой (Э12: до/после).
+  var gameFile = q.get('game') || '../index.html';
+  if(extra.length || gameFile !== '../index.html') stage.src = gameFile + (extra.length ? '?' + extra.join('&') : '');
 
   stage.width = W; stage.height = H;
   stage.style.width = W + 'px'; stage.style.height = H + 'px';
@@ -1386,6 +1388,69 @@
         .then(function(r){
           hlog('perfwreck ' + JSON.stringify({drawMs:Number(r.drawMs.toFixed(2)),fps:Number(r.fps.toFixed(1)),wrecks:r.wrecks,nw:nw}));
           if(r.wrecks !== nw) throw new Error('wreck count ' + r.wrecks);
+        });
+    },
+    // Э12: замер стоимости кадра карты (draw + flush getImageData) в headless.
+    // ?sec=N&frames=60 — сектор и число замеряемых кадров.
+    perfmap: function(){
+      var sec = parseInt(q.get('sec') || '1', 10) || 1;
+      var frames = parseInt(q.get('frames') || '60', 10) || 60;
+      var starter = sec === 1 ? startBattle() : startBattleAt(sec, {});
+      return starter
+        .then(function(){ return waitGameMs(900); })
+        .then(function(){
+          var w = stage.contentWindow;
+          var res = JSON.parse(w.eval(
+            '(function(n){' +
+            'var _p=players[0]; camX=_p.x; camY=_p.y;' +
+            'for(var i=0;i<12;i++){ draw(); ctx.getImageData(0,0,1,1); }' +
+            'var t0=performance.now();' +
+            'for(var i=0;i<n;i++){ draw(); ctx.getImageData(0,0,1,1); }' +
+            'var ms=(performance.now()-t0)/n;' +
+            'return JSON.stringify({ms:ms,sector:playingSector,tiles:tiles.length,cache:!!MAP_CACHE.c});' +
+            '})(' + frames + ')'
+          ));
+          hlog('perfmap ' + JSON.stringify({sec:sec,ms:Number(res.ms.toFixed(2)),sector:res.sector}));
+          if(!(res.ms > 0)) throw new Error('perf probe failed');
+        });
+    },
+    // Э12: кадры спрайтов препятствий и груза. ?sec=1|2|5.
+    propmap: function(){
+      var sec = parseInt(q.get('sec') || '1', 10) || 1;
+      var prep = sec === 1 ? startBattle() : startBattleAt(sec, {});
+      return prep
+        .then(function(){
+          return waitFor(function(){
+            var w = stage.contentWindow;
+            try { return w.eval('propReady("brick")&&propReady("brick-cracked")&&propReady("crate")&&propReady("log")&&propReady("steel")&&propReady("steel-rust")&&propReady("concrete")&&propReady("concrete-cracked")'); }
+            catch(e){ return false; }
+          }, 15000, 'prop sprites');
+        })
+        .then(function(){
+          var w = stage.contentWindow;
+          var setup = 'gamePaused=true; particles=[]; floaters=[]; powerups=[]; enemies=[]; enemyBullets=[]; bullets=[]; wrecks=[]; trainBoss=null; var _p=players[0]; _p.invincible=0; _p.bodyAngle=-Math.PI/2; var _wb=document.getElementById("weaponBar"); if(_wb)_wb.style.display="none";';
+          if(sec === 1){
+            // Кирпич: целый, треснувший (hp<=1) и уже исчезнувший (пустая клетка) + груз.
+            setup += '_p.x=300; _p.y=420; brickHp[5][4]=1; tiles[5][5]=TILE.EMPTY; brickHp[5][5]=0; crates=[]; var _c=new Crate(350,425); _c.hp=13; crates.push(_c);';
+          } else if(sec === 2){
+            setup += '_p.x=260; _p.y=300;';
+          } else {
+            setup += '_p.x=300; _p.y=280; concreteHp[5][4]=3;';
+          }
+          w.eval(setup + ' camSnap=true; "ok"');
+          hlog('propmap setup sec=' + sec + ' cells=' + w.eval('JSON.stringify({a:tiles[5][4],ha:brickHp[5][4],b:tiles[5][5],hb:brickHp[5][5]})'));
+          return waitGameMs(500);
+        });
+    },
+    // Э12: фолбэк — все спрайты считаем незагруженными, тайлы рисуются вектором.
+    propfallback: function(){
+      return startBattle()
+        .then(function(){ return waitGameMs(700); })
+        .then(function(){
+          var w = stage.contentWindow;
+          w.eval('PROP_NAMES.forEach(function(n){ var i=PROP_ART[n]; if(i)i.ready=false; }); propGen++; MAP_CACHE.version=-1; gamePaused=true; var _p=players[0]; _p.x=300; _p.y=420; _p.bodyAngle=-Math.PI/2; _p.invincible=0; var _wb=document.getElementById("weaponBar"); if(_wb)_wb.style.display="none"; camSnap=true; "ok"');
+          hlog('propfallback: props disabled');
+          return waitGameMs(500);
         });
     },
     trainprobe: function(){
