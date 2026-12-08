@@ -889,7 +889,9 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
 :is(.bigBtn,.smallBtn,.cmBtn,.tab,.dailyBtn,.coinPack,#continueBtn,#shopExitBtn,#restartBtn,
     .confirmBtnYes,.confirmBtnNo,#claimDailyBtn,#resetProgressBtn,#lcDoubleBtn,#shareWinBtn,
     #sceneSkip,#cvNgPlus,#cvToMap,#cmCardAction,#lcNextBtn,#welcomePlayBtn,#gameOver button){
-  border:10px solid transparent;
+  /* Инсет 38 px (@2x) в 14 px рамки: тот же масштаб, что у исходной кнопки 100 px,
+     поэтому золотой кант и чёрная обводка видны, а не сжаты в 1 px. */
+  border:14px solid transparent;
   border-image:url('assets/ui-kit/button-normal@2x.png') 38 38 fill stretch;
   background:none;
   border-radius:0;
@@ -898,11 +900,20 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
   box-shadow:none;
   font-weight:700;
   min-height:48px;
-  padding:5px 22px;
+  padding:0 20px;
   line-height:1.2;
   letter-spacing:.3px;
 }
-:is(#welcomePlayBtn,#continueBtn,#cmCardAction,#lcNextBtn,#cvNgPlus){min-height:54px}
+/* Крупные CTA: 54 px. Список повторяет специфичность базового правила
+   (#gameOver button = 1,0,1), поэтому 54 действительно применяется. */
+:is(#gameOver button,#welcomePlayBtn,#continueBtn,#cmCardAction,#lcNextBtn,#cvNgPlus){
+  min-height:54px;
+  border-width:15px;
+  padding:0 26px;
+}
+/* Кнопки в модалке провала остаются 48 px — это не главный CTA экрана. */
+#gameOver button{min-height:48px;border-width:14px;padding:0 20px}
+#settingsPanel .set-tabs .tab{border-width:12px;padding:0 10px}
 #welcomePlayBtn{font-size:17px;letter-spacing:1.5px;text-transform:uppercase}
 :is(.bigBtn,.smallBtn,.cmBtn,.tab,.coinPack,#continueBtn,#shopExitBtn,#restartBtn,
     .confirmBtnYes,.confirmBtnNo,#claimDailyBtn,#resetProgressBtn,#lcDoubleBtn,#shareWinBtn,
@@ -936,8 +947,16 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
 }
 /* Вкладки настроек: активная — «нажатая» кнопка. */
 .set-tabs .tab.active{border-image-source:url('assets/ui-kit/button-pressed@2x.png');color:var(--paper);box-shadow:0 0 0 2px var(--gold);filter:brightness(1.06)}
+/* Фокус с клавиатуры: 2 px золота снаружи, без сдвига кнопки. */
+:is(.bigBtn,.smallBtn,.cmBtn,.tab,.dailyBtn,.coinPack,#continueBtn,#shopExitBtn,#restartBtn,
+    .confirmBtnYes,.confirmBtnNo,#claimDailyBtn,#resetProgressBtn,#lcDoubleBtn,#shareWinBtn,
+    #sceneSkip,#cvNgPlus,#cvToMap,#cmCardAction,#lcNextBtn,#welcomePlayBtn,#gameOver button):focus-visible,
+:is(#shopOpenBtn,#menuBtn,#musicBtn,#welcomeGear,#achCloseX,#dailyCloseX,#settingsCloseX,
+    #buyCoinsCloseBtn,#cmCardClose,#closeVolumePopup,.wslot,.equip-btn,.arsenal-btn):focus-visible{
+  outline:2px solid var(--gold);outline-offset:2px;
+}
 /* Кнопки карты: иконка и подпись в одну строку на узком экране. */
-#cmHub .cmBtn{padding:4px 8px;font-size:14px;letter-spacing:.1px}
+#cmHub .cmBtn{padding:0 6px;font-size:14px;letter-spacing:.1px;white-space:nowrap}
 #cmHub .cmBtn::before{width:14px;height:14px;margin-right:5px}
 #cmProgress{border-width:5px;padding:4px 8px}
 /* Иконки-подложки на кнопках карты перекрашиваем под светлый текст. */
@@ -955,34 +974,45 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
 #musicBtn.off{background-color:#D8CDB4;border-color:#6B6450;color:#6B6450;box-shadow:inset 0 0 0 2px #A79C82,0 3px 8px rgba(43,47,38,.18)}
 #shopOpenBtn{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--gold),0 3px 0 rgba(43,47,38,.35)}
 #shopOpenBtn:active{top:20px}
+/* Подпись «Tab» — чернильная плашка, как hotkey в слотах (была белая пилюля). */
+#shopOpenBtn b{
+  background:var(--ink);color:var(--paper);
+  border:1px solid var(--ink);border-radius:2px;
+  padding:1px 4px;font-size:9px;line-height:1.1;
+}
 .langArrow{border-radius:8px;background:var(--sand) url('assets/ui-kit/panel-parchment@2x.png') center/cover no-repeat;border:2px solid var(--ink);box-shadow:inset 0 0 0 2px var(--gold)}
 .langArrow:hover{background:var(--sand) url('assets/ui-kit/panel-parchment@2x.png') center/cover no-repeat;border-color:var(--ink)}
 
-/* ---- 6. HUD: пергаментная плашка, слоты оружия ---- */
+/* ---- 6. HUD: кремовая плашка (panel-paper: инсет 24 @2x = 8 px),
+       слоты оружия из slot.png ---- */
 #ui>div{
   background:transparent;
-  border:10px solid transparent;
-  border-image:url('assets/ui-kit/panel-parchment@2x.png') 70 68 70 68 fill stretch;
+  border:8px solid transparent;
+  border-image:url('assets/ui-kit/panel-paper@2x.png') 24 fill stretch;
   border-radius:0;
-  padding:1px 12px;
+  padding:0 10px;
   box-shadow:0 4px 10px rgba(43,47,38,.24);
 }
 #weaponBar{background:transparent;border:0;box-shadow:none;padding:2px}
 .wslot{
-  border:8px solid transparent;
+  border:10px solid transparent;
   border-image:url('assets/ui-kit/slot@2x.png') 34 fill stretch;
   background:transparent;
   border-radius:0;
   color:var(--ink);
   box-shadow:none;
 }
+.wslot .ico{width:20px;height:20px}
 .wslot.owned{border-image-source:url('assets/ui-kit/slot@2x.png');background:transparent}
 .wslot.selected,.wslot.laser.selected{
-  border-image-source:url('assets/ui-kit/slot-selected@2x.png');
-  background:transparent !important; border-color:transparent !important;
-  box-shadow:none !important; color:var(--paper);
+  /* slot-selected — только рамкой (без fill): красная плитка не заливает иконку. */
+  border-image:url('assets/ui-kit/slot-selected@2x.png') 34 / 10px stretch;
+  background:var(--sand);
+  box-shadow:none;
+  color:var(--ink);
 }
 .wslot.locked{opacity:.42;filter:grayscale(1)}
+.wslot.laser.selected{background:var(--sand) !important;box-shadow:none !important}
 .wslot .hotkey{background:var(--ink);color:var(--paper);border-radius:2px}
 
 /* ---- 7. МАГАЗИН: карточки на бумаге, снаряжение в слотах ---- */
@@ -994,26 +1024,53 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
 }
 .shop-card{padding:5px 7px}
 .shopTankPane{padding:6px 10px 8px}
-.equip-btn,.arsenal-btn{
+/* Счётчик монет в шапке: раньше был скруглённой «пилюлей» вне кита. */
+.shopHeader .coins-show{
   border:6px solid transparent;
+  border-image:url('assets/ui-kit/panel-paper@2x.png') 24 fill stretch;
+  background:transparent;
+  border-radius:0;
+  padding:0 10px;
+  color:var(--gold-ink);
+}
+.equip-btn,.arsenal-btn{
+  border:8px solid transparent;
   border-image:url('assets/ui-kit/slot@2x.png') 34 fill stretch;
   background:transparent;
   border-radius:0;
 }
-.equip-btn.in-slot,.arsenal-btn.in-slot{box-shadow:0 0 0 2px var(--gold) inset,0 0 10px rgba(224,184,0,.28) inset}
+.equip-btn.in-slot,.arsenal-btn.in-slot{
+  border-image:url('assets/ui-kit/slot-selected@2x.png') 34 / 8px stretch;
+  background:var(--sand);
+}
 .shopStrip-title{color:var(--khaki-deep)}
 #shopCloseCross{width:34px;height:34px}
 
 /* ---- 8. ЕЖЕДНЕВКА: слоты slot.png ---- */
 .daily-cell{
-  border:8px solid transparent;
+  border:10px solid transparent;
   border-image:url('assets/ui-kit/slot@2x.png') 34 fill stretch;
   background:transparent;
   border-radius:0;
-  padding:6px 3px;
+  padding:4px 1px;
 }
-.daily-cell.today{border-image-source:url('assets/ui-kit/slot@2x.png');box-shadow:0 0 0 2px var(--gold),0 0 12px rgba(224,184,0,.35)}
+.daily-cell.today{
+  border-image:url('assets/ui-kit/slot-selected@2x.png') 34 / 10px stretch;
+  background:var(--sand);
+  box-shadow:inset 0 0 0 2px var(--gold),0 0 12px rgba(224,184,0,.35);
+}
 .daily-cell.claimed{border-image-source:url('assets/ui-kit/slot@2x.png');opacity:.7}
+/* Значки и плашки достижений: без скруглений, на слоте/бумаге. */
+.ach-ico{border-radius:0;border:2px solid var(--paper-dark);background:transparent}
+.ach-reward{
+  border-radius:0;
+  background:transparent;
+  border:6px solid transparent;
+  border-image:url('assets/ui-kit/panel-paper@2x.png') 24 fill stretch;
+  color:var(--gold-ink);
+}
+.ach-reward.done{color:var(--khaki-ink)}
+.ctrl-row b{border-radius:2px}
 
 /* ---- 9. СКРОЛЛЫ: track/thumb из кита ---- */
 #achList,#settingsPanel,.shopScroll,#cmRouteWrap,.cmCardBox,.cvBox,#gameOver,#levelComplete{
@@ -1059,29 +1116,38 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
   #ui{bottom:8px !important}
   #ui>div{
     background:transparent !important;
-    border:9px solid transparent !important;
-    border-image:url('assets/ui-kit/panel-parchment@2x.png') 70 68 70 68 fill stretch !important;
+    border:7px solid transparent !important;
+    border-image:url('assets/ui-kit/panel-paper@2x.png') 24 fill stretch !important;
     border-radius:0 !important;
-    padding:1px 9px !important;
+    padding:0 8px !important;
     box-shadow:0 4px 10px rgba(43,47,38,.22) !important;
   }
   :is(.bigBtn,.smallBtn,.cmBtn,.tab,.dailyBtn,.coinPack,#continueBtn,#shopExitBtn,#restartBtn,
       .confirmBtnYes,.confirmBtnNo,#claimDailyBtn,#resetProgressBtn,#lcDoubleBtn,#shareWinBtn,
       #sceneSkip,#cvNgPlus,#cvToMap,#cmCardAction,#lcNextBtn,#welcomePlayBtn,#gameOver button){
-    padding:5px 16px !important;
+    padding:0 16px !important;
     min-height:48px !important;
   }
-  :is(#welcomePlayBtn,#continueBtn,#cmCardAction,#lcNextBtn,#cvNgPlus){min-height:54px !important}
-  .shop-actions button{min-height:48px !important;padding:5px 8px !important}
+  :is(#welcomePlayBtn,#continueBtn,#cmCardAction,#lcNextBtn,#cvNgPlus){min-height:54px !important;padding:0 22px !important}
+  .shop-actions button{min-height:48px !important;padding:0 8px !important}
   #shopPanel{border-width:14px}
 }
 @media (max-width:520px){
-  #achievementPanel,#dailyPanel,#settingsPanel{padding:10px 9px 12px}
+  #achievementPanel,#dailyPanel,#settingsPanel{padding:10px 9px 12px;max-height:94vh}
   #welcomeLogo{padding:6px 14px}
-  .ach-item{border-width:6px;padding:4px 6px}
+  .ach-item{border-width:6px;padding:4px 6px;gap:8px}
   .ach-ico{flex-basis:34px;width:34px;height:34px}
   .ach-progress{min-width:46px}
-  .ach-reward{min-width:54px;padding:3px 7px}
+  .ach-reward{min-width:54px;padding:3px 6px;border-width:4px}
+  #achList{max-height:min(58vh,430px)}
+  /* Настройки: на 360 все строки должны влезать в панель без «хвоста» под экраном. */
+  .ctrl-group{border-width:6px;padding:6px 8px;gap:4px}
+  .ctrl-row{padding:2px 8px}
+  .ctrl-row b{min-width:52px;padding:2px 6px}
+  .vol-row{border-width:6px;padding:7px 9px}
+  .set-tabs .tab{padding:0 6px;font-size:12px}
+  .daily-cell{padding:2px 0}
+  #cmHub .cmBtn{padding:0 8px;font-size:13px}
 }
 </style>
 

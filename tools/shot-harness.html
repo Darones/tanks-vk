@@ -705,7 +705,7 @@
         .then(function(){
           var t = stage.contentWindow.eval('document.getElementById("cmCardAction").textContent');
           hlog('card action=' + t);
-          if(t !== 'РџРѕРІС‚РѕСЂРёС‚СЊ') throw new Error('card action should be РџРѕРІС‚РѕСЂРёС‚СЊ, got ' + t);
+          if(t.indexOf('Повторить') < 0) throw new Error('card action should be Повторить, got ' + t);
         });
     },
     // Финальный экран «Вышел к своим»: сектор 10 пройден, цепочка от нажатия
@@ -1319,7 +1319,12 @@
       return startBattle()
         .then(function(){ return waitGameMs(800); })
         .then(function(){ stage.contentWindow.eval('sectorDeaths=2; players[0].die()'); hlog('third death'); })
-        .then(function(){ return waitFor(function(){ return vs('#gameOver'); }, 8000, 'gameOver visible'); });
+        .then(function(){ return waitFor(function(){ return vs('#gameOver'); }, 8000, 'gameOver visible'); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({ae:(document.activeElement||{}).id||(document.activeElement||{}).tagName,hit:(function(){var e=document.elementFromPoint(18,178);return e?(e.id||"")+"."+(e.className||""):"null";})(),at:(function(){var e=document.elementFromPoint(18,178);if(!e)return null;var c=getComputedStyle(e);return {out:c.outlineStyle+" "+c.outlineWidth+" "+c.outlineColor,bg:c.backgroundColor,bi:c.borderImageSource.slice(-30)};})(),go:(function(){var e=document.getElementById("gameOver");var c=getComputedStyle(e);return {out:c.outlineStyle+" "+c.outlineWidth+" "+c.outlineColor,focus:e.matches(":focus-visible")};})()})'));
+          hlog('FAILSTATE ' + JSON.stringify(s));
+          return waitGameMs(150);
+        });
     },
     // РџРѕРґСЃРєР°Р·РєР° РјР°РіР°Р·РёРЅР°: РІС‚РѕСЂРѕР№ С„СЂР°Рі РІ СЃРµРєС‚РѕСЂРµ 1 РІРєР»СЋС‡Р°РµС‚ РјРёРіР°РЅРёРµ.
     flash: function(){
@@ -2352,6 +2357,127 @@
           el.classList.add('ui-focus');
           hlog('btnfocus settings/sound');
           return waitGameMs(150);
+        });
+    },
+    /* Тост в бою (UI-кит). */
+    toast: function(){
+      return startBattle()
+        .then(function(){ return waitGameMs(700); })
+        .then(function(){
+          stage.contentWindow.eval('showToast("+250 монет — подкрепление прибыло",true); "toast1"');
+          return waitGameMs(300);
+        })
+        .then(function(){
+          stage.contentWindow.eval('showToast("Недостаточно монет",false); "toast2"');
+          return waitGameMs(350);
+        });
+    },
+    /* Подтверждение выхода из боя. */
+    exitconfirm: function(){
+      return startBattle()
+        .then(function(){ return waitGameMs(900); })
+        .then(function(){
+          var b = $('#menuBtn');
+          if(!b) throw new Error('no menuBtn');
+          b.click();
+          hlog('menuBtn clicked');
+          return waitFor(function(){ return vs('#exitConfirm'); }, 8000, 'exitConfirm');
+        })
+        .then(function(){ return waitGameMs(250); });
+    },
+    /* Геометрия панелей и кнопок для аудита: ?panel=ach|set|daily|coins. */
+    auditrects: function(){
+      var R = {};
+      function snap(key, sel){
+        var el = $(sel);
+        if(!el){ R[key] = null; return; }
+        var r = el.getBoundingClientRect();
+        var cs = getComputedStyle(el);
+        R[key] = {x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height),
+          bh:parseFloat(cs.borderTopWidth),of:cs.overflowY,mh:cs.maxHeight,fs:cs.fontSize};
+      }
+      var p = q.get('panel') || 'ach';
+      if(p === 'scene'){
+        return boot()
+          .then(function(){
+            stage.contentWindow.eval('save.seenIntro=false; save.seenFinale=false; save.showScenes=true; saveAll(); "reset"');
+            return clickWhenVisible('#welcomePlayBtn', 8000, 'play');
+          })
+          .then(function(){ return waitFor(function(){ return vs('#sceneOverlay'); }, 12000, 'scene'); })
+          .then(function(){ return waitGameMs(400); })
+          .then(function(){
+            snap('skip','#sceneSkip'); snap('overlay','#sceneOverlay'); snap('sub','#sceneSub');
+            hlog('AUDIT ' + JSON.stringify(R));
+            return waitGameMs(150);
+          });
+      }
+      return toMenu()
+        .then(function(){
+          if(p !== 'ach') return true;
+          return clickWhenVisible('#achBtn', 8000, 'achBtn')
+            .then(function(){ return waitFor(function(){ return vs('#achievementPanel'); }, 8000, 'ach'); })
+            .then(function(){
+              snap('panel','#achievementPanel'); snap('list','#achList'); snap('close','#achCloseX');
+              snap('item','#achList .ach-item'); snap('foot','#achievementPanel .bigBtn');
+              snap('title','#achievementPanel .title');
+            });
+        })
+        .then(function(){
+          if(p !== 'set') return true;
+          return clickWhenVisible('#ctrlBtn', 8000, 'ctrlBtn')
+            .then(function(){ return waitFor(function(){ return vs('#settingsPanel'); }, 8000, 'set'); })
+            .then(function(){
+              snap('panel','#settingsPanel'); snap('title','#settingsPanel .title'); snap('tab','#settingsPanel .set-tabs .tab');
+              snap('group','#settingsPanel .ctrl-group'); snap('row','#settingsPanel .ctrl-row');
+              snap('reset','#resetProgressBtn'); snap('credit','#settingsPanel .musicCredit');
+              snap('content','#stabCtrls'); snap('tabs','#settingsPanel .set-tabs');
+            });
+        })
+        .then(function(){
+          if(p !== 'daily') return true;
+          stage.contentWindow.eval('sector=3; updateProgressGates()');
+          return waitGameMs(150)
+            .then(function(){ return clickWhenVisible('#dailyBtn', 6000, 'dailyBtn'); })
+            .then(function(){ return waitFor(function(){ return vs('#dailyPanel'); }, 8000, 'daily'); })
+            .then(function(){
+              snap('panel','#dailyPanel'); snap('cell','.daily-cell'); snap('btn','#claimDailyBtn');
+              snap('title','#dailyPanel .title'); snap('grid','.daily-grid');
+            });
+        })
+        .then(function(){
+          if(p !== 'coins') return true;
+          return clickWhenVisible('#buyCoinsBtn', 6000, 'buyCoins')
+            .then(function(){ return waitFor(function(){ return vs('#buyCoinsPanel'); }, 8000, 'coins'); })
+            .then(function(){
+              snap('panel','.buyCoinsBox'); snap('pack','.coinPack'); snap('close','#buyCoinsCloseBtn');
+              snap('title','.buyCoinsBox h3');
+            });
+        })
+        .then(function(){
+          if(p !== 'hud') return true;
+          return clickWhenVisible('#cmFight', 8000, 'cmFight')
+            .then(function(){ return waitFor(function(){ return vs('#shopOpenBtn'); }, 20000, 'battle'); })
+            .then(function(){ return waitGameMs(1200); })
+            .then(function(){
+              snap('ui','#ui'); snap('strip','#ui>div'); snap('wbar','#weaponBar'); snap('slot','.wslot');
+              snap('slotSel','.wslot.selected'); snap('shopBtn','#shopOpenBtn'); snap('shopTab','#shopOpenBtn b');
+              snap('menu','#menuBtn'); snap('music','#musicBtn'); snap('abBar','#abilityBar');
+              snap('abBtn','#abilityBar button'); snap('toastCol','#notifColumn');
+            });
+        })
+        .then(function(){
+          if(p !== 'scene') return true;
+          return true;
+        })
+        .then(function(){ hlog('AUDIT ' + JSON.stringify(R)); return waitGameMs(150); });
+    },
+    /* Кадр всех четырёх состояний одной кнопки подряд. */
+    btnstates: function(){
+      return scenarios.welcome()
+        .then(function(){
+          var w = stage.contentWindow;
+          w.eval('(function(){var host=document.createElement("div");host.id="uibtnstates";host.style.cssText="position:fixed;left:50%;top:34%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(2,150px);gap:10px;z-index:99999";["Обычная|","Наведение|ui-hover","Нажата|ui-press","Выкл|"].forEach(function(s){var p=s.split("|");var b=document.createElement("button");b.className="bigBtn "+(p[1]||"");b.style.cssText="min-width:0;width:100%;font-size:12px;padding:0 8px";b.textContent=p[0];if(p[0]==="Выкл")b.disabled=true;host.appendChild(b);});document.body.appendChild(host);})()');
+          return waitGameMs(250);
         });
     }
   };

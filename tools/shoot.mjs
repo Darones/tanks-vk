@@ -51,7 +51,7 @@ async function waitHttp(u, ms){
 }
 
 const chrome = spawn(chromePath, [
-  '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run',
+  '--headless=new', '--disable-gpu', ...(process.env.HIDE_SB === '0' ? [] : ['--hide-scrollbars']), '--no-first-run',
   '--no-default-browser-check', '--mute-audio',
   `--remote-debugging-port=${port}`, `--user-data-dir=${udd}`, 'about:blank',
 ], { stdio: 'ignore' });
