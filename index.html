@@ -104,51 +104,114 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 
 #bossWarning{position:absolute;top:38%;left:50%;transform:translate(-50%,-50%);color:var(--rust);font-size:clamp(28px,7vw,48px);font-weight:800;letter-spacing:2px;text-shadow:0 2px 0 var(--paper);display:none;pointer-events:none;z-index:25;animation:pulseB .8s infinite alternate}
 @keyframes pulseB{from{opacity:.6;transform:translate(-50%,-50%) scale(.94)}to{opacity:1;transform:translate(-50%,-50%) scale(1.06)}}
-/* ---- магазин: фон-мастерская + бумажная панель ---- */
+/* ---- магазин: один экран на бумажных панелях UI-кита ---- */
 #shopBackdrop{position:fixed;inset:0;z-index:9998;display:none;background:var(--ink) url('assets/art/shop-bg.jpg') center/cover no-repeat}
 #shopBackdrop::after{content:'';position:absolute;inset:0;background:rgba(43,47,38,.55)}
 #shopBackdrop.show{display:block}
-#shopPanel{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--paper);padding:0;border-radius:var(--r-panel);color:var(--ink);pointer-events:auto;border:1px solid var(--paper-dark);display:none;flex-direction:column;gap:0;width:min(480px,94vw);height:min(88vh,660px);max-height:96vh;z-index:9999;box-shadow:var(--shadow);overflow:hidden}
-.shopHeader{position:relative;padding:10px 12px 8px;text-align:center;border-bottom:1px solid var(--paper-dark);flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:6px}
-.shopHeaderRow{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
-.shopHeader .title{font-size:var(--fs-title);font-weight:800;color:var(--ink);letter-spacing:.6px;display:inline-flex;align-items:center;gap:8px}
-.shopHeader .title .ico{color:var(--khaki-deep)}
-#shopCloseCross{position:absolute;right:8px;top:8px;background:var(--paper);border:1px solid var(--paper-dark);color:var(--ink);font-size:0;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:10;padding:0}
+#shopPanel{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:var(--ink);pointer-events:auto;display:none;flex-direction:column;gap:0;width:min(1040px,95vw);height:min(740px,93vh);max-height:96vh;z-index:9999;overflow:hidden;
+  border:16px solid transparent;border-image:url('assets/art/ui/panel-torn.png') 44 fill stretch;filter:drop-shadow(0 10px 24px rgba(20,24,18,.4))}
+.shopHeader{position:relative;padding:0 2px 8px;text-align:left;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.shopHeader .title{font-size:var(--fs-title);font-weight:800;color:var(--ink);letter-spacing:1.6px;display:inline-flex;align-items:center;gap:8px}
+.shopHeader .title .ico{color:var(--khaki-deep);width:22px;height:22px}
+.shopHeaderRight{display:flex;align-items:center;gap:8px}
+#shopCloseCross{position:static;background:var(--paper);border:1px solid var(--paper-dark);color:var(--ink);font-size:0;width:32px;height:32px;min-width:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:10;padding:0}
 #shopCloseCross .ico{width:16px;height:16px}
-.shopHeader .coins-show{font-size:var(--fs-body);font-weight:700;color:var(--gold-ink);padding:4px 12px;background:#FBF3D8;border:1px solid var(--paper-dark);border-radius:var(--r-card);display:inline-flex;align-items:center;gap:6px;margin-top:4px}
+.shopHeader .coins-show{font-size:var(--fs-body);font-weight:700;color:var(--gold-ink);padding:4px 12px;background:#FBF3D8;border:1px solid var(--paper-dark);border-radius:var(--r-card);display:inline-flex;align-items:center;gap:6px}
 .shopHeader .coins-show .ico{color:var(--gold-ink)}
-.statsToggle{background:var(--paper);border:1px solid var(--paper-dark);color:var(--khaki-ink);padding:7px 12px;border-radius:8px;cursor:pointer;margin-top:8px;transition:.15s}
-.statsToggle.open{background:#FBF3D8;border-color:var(--gold-ink);color:var(--ink)}
-.statsToggle:hover{border-color:var(--khaki)}
-.shop-stats{padding:8px 12px;background:#EFE9DA;border-bottom:1px solid var(--paper-dark);display:none;grid-template-columns:1fr 1fr;gap:3px 12px;font-size:var(--fs-cap);flex-shrink:0}
-.shop-stats.open{display:grid}
-.shop-stats>div{color:var(--khaki-ink);display:flex;justify-content:space-between;gap:8px}
-.shop-stats>div>b{color:var(--ink)}
-.shopTabs{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;background:transparent;border-bottom:1px solid var(--paper-dark);padding:8px 6px 7px;overflow-x:visible;flex-shrink:0;scrollbar-width:none}
-.shopTabs::-webkit-scrollbar{display:none}
-.shopTabs .tab{flex:0 0 auto;background:var(--paper);border:1px solid var(--paper-dark);color:var(--khaki-ink);padding:8px 7px;font-size:var(--fs-cap);cursor:pointer;font-weight:700;border-radius:8px;transition:.15s;white-space:nowrap;min-width:0}
-.shopTabs .tab:hover{border-color:var(--khaki)}
-.shopTabs .tab.active{background:var(--khaki-dark);border-color:var(--khaki-deep);color:var(--paper)}
-#tabContent{padding:10px;overflow-y:auto;flex:1 1 auto;min-height:0;max-height:none;display:flex;flex-direction:column;gap:8px}
-.skill-btn{background:var(--paper);border:1px solid var(--paper-dark);color:var(--ink);padding:9px 11px;border-radius:var(--r-card);cursor:pointer;font-size:var(--fs-body);text-align:left;transition:.15s;display:flex;justify-content:space-between;gap:9px;align-items:center;flex-shrink:0;box-shadow:none}
-.skill-btn:hover{border-color:var(--khaki)}
-.skill-btn.disabled{opacity:.45;cursor:not-allowed}
-.skill-btn.owned{border-color:var(--khaki);background:#E9EDDF}
-.skill-btn.selected{border-color:var(--gold-ink);background:#FBF3D8}
-.skill-btn .name{font-weight:700;display:block;font-size:var(--fs-body);color:var(--ink)}
-.skill-btn .lvl{font-size:var(--fs-cap);color:var(--khaki-ink);display:block;margin-top:2px;line-height:1.3}
-.skill-btn .cost{color:var(--gold-ink);font-weight:700;white-space:nowrap;font-size:var(--fs-body)}
-.skill-btn .cost.max{color:var(--khaki-ink)}
-.ab-hint{font-size:var(--fs-cap);line-height:1.4;color:var(--khaki-ink);padding:2px 2px 4px}
-.shop-ico{flex:0 0 30px;width:30px;height:30px;border-radius:9px;background:#EDE7D6;display:flex;align-items:center;justify-content:center}
-.shop-ico svg{width:18px;height:18px;display:block;color:var(--khaki-deep)}
-.skill-btn>span:not(.shop-ico):not(.cost){flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left}
-.skill-btn .cost{margin-left:auto}
+#shopCoins{font-variant-numeric:tabular-nums;display:inline-block}
+#shopCoins.bump{animation:coinBump .38s ease}
+@keyframes coinBump{0%,100%{transform:scale(1)}35%{transform:scale(1.3);color:var(--gold-ink)}}
+.fly-coin{position:absolute;width:20px;height:20px;z-index:40;pointer-events:none}
+.fly-coin img{width:20px;height:20px;display:block;pointer-events:none}
+
+.shopScroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:10px;padding:2px 3px 4px;scrollbar-width:thin}
+.shopMain{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:12px;align-items:stretch}
+.shopCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start}
+@media (min-width:701px){
+  .shop-card{padding:7px 8px;gap:7px}
+  .shop-card .shop-card-name{padding-right:8px;font-size:12px}
+}
+@media (min-width:1000px){
+  .shopCards{grid-template-columns:repeat(6,minmax(0,1fr));align-content:center}
+  .shopCards .shop-card{grid-column:span 2}
+  .shopCards .shop-card:nth-child(4){grid-column:2/4}
+  .equip-btn .equip-ico img{width:48px;height:48px}
+  .arsenal-btn .arsenal-ico img{width:42px;height:42px}
+  .equip-btn .equip-name,.arsenal-btn .arsenal-name{font-size:12px}
+  .arsenal-btn .arsenal-state{font-size:11px}
+}
+
+.shop-card{position:relative;display:flex;align-items:center;gap:9px;text-align:left;min-height:76px;padding:7px 9px;cursor:pointer;color:var(--ink);font-family:var(--font);background:transparent;
+  border:6px solid transparent;border-image:url('assets/art/ui/panel.png') 46 fill stretch;transition:transform .1s,filter .15s}
+.shop-card:hover{filter:brightness(1.02)}
+.shop-card:active{transform:translateY(2px)}
+.shop-card .shop-card-ico{flex:0 0 56px;width:56px;height:56px;display:flex;align-items:center;justify-content:center}
+.shop-card .shop-card-ico img{width:56px;height:56px;display:block;object-fit:contain}
+.shop-card .shop-card-txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
+.shop-card .shop-card-name{font-size:13px;font-weight:800;color:var(--ink);line-height:1.15}
+.shop-card .shop-card-price{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:800;color:var(--gold-ink);white-space:nowrap}
+.shop-card .shop-card-price .ico{width:14px;height:14px;color:var(--gold-ink)}
+.shop-card .shop-card-price b{font-weight:800}
+.shop-card.is-max .shop-card-price{color:var(--khaki-ink);letter-spacing:.6px}
+.shop-card .shop-card-up{position:absolute;top:5px;right:6px;width:18px;height:18px;border-radius:50%;background:linear-gradient(180deg,#F0CC32,var(--gold));border:1px solid #A98A00;color:var(--ink);font-size:12px;font-weight:800;line-height:16px;text-align:center}
+.shop-card.is-max .shop-card-up{display:none}
+.shop-card.is-max{filter:saturate(.8)}
+@keyframes cardShake{0%,100%{transform:translateX(0)}18%{transform:translateX(-5px)}38%{transform:translateX(5px)}58%{transform:translateX(-4px)}78%{transform:translateX(4px)}}
+.shop-card.shake{animation:cardShake .32s ease}
+
+.shopTankPane{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 12px 10px;min-width:0;
+  border:6px solid transparent;border-image:url('assets/art/ui/panel.png') 46 fill stretch}
+.shopTankWrap{width:100%;display:flex;justify-content:center}
+.shopTank{width:auto;max-width:74%;max-height:200px;height:auto;display:block;transform-origin:50% 70%;filter:drop-shadow(0 5px 0 rgba(43,47,38,.16))}
+@keyframes tankHop{0%,100%{transform:translateY(0) rotate(0)}32%{transform:translateY(-11px) rotate(-1.5deg)}68%{transform:translateY(0) rotate(1deg)}}
+.shopTank.hop{animation:tankHop .42s ease}
+.shopBars{width:100%;display:flex;flex-direction:column;gap:5px;margin-top:2px}
+.shop-bar{display:grid;grid-template-columns:88px minmax(0,1fr);align-items:center;gap:8px}
+.shop-bar-name{font-size:var(--fs-cap);font-weight:700;color:var(--khaki-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.1}
+.shop-bar-segs{display:flex;gap:2px;min-width:0}
+.bar-seg{flex:1 1 0;height:10px;min-width:3px;background:#FFFBF0;border:1px solid #C9BC9C;border-radius:2px;transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease}
+.bar-seg.on{background:linear-gradient(180deg,#F2D14A,var(--gold));border-color:#A98A00;box-shadow:inset 0 -1px 0 rgba(126,96,0,.32)}
+.bar-seg.new{transition-delay:.25s}
+.bar-seg.new.on{animation:segPop .28s ease .25s both}
+@keyframes segPop{0%{transform:scale(.55)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+
+.shopStrip{display:flex;flex-direction:column;gap:5px}
+.shopStrip-title{font-size:11px;letter-spacing:2.2px;font-weight:800;color:var(--khaki-deep);padding-left:3px}
+.shopStrip-row{display:grid;gap:7px}
+#shopEquip{grid-template-columns:repeat(5,minmax(0,1fr))}
+#shopArsenal{grid-template-columns:repeat(6,minmax(0,1fr))}
+.equip-btn,.arsenal-btn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;padding:4px 3px 3px;background:transparent;cursor:pointer;color:var(--ink);font-family:var(--font);
+  border:5px solid transparent;border-image:url('assets/art/ui/panel.png') 46 fill stretch;transition:transform .1s,filter .15s}
+.equip-btn:active{transform:translateY(2px)}
+.equip-btn .equip-ico img{width:42px;height:42px;display:block;object-fit:contain}
+.equip-btn .equip-name,.arsenal-btn .arsenal-name{font-size:10px;font-weight:800;line-height:1.1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.equip-btn .equip-price{display:inline-flex;align-items:center;gap:2px;font-size:10px;font-weight:800;color:var(--gold-ink);line-height:1}
+.equip-btn .equip-price .ico{width:10px;height:10px;color:var(--gold-ink);vertical-align:-1px}
+.equip-btn.locked .equip-ico{opacity:.62;filter:grayscale(.7)}
+.equip-btn .equip-lock{line-height:0;color:var(--khaki-ink)}
+.equip-btn .equip-lock svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.equip-btn.in-slot{box-shadow:inset 0 0 0 2px var(--gold),inset 0 0 12px rgba(224,184,0,.35)}
+.equip-btn .equip-slot{position:absolute;top:-2px;left:-1px;width:16px;height:16px;border-radius:50%;background:var(--khaki-dark);color:var(--paper);font-size:10px;font-weight:800;line-height:16px;text-align:center;border:1px solid var(--paper)}
+.arsenal-btn{cursor:default}
+.arsenal-btn .arsenal-ico img{width:36px;height:36px;display:block;object-fit:contain}
+.arsenal-btn .arsenal-state{font-size:9px;line-height:1.1;text-align:center;color:var(--khaki-ink);white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.arsenal-btn .arsenal-state.buy-state{color:var(--gold-ink);font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:2px}
+.arsenal-btn .arsenal-state.buy-state .ico{width:11px;height:11px;color:var(--gold-ink)}
+.arsenal-btn.in-slot{box-shadow:inset 0 0 0 2px var(--gold),inset 0 0 12px rgba(224,184,0,.3)}
+.arsenal-btn.in-slot .arsenal-state{color:var(--khaki-deep);font-weight:800}
+.arsenal-btn.locked{cursor:pointer}
+.arsenal-btn.shake{animation:cardShake .32s ease}
+.arsenal-check{position:absolute;top:1px;right:1px;width:15px;height:15px;border-radius:50%;background:var(--khaki-dark);color:var(--paper);display:flex;align-items:center;justify-content:center;border:1px solid var(--paper)}
+.arsenal-check svg{width:9px;height:9px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.arsenal-buy{position:absolute;top:1px;right:1px;width:14px;height:14px;border-radius:50%;background:linear-gradient(180deg,#F0CC32,var(--gold));border:1px solid #A98A00;color:var(--ink);font-size:11px;font-weight:800;line-height:12px;text-align:center}
+.arsenal-btn.owned .arsenal-state{color:var(--khaki-deep);font-weight:700}
+.arsenal-btn.locked .arsenal-ico{opacity:.6;filter:grayscale(.85)}
+
 #continueBtn{background:linear-gradient(180deg,#56743B,var(--khaki-dark));border:1px solid var(--khaki-deep);padding:11px;border-radius:var(--r-card);color:var(--paper);cursor:pointer;box-shadow:0 4px 0 rgba(43,47,38,.25);flex-shrink:0;transition:transform .1s,box-shadow .1s}
 #continueBtn:active{transform:translateY(2px);box-shadow:var(--shadow-press)}
-.shop-actions{display:flex;flex-shrink:0;padding:10px;gap:8px;background:#EFE9DA;border-top:1px solid var(--paper-dark)}
+.shop-actions{display:flex;flex-shrink:0;padding:8px 2px 2px;gap:8px}
 .shop-actions #continueBtn{flex:2}
-#shopExitBtn{flex:1;background:var(--paper);border:1px solid var(--paper-dark);padding:11px 10px;border-radius:var(--r-card);color:var(--ink);cursor:pointer;box-shadow:0 4px 0 rgba(43,47,38,.14);transition:transform .1s,box-shadow .1s}
+#shopExitBtn{flex:1;background:transparent;border:1px solid var(--paper-dark);padding:11px 10px;border-radius:var(--r-card);color:var(--ink);cursor:pointer;box-shadow:0 4px 0 rgba(43,47,38,.14);transition:transform .1s,box-shadow .1s}
 #shopExitBtn:active{transform:translateY(2px);box-shadow:var(--shadow-press)}
 /* ---- реликвии ---- */
 #relicGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;max-width:800px;width:100%}
@@ -307,7 +370,7 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 .langArrow{background:var(--paper);border:1px solid var(--paper-dark);color:var(--ink);font-size:0;width:34px;height:32px;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:.15s}
 .langArrow .ico{width:16px;height:16px}
 .langArrow:hover{background:#FBF3D8;border-color:var(--khaki)}
-@media (max-width:520px){.bigBtn{min-width:min(260px,86vw);padding:11px 22px}.smallBtn,.dailyBtn{min-width:min(220px,80vw)}.langRow{font-size:var(--fs-cap);padding:6px 10px}.shopTabs .tab{min-width:58px;padding:8px 6px}}
+@media (max-width:520px){.bigBtn{min-width:min(260px,86vw);padding:11px 22px}.smallBtn,.dailyBtn{min-width:min(220px,80vw)}.langRow{font-size:var(--fs-cap);padding:6px 10px}}
 /* ---- пополнение монет ---- */
 #buyCoinsPanel{position:fixed;inset:0;background:rgba(43,47,38,.62);display:flex;align-items:center;justify-content:center;z-index:600}
 .buyCoinsBox{background:var(--paper);color:var(--ink);padding:20px;border-radius:var(--r-panel);min-width:260px;max-width:92vw;display:flex;flex-direction:column;gap:12px;position:relative;border:1px solid var(--paper-dark);box-shadow:var(--shadow)}
@@ -341,9 +404,47 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 
 /* MOBILE UI: Магазин и кнопки */
 @media (pointer: coarse) and (hover: none) {
-  #shopPanel { width: 92vw !important; max-width: 400px !important; height: 88vh !important; }
-  .shopTabs .tab { padding: 8px 6px !important; min-height: 30px !important; }
-  .shop-actions button { padding: 9px 10px !important; min-height: 36px !important; flex: 1; }
+  #shopPanel { width: 96vw !important; height: 94vh !important; }
+  .shop-actions button { padding: 10px !important; min-height: 40px !important; flex: 1; }
+  .shop-card .shop-card-ico, .shop-card .shop-card-ico img { width: 56px; height: 56px; }
+  .shop-card .shop-card-ico { flex-basis: 56px; }
+}
+/* Магазин: узкие экраны — карточки сверху, танк и шкалы под ними. */
+@media (max-width:700px){
+  #shopPanel{width:96vw;height:94vh;border-width:11px}
+  .shopScroll{gap:6px;padding:1px 2px 3px}
+  .shopMain{grid-template-columns:1fr;gap:6px}
+  .shopCards{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+  .shop-card{grid-column:span 2;flex-direction:column;align-items:center;text-align:center;min-height:0;padding:3px 3px 4px;border-width:5px;gap:1px}
+  .shop-card:nth-child(4){grid-column:2/4}
+  .shop-card .shop-card-txt{align-items:center;gap:1px}
+  .shop-card .shop-card-ico,.shop-card .shop-card-ico img{width:56px;height:56px}
+  .shop-card .shop-card-ico{flex-basis:56px}
+  .shop-card .shop-card-name{font-size:11px}
+  .shop-card .shop-card-price{font-size:11px}
+  .shop-card .shop-card-up{top:2px;right:3px;width:16px;height:16px;font-size:11px;line-height:14px}
+  .shopTankPane{flex-direction:row;align-items:center;gap:8px;padding:2px 8px;border-width:5px}
+  .shopTankWrap{width:30%;flex:0 0 30%}
+  .shopTank{width:100%;max-height:92px;object-fit:contain}
+  .shopBars{flex:1 1 auto;margin-top:0;gap:3px}
+  .shop-bar{grid-template-columns:66px minmax(0,1fr);gap:6px}
+  .shop-bar-name{font-size:10px}
+  .bar-seg{height:9px}
+  .shopStrip{gap:2px}
+  .shopStrip-title{font-size:10px;letter-spacing:1.8px}
+  #shopEquip{gap:4px}
+  #shopArsenal{gap:4px}
+  .equip-btn,.arsenal-btn{padding:2px 1px 1px;border-width:4px;gap:0}
+  .equip-btn .equip-ico img{width:28px;height:28px}
+  .arsenal-btn .arsenal-ico img{width:24px;height:24px}
+  .arsenal-btn .arsenal-state{font-size:8px}
+  .arsenal-btn .arsenal-name{font-size:8px;white-space:normal}
+  .equip-btn .equip-name{font-size:9px}
+  .equip-btn .equip-price{font-size:9px}
+  .shopHeader{padding-bottom:6px}
+  .shopHeader .title{font-size:18px;letter-spacing:1px}
+  .shop-actions{padding-top:5px}
+  .shop-actions button{padding:9px 6px;min-height:38px}
 }
 
 /* ---- иконки: один набор, толщина 2, скруглённые концы ---- */
@@ -482,7 +583,7 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 .cmBtn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
 #dailyBtn{min-width:0;grid-column:1/-1}
 @media(min-width:820px){
-  #cmHub{grid-template-columns:1.6fr 1fr 1fr 1fr 1fr;max-width:1040px;padding-bottom:16px}
+  #cmHub{grid-template-columns:1.6fr 1fr 1fr 1fr 1fr 1fr;max-width:1040px;padding-bottom:16px}
   .cmBtn.primary{grid-column:auto}
   #dailyBtn{grid-column:1/-1;justify-self:center;width:min(280px,100%)}
   #cmRoute{max-width:460px;--cmtok:72px;height:1600px}
@@ -736,24 +837,31 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
 <div id="shopPanel">
 <div class="shopHeader">
 <div class="title"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-store"/></svg><span data-i18n="shop">МАГАЗИН</span></div>
-<button id="shopCloseCross" title="Закрыть" aria-label="Закрыть" data-sfx="cancel"><svg class="ico" viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
-<div class="shopHeaderRow">
+<div class="shopHeaderRight">
 <div class="coins-show"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-coin"/></svg><span id="shopCoins">0</span></div>
-<button id="statsToggle" class="statsToggle" data-i18n="statsBtn">Статистика</button>
+<button id="shopCloseCross" title="Закрыть" aria-label="Закрыть" data-sfx="cancel"><svg class="ico" viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
 </div>
 </div>
-<div class="shop-stats" id="shopStats"></div>
-<div class="shopTabs" id="shopTabs">
-<button class="tab active" data-tab="tank" data-i18n="tabTank">Танк</button>
-<button class="tab" data-tab="supply" data-i18n="tabSupply">Снабжение</button>
-<button class="tab" data-tab="abilities" data-i18n="tabAbilities">Умения</button>
-<button class="tab" data-tab="weapons" data-i18n="tabWeapons">Пушки</button>
-<button class="tab" data-tab="vip">За голоса</button>
+<div class="shopScroll" id="shopScroll">
+<div class="shopMain">
+<div class="shopCards" id="shopCards"></div>
+<div class="shopTankPane">
+<div class="shopTankWrap"><img class="shopTank" id="shopTank" src="assets/art/tank-player.png" alt="Танк" draggable="false"></div>
+<div class="shopBars" id="shopBars"></div>
 </div>
-<div id="tabContent"></div>
+</div>
+<div class="shopStrip">
+<div class="shopStrip-title" data-i18n="shopEquipTitle">СНАРЯЖЕНИЕ</div>
+<div class="shopStrip-row" id="shopEquip"></div>
+</div>
+<div class="shopStrip">
+<div class="shopStrip-title" data-i18n="shopArsenalTitle">АРСЕНАЛ</div>
+<div class="shopStrip-row" id="shopArsenal"></div>
+</div>
+</div>
 <div class="shop-actions">
 <button id="continueBtn" data-i18n="btnContinue">ПРОДОЛЖИТЬ</button>
-<button id="shopExitBtn" data-i18n="btnExit">В МЕНЮ</button>
+<button id="shopExitBtn" data-i18n="btnExit">НА КАРТУ</button>
 </div>
 </div>
 
@@ -906,6 +1014,7 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
   <div id="cloudOffline" data-i18n="cloudOffline" style="display:none">Автономный режим: прогресс не синхронизируется</div>
   <div id="cmHub">
     <button id="cmFight" class="cmBtn primary" data-sfx="confirm">В бой</button>
+    <button id="cmShopBtn" class="cmBtn" data-i18n="shopBtn">Магазин</button>
     <button id="ctrlBtn" class="cmBtn" data-i18n="settingsBtn">Настройки</button>
     <button id="achBtn" class="cmBtn" data-i18n="achBtn">Достижения</button>
     <button id="buyCoinsBtn" class="cmBtn" data-i18n="buyCoinsBtn">Купить монеты</button>
@@ -1256,13 +1365,10 @@ function updatePlatformUI(){
   document.body.classList.toggle('is-pikabu', isPikabu());
   if(isPikabu()){
     /* Пикабу: «Оценить» и «Поддержка» не нужны — нет адресов, внешние ссылки
-       модерация режет. Кнопки просто скрыты. VIP-пушки за голоса убираем:
-       на Пикабу валюта покупок — рубли, вкладка «За голоса» не нужна. */
+       модерация режет. Платная валюта на Пикабу — рубли, панель пополнения
+       показывает цены из каталога (см. renderPikabuCoinShop). */
     if(UI.supportBtn) UI.supportBtn.style.display = 'none';
     if(UI.rateBtn) UI.rateBtn.style.display = 'none';
-    const vipTab = document.querySelector('#shopTabs .tab[data-tab="vip"]');
-    if(vipTab) vipTab.style.display = 'none';
-    if(currentShopTab === 'vip') currentShopTab = 'tank';
   }
 }
 function setupRateButton(){
@@ -1336,6 +1442,12 @@ newGame:'НОВАЯ ИГРА', continueGame:'ПРОДОЛЖИТЬ', achBtn:'До
 recLevel:'Сектор:', recCoins:'Всего:', recKills:'Убийств:',
 hintText:'W/S — вперёд-назад · A/D — поворот · ЛКМ — огонь · Q/E — способности · Tab — магазин',
 shop:'МАГАЗИН', statsBtn:' Статистика', statsBtnHide:' Скрыть',
+shopBtn:'Магазин', shopEquipTitle:'СНАРЯЖЕНИЕ', shopArsenalTitle:'АРСЕНАЛ',
+shopUnlocked:'открыто', shopNewWeapon:'Новое орудие',
+shopInSlot:'в слоте', shopBought:'куплено', weaponBuy:'Купить', votesShort:'гол.',
+wshort_cannon:'Пушка', wshort_mg:'Пулемёт', wshort_sniper:'Снайпер', wshort_flame:'Огнемёт', wshort_rocket:'Ракета', wshort_laser:'Лазер',
+sk_damage:'Урон', sk_speed:'Скорость', sk_maxHp:'Прочность', sk_armor:'Броня', sk_regen:'Регенерация',
+abHintShort:'в слот',
 tabTank:'Танк', tabSupply:'Снабжение', tabWeapons:'Пушки', tabAbilities:'Умения',
 ab_dash:'Рывок', ab_shield:'Щит', ab_salvo:'Залп', ab_repair:'Ремонт', ab_mines:'Мины',
 ab_dash_d:'×2 скорость на 0,8 с и неуязвимость', ab_shield_d:'4 с неуязвимости',
@@ -1425,6 +1537,12 @@ newGame:'NEW GAME', continueGame:'CONTINUE', achBtn:'Achievements', settingsBtn:
 recLevel:'Sector:', recCoins:'Total:', recKills:'Kills:',
 hintText:'W/S — forward/reverse · A/D — turn · LMB — fire · Q/E — abilities · Tab — shop',
 shop:'МАГАЗИН', statsBtn:'Статистика', statsBtnHide:'Скрыть',
+shopBtn:'Shop', shopEquipTitle:'EQUIPMENT', shopArsenalTitle:'ARSENAL',
+shopUnlocked:'unlocked', shopNewWeapon:'New weapon',
+shopInSlot:'equipped', shopBought:'owned', weaponBuy:'Buy', votesShort:'votes',
+wshort_cannon:'Cannon', wshort_mg:'MG', wshort_sniper:'Sniper', wshort_flame:'Flamer', wshort_rocket:'Rocket', wshort_laser:'Laser',
+sk_damage:'Damage', sk_speed:'Speed', sk_maxHp:'Durability', sk_armor:'Armor', sk_regen:'Regeneration',
+abHintShort:'to slot',
 tabTank:'Tank', tabSupply:'Supply', tabWeapons:'Weapons', tabAbilities:'Abilities',
 ab_dash:'Dash', ab_shield:'Shield', ab_salvo:'Salvo', ab_repair:'Repair', ab_mines:'Mines',
 ab_dash_d:'×2 speed for 0.8 s + invulnerability', ab_shield_d:'4 s of invulnerability',
@@ -1567,7 +1685,6 @@ function applyLang(){
   if(UI.shopPanel && UI.shopPanel.style.display === 'flex') renderShop();
   if(UI.achievementPanel && UI.achievementPanel.style.display === 'flex') renderAchievements();
   if(UI.settingsPanel && UI.settingsPanel.style.display === 'flex') renderControls();
-  if(shopOpen) renderStats();
   refreshDiffLabel();
 }
 
@@ -2422,10 +2539,10 @@ const SKILLS_TANK=[
 ];
 const VIP_WEAPONS=[
   {id:'mg',     item:'tanks_weapon_mg',     name:'Пулемёт',     price:1, desc:'Стреляет очередями. Высокая скорострельность.'},
-  {id:'sniper', item:'tanks_weapon_sniper', name:'Снайперка',    price:2, desc:'Пробивает до 3 целей. Огромная скорость снаряда.'},
+  {id:'sniper', item:'tanks_weapon_sniper', name:'Снайперка',    price:1, desc:'Пробивает до 3 целей. Огромная скорость снаряда.'},
   {id:'flame',  item:'tanks_weapon_flame',  name:'Огнемёт',      price:2, desc:'Веер из 4 струй. Урон по площади вблизи.'},
-  {id:'rocket', item:'tanks_weapon_rocket', name:'Ракетница',    price:3, desc:'Мощный взрыв по площади. Бьет по всем врагам рядом.'},
-  {id:'laser',  item:'tanks_weapon_laser',  name:'Лазер',        price:5, desc:'Уничтожает всех на линии огня. Бесконечное пробивание.'}
+  {id:'rocket', item:'tanks_weapon_rocket', name:'Ракетница',    price:2, desc:'Мощный взрыв по площади. Бьет по всем врагам рядом.'},
+  {id:'laser',  item:'tanks_weapon_laser',  name:'Лазер',        price:3, desc:'Уничтожает всех на линии огня. Бесконечное пробивание.'}
 ];
 /* Снабжение (Э3): вместо базы — расходники и стартовые бонусы сектора. */
 const SKILLS_SUPPLY=[
@@ -2474,9 +2591,19 @@ const ABILITY_DEFS=[
 ];
 const ABILITY_IDS=ABILITY_DEFS.map(a=>a.id);
 function getAbilityDef(id){ return ABILITY_DEFS.find(a=>a.id===id)||null; }
+/* ================= МАГАЗИН 2.0 (Э6): один экран =================
+   Пять навыков танка с иконками и шкалами, снаряжение и арсенал.
+   Цены и максимумы — из SKILLS_TANK/SKILLS_SUPPLY (баланс не менялся). */
+const SHOP_BAR_SEGMENTS=12;
+const SHOP_SKILLS=['damage','speed','maxHp','armor','regen'];
+const SHOP_SKILL_ICONS={damage:'stat-damage',speed:'stat-speed',maxHp:'stat-hp',armor:'stat-armor',regen:'stat-regen'};
+const ABILITY_ICONS={dash:'ab-dash',shield:'ab-shield',salvo:'ab-salvo',repair:'ab-repair',mines:'ab-mine'};
+/* Пушки продаются сразу с 1-го сектора: на VK/OK — за голоса (VIP_WEAPONS),
+   на Пикабу и локально — за монеты. Никаких требований по прогрессу. */
+const WEAPON_COIN_PRICE={mg:300,sniper:600,flame:900,rocket:1400,laser:2000};
 const gamepadState={
   connected:false, pads:[],
-  menuFocus:0, shopTabFocus:0, shopItemFocus:0, shopFocusZone:'tabs',
+  menuFocus:0, shopItemFocus:0, shopFocusZone:'items',
   relicFocus:0, goFocus:0
 };
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -2513,6 +2640,8 @@ const uiCtx = uiOverlay.getContext('2d');
 let overlayW = window.innerWidth;
 let overlayH = window.innerHeight;
 let gameRunning=false, gamePaused=false, shopOpen=false, levelCompleteOpen=false;
+/* Магазин можно открыть с карты — тогда закрытие возвращает на карту, а не в бой. */
+let shopFromMap=false;
 /* Э11: rewarded-награды. sectorDoubleClaimed — «×2» один раз на экран итога,
    reviveUsedThisRun — «Возродиться» один раз за забег. */
 let lastFinishedSector=0, lastSectorCoinReward=0, sectorDoubleClaimed=false, reviveUsedThisRun=false;
@@ -2546,8 +2675,6 @@ let relicBuff={damage:0,maxHp:0,speed:0,coinBonus:0,fireRate:0,bulletSpeed:0,reg
 let lastFrameTs=0;
 let currentWeaponIds=['cannon','cannon'];
 let unlockedWeapons={cannon:true};
-let currentShopTab='tank';
-let statsOpen=false;
 let currentSettingsTab='controls';
 let p1Control='kb';
 let lastDifficulty='normal';
@@ -4945,9 +5072,9 @@ function drawTile(t,x,y,i,j){
 /* ================= UI ================= */
 const UI={};
 function cacheUI(){
-  ['welcomeScreen','welcomePlayBtn','hpDisplay','waveNum','waveTotal','coinsDisplay','livesDisplay','bossWarning','shopPanel','shopCoins','shopStats','continueBtn','shopExitBtn','gameOver','gameOverReason','statsContainer','flash','menu','levelComplete','relicGrid','lcNext','lcNextLine','lcSectorName','lcStars','lcStarHint','lcCoins','lcRelicTitle','lcNextBtn','musicBtn','tabContent','shopTabs','weaponBar','recordBox','recLevel','recCoins','recKills','continueGameBtn','startBtn','achBtn','ctrlBtn','achList','controlsList','winOverlay','killStreak','upgradeFlash','achievementPanel','settingsPanel','stabControls','stabSound','volMasterSlider','volStreakSlider','volMasterLabel','volStreakLabel','restartBtn','menuTitle','lvlDoneH1','gameOverTitle','exitConfirm','exitConfirmTitle','exitConfirmText','exitConfirmYes','exitConfirmNo','levelIntro','introLbl','introNum','introWave','introHint',
-   'diffRow','diffPrev','diffNext','diffValue','langRow','langPrev','langNext','langValue','rateBtn','cloudOffline','supportBtn','buyCoinsBtn','buyCoinsPanel','buyCoinsCloseBtn','achCloseX','statsToggle','dailyBtn','dailyPanel','claimDailyBtn','dailyGrid','dailyCloseX','lcDoubleBtn','reviveAdBtn',
-   'campaignMap','cmTop','cmProgress','cmSecNum','cmLeft','cmCoins','cmStars','cmRouteWrap','cmRoute','cmFight','cmCard','cmCardClose','cmCardIco','cmCardArt','cmCardKicker','cmCardTitle','cmCardMeta','cmCardNew','cmCardCond','cmCardJournal','cmCardAction','campaignVictory','cvStats','cvSub','cvNgPlus','cvToMap','welcomeGear',
+  ['welcomeScreen','welcomePlayBtn','hpDisplay','waveNum','waveTotal','coinsDisplay','livesDisplay','bossWarning','shopPanel','shopCoins','shopCards','shopBars','shopTank','shopEquip','shopArsenal','shopScroll','continueBtn','shopExitBtn','gameOver','gameOverReason','statsContainer','flash','menu','levelComplete','relicGrid','lcNext','lcNextLine','lcSectorName','lcStars','lcStarHint','lcCoins','lcRelicTitle','lcNextBtn','musicBtn','weaponBar','recordBox','recLevel','recCoins','recKills','continueGameBtn','startBtn','achBtn','ctrlBtn','achList','controlsList','winOverlay','killStreak','upgradeFlash','achievementPanel','settingsPanel','stabControls','stabSound','volMasterSlider','volStreakSlider','volMasterLabel','volStreakLabel','restartBtn','menuTitle','lvlDoneH1','gameOverTitle','exitConfirm','exitConfirmTitle','exitConfirmText','exitConfirmYes','exitConfirmNo','levelIntro','introLbl','introNum','introWave','introHint',
+   'diffRow','diffPrev','diffNext','diffValue','langRow','langPrev','langNext','langValue','rateBtn','cloudOffline','supportBtn','buyCoinsBtn','buyCoinsPanel','buyCoinsCloseBtn','achCloseX','dailyBtn','dailyPanel','claimDailyBtn','dailyGrid','dailyCloseX','lcDoubleBtn','reviveAdBtn',
+   'campaignMap','cmTop','cmProgress','cmSecNum','cmLeft','cmCoins','cmStars','cmRouteWrap','cmRoute','cmFight','cmShopBtn','cmCard','cmCardClose','cmCardIco','cmCardArt','cmCardKicker','cmCardTitle','cmCardMeta','cmCardNew','cmCardCond','cmCardJournal','cmCardAction','campaignVictory','cvStats','cvSub','cvNgPlus','cvToMap','welcomeGear',
    'sceneOverlay','sceneImg','sceneSub','sceneSkip']
    .forEach(id => { UI[id] = document.getElementById(id); });
   // Старый экран #menu заменён картой кампании: сохраняем алиас,
@@ -4991,9 +5118,10 @@ function updateWeaponBar(){
   if(UI.weaponBar)UI.weaponBar.querySelectorAll('.wslot').forEach(slot=>{
     const wid=slot.dataset.weapon; const owned=!!unlockedWeapons[wid]; const sel=currentWeaponIds[0]===wid;
     slot.classList.toggle('owned',owned&&!sel); slot.classList.toggle('selected',sel); slot.classList.toggle('locked',!owned);
-    let pr=slot.querySelector('.priceTag');
-    if(!owned){ const w=WEAPONS.find(x=>x.id===wid); if(!pr){ pr=document.createElement('span'); pr.className='priceTag'; slot.appendChild(pr); } pr.textContent=w.price; }
-    else if(pr)pr.remove();
+    // Пушек в продаже больше нет: замок подсказывает сектор, а не цену.
+    slot.title=owned?t('w_'+wid):(t('w_'+wid)+' · '+t('weaponBuy')+' '+weaponPriceLabel(wid));
+    const pr=slot.querySelector('.priceTag');
+    if(pr)pr.remove();
   });
 }
 function updateHpBar(el,p){ const hp=p.alive?p.hp:0, pct=clamp(hp/p.maxHp*100,0,100); el.style.width=pct+'%'; el.className='hp-fill'+(pct<30?' low':''); }
@@ -5116,34 +5244,38 @@ function maybeShowEnemyIntro(enemy){
   if(!type||save.seenEnemies[type])return;
   showEnemyIntro(type,enemy);save.seenEnemies[type]=true;saveAll();flushCloudNow();
 }
-function toggleShop(force){
-  if(!gameRunning||levelCompleteOpen||adPlaying)return;
-  if(UI.levelIntro&&UI.levelIntro.classList.contains('show'))return;
-  shopOpen=(force===true)?true:(force===false?false:!shopOpen);
-  gamePaused=shopOpen;
+function toggleShop(force,fromMap){
+  if(levelCompleteOpen||adPlaying)return;
+  const wantMap=fromMap===true;
+  const next=(force===true)?true:(force===false?false:!shopOpen);
+  if(next&&!wantMap&&!gameRunning)return;
+  if(next&&!wantMap&&UI.levelIntro&&UI.levelIntro.classList.contains('show'))return;
+  if(next)shopFromMap=wantMap&&!gameRunning;
+  shopOpen=next;
+  gamePaused=shopOpen&&gameRunning;
   UI.shopPanel.style.display=shopOpen?'flex':'none';
   const shopBd=document.getElementById('shopBackdrop');
   if(shopBd)shopBd.classList.toggle('show',shopOpen);
   if(shopOpen){
     mouseFireHeld=false; keys={};
-    players.forEach(p=>{ p.input.fireHeld=false; p.input.firePressed=false; p.wasFiring=false; });
-    statsOpen=false;
+    players.forEach(p=>{ if(!p||!p.input)return; p.input.fireHeld=false; p.input.firePressed=false; p.wasFiring=false; });
     renderShop();
-    gameplayStop();
-    gamepadState.shopFocusZone='tabs'; gamepadState.shopTabFocus=currentShopTabIndex(); gamepadState.shopItemFocus=0;
+    if(gameRunning)gameplayStop();
+    gamepadState.shopFocusZone='items'; gamepadState.shopItemFocus=0;
     closeExitConfirm();
     const shopBtn=document.getElementById('shopOpenBtn'); if(shopBtn)shopBtn.classList.remove('flash');
     setTimeout(()=>{
-      const tabs=Array.from(document.querySelectorAll('#shopTabs .tab'));
-      const items=Array.from(document.querySelectorAll('#tabContent > *'));
+      const items=shopFocusItems();
       const contList=[document.getElementById('continueBtn'),document.getElementById('shopExitBtn')].filter(Boolean);
-      updateKeyboardShopFocus(tabs, items, contList);
+      updateKeyboardShopFocus(items, contList);
     }, 0);
   } else {
     mouseFireHeld=false; keys={};
-    players.forEach(p=>{ p.input.fireHeld=false; p.input.firePressed=false; p.wasFiring=false; });
-    clearGamepadFocus(); gameplayStart();
+    players.forEach(p=>{ if(!p||!p.input)return; p.input.fireHeld=false; p.input.firePressed=false; p.wasFiring=false; });
+    clearGamepadFocus();
+    if(gameRunning)gameplayStart();
     closeExitConfirm();
+    shopFromMap=false;
     gamepadCooldown=22;
     const pads=getPads();
     for(const pad of pads){
@@ -5155,185 +5287,269 @@ function toggleShop(force){
 }
 function getSkillLevel(id){ return skillTree[id]||0; }
 function getSkillCost(s){ return Math.round(s.base*Math.pow(s.mult,getSkillLevel(s.id))); }
-function renderStats(){
-  const s=getStats();
-  const lines=[
-    [t('st_dmg'),'+'+s.dmgBonus],[t('st_fr'),'-'+s.fireRateBonus+t('cdShort')],[t('st_spd'),'+'+s.speedBonus+t('pct')],
-    [t('st_hp'),'+'+s.hpBonus],[t('st_arm'),'+'+s.armorBonus+t('pct')],[t('st_crit'),'+'+s.critBonus+t('pct')],
-    [t('st_regen'),'+'+s.regenBonus+t('perSec')],[t('st_coin'),'+'+s.coinBonus+t('pct')],[t('st_pierce'),'+'+s.pierceBonus],[t('st_bspd'),'+'+s.bulletSpdBonus]
-  ];
-  UI.shopStats.innerHTML=lines.map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join('');
-}
-function updateStatsVisibility(){
-  const el=UI.shopStats, btn=UI.statsToggle;
-  if(!el||!btn) return;
-  el.classList.toggle('open',statsOpen);
-  btn.classList.toggle('open',statsOpen);
-  btn.textContent=statsOpen?t('statsBtnHide'):t('statsBtn');
-}
-const ICO={
- damage:'<path d="M12 3l7 7-7 11-7-11z"/>',
- fireRate:'<path d="M4 12h9M13 8l4 4-4 4M19 6v12"/>',
- speed:'<path d="M4 7h8M4 12h12M4 17h6"/>',
- maxHp:'<path d="M12 20s-7-4.5-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.5-7 9-7 9z"/>',
- armor:'<path d="M12 3l7 3v6c0 4.4-2.9 7.4-7 9-4.1-1.6-7-4.6-7-9V6z"/>',
- bulletSpeed:'<path d="M3 12h11M11 8l4 4-4 4M19 5v14"/>',
- pierce:'<path d="M4 12h16M14 8l4 4-4 4"/><circle cx="8" cy="12" r="2"/>',
- crit:'<path d="M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z"/>',
- regen:'<path d="M12 5v14M5 12h14"/>',
- startShield:'<path d="M12 3l7 3v6c0 4.4-2.9 7.4-7 9-4.1-1.6-7-4.6-7-9V6z"/>',
- startLives:'<path d="M12 20s-7-4.5-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.5-7 9-7 9z"/>',
- medkit:'<path d="M12 5v14M5 12h14"/>',
- coinBonus:'<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10h4a1.6 1.6 0 0 1 0 3.2h-3a1.6 1.6 0 0 0 0 3.2H15"/>',
- cannon:'<circle cx="11" cy="13" r="4"/><path d="M14 10l6-4M8 19h7"/>',
- mg:'<path d="M8 6v5M12 5v6M16 6v5M6 16h12"/>',
- sniper:'<circle cx="12" cy="12" r="6"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>',
- flame:'<path d="M12 3c3 4 5 6.5 5 9.5A5 5 0 0 1 7 12.5c0-1.8.8-3 1.8-4 .1 1.6.9 2.6 1.8 2.6 0-3 .4-5.6 1.4-8.1z"/>',
- rocket:'<path d="M12 3c3 2.2 4.5 5.2 4.5 8.5L14 15h-4l-2.5-3.5C7.5 8.2 9 5.2 12 3z"/>',
- laser:'<path d="M13 3L6 13h5l-1 8 7-10h-5l1-8z"/>',
- dash:'<path d="M4 12h9M9 7l5 5-5 5M19 6v12"/>',
- shield:'<path d="M12 3l7 3v6c0 4.4-2.9 7.4-7 9-4.1-1.6-7-4.6-7-9V6z"/>',
- salvo:'<path d="M4 20L20 4M14 4h6v6M4 12l8-8"/>',
- repair:'<path d="M12 5v14M5 12h14"/>',
- mines:'<circle cx="7" cy="16" r="2.4"/><circle cx="15" cy="17" r="2.4"/><circle cx="12" cy="8" r="2.4"/>',
- vip:'<path d="M12 4l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L4.8 9.3l5-.7z"/>'
-};
-function ico(name){
-  const body=ICO[name]||ICO.crit;
-  return '<span class="shop-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+body+'</svg></span>';
-}
+/* Максимум шкалы: родной s.max, иначе 12 сегментов (цены не меняются). */
+function shopSkillMax(s){ return s.max||SHOP_BAR_SEGMENTS; }
+function shopSkillDef(id){ return SKILLS_TANK.find(s=>s.id===id)||null; }
+function shopCoinIco(){ return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-coin"/></svg>'; }
+function shopSkillName(id){ return t('sk_'+id); }
 function renderShop(){
-  if(isPikabu() && currentShopTab==='vip') currentShopTab='tank';
-  UI.shopCoins.textContent=coins; renderStats();
-  UI.shopTabs.querySelectorAll('.tab').forEach(tab=>{ tab.classList.remove('gp-focus'); tab.classList.toggle('active',tab.dataset.tab===currentShopTab); });
-  const div=UI.tabContent; div.innerHTML='';
-  if(currentShopTab==='tank')SKILLS_TANK.forEach(s=>div.appendChild(skillBtn(s)));
-  else if(currentShopTab==='supply'||currentShopTab==='base')SKILLS_SUPPLY.forEach(s=>div.appendChild(skillBtn(s)));
-  else if(currentShopTab==='weapons')WEAPONS.forEach(w=>div.appendChild(weaponBtn(w)));
-  else if(currentShopTab==='abilities')renderAbilityShop(div);
-  else if(currentShopTab==='vip' && !isPikabu())VIP_WEAPONS.forEach(vw=>div.appendChild(vipWeaponBtn(vw)));
-  updateStatsVisibility();
+  if(!UI.shopPanel)return;
+  UI.shopCoins.textContent=coins;
+  renderShopCards();
+  renderShopBars();
+  renderShopEquip();
+  renderShopArsenal();
 }
-function renderAbilityShop(div){
-  const hint=document.createElement('div');
-  hint.className='ab-hint';
-  hint.textContent=t('abHint');
-  div.appendChild(hint);
-  const slots=abilitySlots();
-  for(const def of ABILITY_DEFS){
-    const owned=abilityOwned(def.id), inSlot=slots.indexOf(def.id);
-    const row=document.createElement('div');
-    row.className='skill-btn'+(owned?' owned':'');
-    row.style.cssText='display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:6px 9px !important';
-    const top=document.createElement('div');
-    top.style.cssText='display:flex;justify-content:space-between;gap:8px;align-items:center';
-    const info=document.createElement('span');
-    info.style.cssText='flex:1;min-width:0;display:flex;align-items:center;gap:8px';
-    info.innerHTML=ico(def.id)+`<span style="display:block;min-width:0;flex:1"><span class="name">${t('ab_'+def.id)}</span><span class="lvl" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block">${t('abCd')} ${def.cd} · ${t('ab_'+def.id+'_d')}</span></span>`;
-    top.appendChild(info);
-    const cost=document.createElement('span');
-    cost.className='cost';
-    cost.textContent=owned?(inSlot>=0?t('abInSlot'):''):(def.price>0?String(def.price):'');
-    top.appendChild(cost);
-    row.appendChild(top);
-    const actions=document.createElement('div');
-    actions.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
-    const slotBtn=(slot,label)=>{
-      const active=inSlot===slot;
-      const b=document.createElement('button');
-      b.type='button'; b.textContent=label;
-      b.style.cssText='flex:1;min-width:92px;padding:6px 8px;border-radius:8px;border:1px solid '+(active?'#A98A00':'#DCD0B8')+';background:'+(active?'#FBF3D8':'#F5EFE0')+';color:'+(active?'#2B2F26':'#4C5B33')+';font-size:12px;font-weight:700;cursor:pointer';
-      b.addEventListener('click',()=>equipAbility(def.id,slot));
-      return b;
-    };
-    if(owned){
-      actions.appendChild(slotBtn(0,t('abSlot1')));
-      actions.appendChild(slotBtn(1,t('abSlot2')));
-    } else if(def.price>0){
-      const b=document.createElement('button');
-      b.type='button'; b.textContent=t('abBuy')+' '+def.price;
-      const can=coins>=def.price;
-      b.style.cssText='flex:1;padding:7px 10px;border-radius:8px;border:1px solid '+(can?'#A98A00':'#DCD0B8')+';background:'+(can?'#FBF3D8':'#F5EFE0')+';color:'+(can?'#2B2F26':'#6B6450')+';font-size:12px;font-weight:700;cursor:pointer';
-      b.addEventListener('click',()=>buyAbility(def.id));
-      actions.appendChild(b);
-    } else {
-      const lock=document.createElement('span');
-      lock.style.cssText='font-size:12px;color:#4C5B33;padding:6px 2px';
-      lock.textContent=def.grantSector===1?t('abAfter1'):t('abAfter2');
-      actions.appendChild(lock);
-    }
-    row.appendChild(actions);
-    div.appendChild(row);
+function renderShopCards(){
+  const wrap=UI.shopCards; if(!wrap)return;
+  wrap.innerHTML='';
+  for(const id of SHOP_SKILLS){
+    const s=shopSkillDef(id); if(!s)continue;
+    const card=document.createElement('button');
+    card.type='button';
+    card.className='shop-card';
+    card.dataset.skill=id;
+    card.innerHTML='<span class="shop-card-ico"><img src="assets/art/icons/'+SHOP_SKILL_ICONS[id]+'.png" alt="" draggable="false" width="56" height="56"></span>'+
+      '<span class="shop-card-txt"><span class="shop-card-name">'+shopSkillName(id)+'</span>'+
+      '<span class="shop-card-price"></span></span>'+
+      '<span class="shop-card-up" aria-hidden="true">↑</span>';
+    updateShopCard(card,s);
+    card.addEventListener('click',()=>shopBuySkill(s,card));
+    wrap.appendChild(card);
   }
 }
-function skillBtn(s){
-  const lvl=getSkillLevel(s.id), cost=getSkillCost(s);
-  const maxed=s.max&&lvl>=s.max; const can=coins>=cost&&!maxed;
-  const b=document.createElement('button');
-  b.className='skill-btn'+(maxed?' owned':can?'':' disabled');
-  b.innerHTML=ico(s.id)+`<span><span class="name">${t('s_'+s.id)}</span><span class="lvl">${t('lvlShort')} ${lvl}${maxed?' ('+t('maxLbl')+')':''}</span></span><span class="cost ${maxed?'max':''}">${maxed?t('maxLbl'):cost+''}</span>`;
-  if(!maxed)b.addEventListener('click',()=>buySkill(s));
-  return b;
+function updateShopCard(card,s){
+  if(!card||!s)return;
+  const lvl=getSkillLevel(s.id), maxLvl=shopSkillMax(s), maxed=lvl>=maxLvl;
+  const cost=getSkillCost(s);
+  card.classList.toggle('is-max',maxed);
+  const price=card.querySelector('.shop-card-price');
+  if(price)price.innerHTML=maxed?('<b>'+t('maxLbl')+'</b>'):(shopCoinIco()+'<b>'+cost+'</b>');
+  card.setAttribute('aria-label',shopSkillName(s.id)+' · '+(maxed?t('maxLbl'):cost));
+  card.title=maxed?t('maxLbl'):(shopSkillName(s.id)+' · '+cost);
 }
-function buySkill(s){
-  const lvl=getSkillLevel(s.id); if(s.max&&lvl>=s.max)return;
-  const cost=getSkillCost(s); if(coins<cost){ sfxUi('error',180); return; }
+function renderShopBars(){
+  const wrap=UI.shopBars; if(!wrap)return;
+  wrap.innerHTML='';
+  for(const id of SHOP_SKILLS){
+    const s=shopSkillDef(id); if(!s)continue;
+    const lvl=getSkillLevel(id), maxLvl=shopSkillMax(s), shown=Math.min(lvl,maxLvl);
+    const row=document.createElement('div');
+    row.className='shop-bar';
+    row.dataset.skill=id;
+    let segs='';
+    for(let i=0;i<maxLvl;i++)segs+='<span class="bar-seg'+(i<shown?' on':'')+'" data-i="'+i+'"></span>';
+    row.innerHTML='<span class="shop-bar-name">'+shopSkillName(id)+'</span><span class="shop-bar-segs">'+segs+'</span>';
+    wrap.appendChild(row);
+  }
+}
+/* Покупка с откликом: монеты летят к счётчику, сегмент заполняется через 250 мс,
+   танк подпрыгивает. Цена/эффект навыка — прежние (buySkill-логика). */
+function shopBuySkill(s,card){
+  if(!s)return false;
+  const lvl=getSkillLevel(s.id), maxLvl=shopSkillMax(s);
+  if(lvl>=maxLvl)return false;
+  const cost=getSkillCost(s);
+  if(coins<cost){
+    sfxUi('error',180);
+    if(card){ card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); }
+    return false;
+  }
   coins-=cost; skillTree[s.id]=lvl+1;
   sfxUpgrade(); sfxUi('confirm'); playUpgradeEffect();
-  if(s.id==='maxHp')players.forEach(p=>{ p.maxHp+=15; p.hp=Math.min(p.hp+15,p.maxHp); });
-  // Снабжение действует со следующего сектора: стартовый щит, жизни, аптечка.
-  saveAll(); renderShop(); updateUI();
+  if(s.id==='maxHp'&&gameRunning)players.forEach(p=>{ if(p&&p.maxHp!=null){ p.maxHp+=15; p.hp=Math.min(p.hp+15,p.maxHp); } });
+  saveAll(); updateUI();
+  if(card)updateShopCard(card,s);
+  const seg=UI.shopBars&&UI.shopBars.querySelector('.shop-bar[data-skill="'+s.id+'"] .bar-seg[data-i="'+(lvl)+'"]');
+  if(seg)seg.classList.add('on','new');
+  UI.shopCoins.textContent=coins;
+  flyCoins(card||UI.shopPanel,cost);
+  hopShopTank();
+  return true;
 }
-function vipWeaponBtn(vw){
-  const owned = !!(save.purchasedWeapons && save.purchasedWeapons[vw.id]);
-  const b = document.createElement('button');
-  b.className = 'skill-btn' + (owned ? ' owned' : '');
-  const currency = isOK() ? 'ОКов' : 'голосов';
-  b.innerHTML = ico('vip') + '<span><span class="name">' + vw.name + '</span><span class="lvl">' + (vw.desc||'') + '</span></span><span class="cost ' + (owned ? 'max' : '') + '">' + (owned ? 'КУПЛЕНО' : vw.price + ' ' + currency) + '</span>';
-  if(!owned){
-    b.addEventListener('click', () => buyVipWeapon(vw, b));
+function flyCoins(fromEl,amount){
+  const to=UI.shopCoins, host=UI.shopPanel;
+  if(!fromEl||!to||!host)return;
+  const a=fromEl.getBoundingClientRect(), b=to.getBoundingClientRect(), p=host.getBoundingClientRect();
+  if(!a.width||!b.width)return;
+  const count=Math.min(6,Math.max(3,Math.round(Math.log10(Math.max(10,amount||10)))+1));
+  for(let i=0;i<count;i++){
+    const c=document.createElement('span');
+    c.className='fly-coin';
+    c.setAttribute('aria-hidden','true');
+    c.innerHTML='<img src="assets/art/icons/item-coins.png" alt="" draggable="false">';
+    c.style.left=(a.left+a.width*0.5-p.left-10)+'px';
+    c.style.top=(a.top+a.height*0.5-p.top-10)+'px';
+    host.appendChild(c);
+    const baseX=a.left+a.width*0.5-p.left-10, baseY=a.top+a.height*0.5-p.top-10;
+    const dx=(b.left+b.width*0.5)-(a.left+a.width*0.5);
+    const dy=(b.top+b.height*0.5)-(a.top+a.height*0.5);
+    const delay=i*45, dur=520;
+    const t0=performance.now();
+    const step=now=>{
+      const k=Math.min(1,Math.max(0,(now-t0-delay)/dur));
+      if(k<=0){ requestAnimationFrame(step); return; }
+      const e=1-Math.pow(1-k,3);
+      c.style.left=(baseX+dx*e)+'px';
+      c.style.top=(baseY+dy*e-Math.sin(Math.PI*k)*34)+'px';
+      c.style.opacity=String(1-0.85*Math.max(0,(k-0.55)/0.45));
+      if(k<1)requestAnimationFrame(step); else c.remove();
+    };
+    requestAnimationFrame(step);
+    setTimeout(()=>{ if(c.isConnected)c.remove(); },1600);
   }
-  return b;
+  setTimeout(()=>{ if(!UI.shopCoins)return; UI.shopCoins.classList.remove('bump'); void UI.shopCoins.offsetWidth; UI.shopCoins.classList.add('bump'); },520);
 }
-function buyVipWeapon(vw, btn){
-  if(btn) btn.disabled = true;
+function hopShopTank(){
+  const t1=UI.shopTank; if(!t1)return;
+  t1.classList.remove('hop'); void t1.offsetWidth; t1.classList.add('hop');
+}
+function onEquipAbility(def){
+  if(!def)return;
+  if(abilityOwned(def.id)){
+    const slots=abilitySlots(), cur=slots.indexOf(def.id);
+    let slot;
+    if(cur<0)slot=(slots.indexOf(null)>=0)?slots.indexOf(null):0;
+    else slot=1-cur;
+    equipAbility(def.id,slot);
+    sfxUi('confirm');
+    return;
+  }
+  if(def.price>0){ buyAbility(def.id); return; }
+  sfxUi('error',180);
+  showToast(t('ab_'+def.id)+' · '+(def.grantSector===1?t('abAfter1'):t('abAfter2')),false);
+}
+function renderShopEquip(){
+  const wrap=UI.shopEquip; if(!wrap)return;
+  wrap.innerHTML='';
+  const slots=abilitySlots();
+  for(const def of ABILITY_DEFS){
+    const owned=abilityOwned(def.id), slot=slots.indexOf(def.id);
+    const b=document.createElement('button');
+    b.type='button';
+    b.className='equip-btn'+(owned?' owned':' locked')+(slot>=0?' in-slot':'');
+    b.dataset.ability=def.id;
+    b.innerHTML='<span class="equip-ico"><img src="assets/art/icons/'+ABILITY_ICONS[def.id]+'.png" alt="" draggable="false"></span>'+
+      (slot>=0?'<span class="equip-slot">'+(slot===0?'Q':'E')+'</span>':'')+
+      '<span class="equip-name">'+t('ab_'+def.id)+'</span>'+
+      (owned?'':(def.price>0?'<span class="equip-price">'+shopCoinIco()+'<b>'+def.price+'</b></span>':'<span class="equip-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>'));
+    b.setAttribute('aria-label',t('ab_'+def.id)+(owned?(' · '+(slot>=0?t('abInSlot'):t('abHintShort'))):(' · '+(def.price>0?def.price:(def.grantSector===1?t('abAfter1'):t('abAfter2'))))));
+    b.addEventListener('click',()=>onEquipAbility(def));
+    wrap.appendChild(b);
+  }
+}
+/* ---- Арсенал: покупка и выбор орудия -------------------------------- */
+function isLocalHost(){
+  try{
+    const h=String(location.hostname||'').toLowerCase();
+    return h==='localhost'||h==='127.0.0.1'||h===''||location.protocol==='file:';
+  }catch(e){ return false; }
+}
+/* Голоса — только VK/OK (в тестах/кадрах ветку можно включить флагом). */
+function weaponUsesVotes(){
+  if(window.__weaponVotes===true)return true;
+  if(window.__weaponVotes===false)return false;
+  return (isVK()||isOK())&&!isLocalHost();
+}
+function weaponVipDef(id){ return VIP_WEAPONS.find(w=>w.id===id)||null; }
+function weaponCoinPrice(id){ return WEAPON_COIN_PRICE[id]||0; }
+function weaponVotesPrice(id){ const v=weaponVipDef(id); return v?v.price:0; }
+function weaponPriceLabel(id){
+  const w=weaponVipDef(id);
+  return weaponUsesVotes()?((weaponVotesPrice(id))+' '+t('votesShort')):String(weaponCoinPrice(id));
+}
+function shopWeaponState(id){
+  if(unlockedWeapons[id])return currentWeaponIds[0]===id?t('shopInSlot'):t('shopBought');
+  if(weaponUsesVotes())return weaponVotesPrice(id)+' '+t('votesShort');
+  return shopCoinIco()+'<b>'+weaponCoinPrice(id)+'</b>';
+}
+function renderShopArsenal(){
+  const wrap=UI.shopArsenal; if(!wrap)return;
+  wrap.innerHTML='';
+  for(const w of WEAPONS){
+    const owned=!!unlockedWeapons[w.id];
+    const sel=owned&&currentWeaponIds[0]===w.id;
+    const b=document.createElement('button');
+    b.type='button';
+    b.className='arsenal-btn'+(owned?' owned':' locked')+(sel?' in-slot':'');
+    b.dataset.weapon=w.id;
+    const stateClass='arsenal-state'+(owned?'':' buy-state');
+    b.innerHTML='<span class="arsenal-ico"><img src="assets/art/icons/w-'+w.id+'.png" alt="" draggable="false"></span>'+
+      '<span class="arsenal-name">'+t('wshort_'+w.id)+'</span>'+
+      '<span class="'+stateClass+'">'+shopWeaponState(w.id)+'</span>'+
+      (owned?'<span class="arsenal-check" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-check"/></svg></span>':'<span class="arsenal-buy" aria-hidden="true">+</span>');
+    const full=owned?(t('w_'+w.id)+' · '+(sel?t('shopInSlot'):t('shopBought'))):(t('w_'+w.id)+' · '+t('weaponBuy')+' '+weaponPriceLabel(w.id));
+    b.setAttribute('aria-label',full);
+    b.title=full;
+    b.addEventListener('click',()=>onArsenalClick(w.id,b));
+    wrap.appendChild(b);
+  }
+}
+function onArsenalClick(id,btn){
+  if(unlockedWeapons[id]){
+    // Уже куплено: тап ставит орудие в слот, повторная покупка не списывает.
+    currentWeaponIds[0]=id;
+    sfxPickup(); sfxUi('confirm');
+    saveAll(); updateUI(); renderShopArsenal();
+    return;
+  }
+  if(weaponUsesVotes())buyWeaponVotes(id,btn);
+  else buyWeaponCoins(id,btn);
+}
+function unlockWeapon(id){
+  if(unlockedWeapons[id])return false;
+  unlockedWeapons[id]=true;
+  save.purchasedWeapons=save.purchasedWeapons||{};
+  save.purchasedWeapons[id]=true;
+  currentWeaponIds[0]=id;
+  sfxUpgrade(); sfxUi('confirm'); playUpgradeEffect();
+  saveAll(); checkAch(); updateUI(); updateWeaponBar();
+  if(shopOpen)renderShop();
+  showToast(t('shopNewWeapon')+': '+t('w_'+id),true);
+  return true;
+}
+function buyWeaponCoins(id,btn){
+  if(unlockedWeapons[id]||!WEAPON_COIN_PRICE[id])return false;
+  const price=weaponCoinPrice(id);
+  if(coins<price){
+    sfxUi('error',180);
+    if(btn){ btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake'); }
+    showToast(t('abNoCoins'),false);
+    return false;
+  }
+  coins-=price;
+  flyCoins(btn||UI.shopArsenal,price);
+  unlockWeapon(id);
+  return true;
+}
+function buyWeaponVotes(id,btn){
+  if(unlockedWeapons[id])return false;
+  const v=weaponVipDef(id); if(!v)return false;
+  if(!window.Platform||typeof Platform.showOrderBox!=='function'){
+    sfxUi('error'); showToast(t('buyOnlyVK'),false); return false;
+  }
+  const wasDisabled=btn?btn.disabled:false;
+  if(btn)btn.disabled=true;
   uiSfxPayment(true);
-  Platform.showOrderBox(vw.item, (ok, res) => {
+  try{
+    Platform.showOrderBox(v.item,(ok,res)=>{
+      uiSfxPayment(false);
+      if(btn)btn.disabled=wasDisabled;
+      if(ok){
+        try{ Stats.track('purchase',{item:v.item,currency:isOK()?'OK':'votes'}); }catch(e){}
+        unlockWeapon(id);
+      } else {
+        sfxUi('error');
+        const em=res&&res.error_data&&res.error_data.error_msg;
+        showToast(em&&/cancel/i.test(em)?t('buyCancel'):(em||t('buyFail')),false);
+      }
+    });
+  }catch(e){
     uiSfxPayment(false);
-    if(btn) btn.disabled = false;
-    if(ok){
-      save.purchasedWeapons = save.purchasedWeapons || {};
-      save.purchasedWeapons[vw.id] = true;
-      unlockedWeapons[vw.id] = true;
-      saveAll();
-      sfxUpgrade(); sfxUi('confirm'); playUpgradeEffect();
-      showToast('Оружие отКрыто навсегда!', true);
-      try { Stats.track('purchase', { item: vw.item, currency: isOK() ? 'OK' : 'votes' }); } catch(e){}
-      renderShop();
-      updateWeaponBar();
-    } else {
-      sfxUi('error');
-      const em = res && res.error_data && res.error_data.error_msg;
-      const msg = em && /cancel/i.test(em) ? 'Покупка отменена' : (em || 'Неудалось выполнить покупку');
-      showToast(msg, false);
-    }
-  });
-}
-function weaponBtn(w){
-  const owned=!!unlockedWeapons[w.id];
-  const b=document.createElement('button');
-  const sel1=currentWeaponIds[0]===w.id;
-  b.className='skill-btn'+(owned?' owned':'')+(sel1?' selected':'');
-  b.innerHTML=`${ico(w.id)}<span><span class="name">${t('w_'+w.id)}</span><span class="lvl">${w.desc||''}</span></span><span class="cost ${owned?'max':''}">${owned?t('owned'):w.price+''}</span>`;
-  b.addEventListener('click',()=>{
-    if(!owned){
-      if(coins<w.price){ sfxUi('error',180); return; }
-      coins-=w.price; unlockedWeapons[w.id]=true; sfxUpgrade(); sfxUi('confirm'); playUpgradeEffect(); saveAll();
-    }
-    currentWeaponIds[0]=w.id;
-    sfxPickup(); renderShop(); updateUI(); checkAch();
-  });
-  return b;
+    if(btn)btn.disabled=wasDisabled;
+    sfxUi('error'); showToast(t('buyFail'),false);
+  }
+  return true;
 }
 function playUpgradeEffect(){
   const el=UI.upgradeFlash; el.classList.add('on');
@@ -5998,63 +6214,36 @@ function cycleWeapon(playerIdx, dir){
   sfxPickup(); updateWeaponBar();
 }
 
+function shopFocusItems(){
+  return Array.from(document.querySelectorAll('#shopCards .shop-card, #shopEquip .equip-btn'));
+}
+function shopActionButtons(){
+  return [document.getElementById('continueBtn'),document.getElementById('shopExitBtn')].filter(Boolean);
+}
 function updateGamepadShop(pad, pi){
-  const tabs=Array.from(document.querySelectorAll('#shopTabs .tab'));
-  const items=Array.from(document.querySelectorAll('#tabContent > *'));
-  const cont=document.getElementById('continueBtn'), exitB=document.getElementById('shopExitBtn');
-  const contList=[cont,exitB].filter(Boolean);
-  let zone=gamepadState.shopFocusZone||'tabs';
-  if(zone==='items'){
-    if(!items.length){ zone='tabs'; gamepadState.shopFocusZone='tabs'; gamepadState.shopTabFocus=currentShopTabIndex(); }
-    else if(gamepadState.shopItemFocus<0||gamepadState.shopItemFocus>=items.length) gamepadState.shopItemFocus=0;
-  }
-  if(zone==='continue'&&gamepadState.shopItemFocus>=contList.length) gamepadState.shopItemFocus=0;
+  const items=shopFocusItems();
+  const contList=shopActionButtons();
+  let zone=gamepadState.shopFocusZone;
+  if(zone==='tabs'||!zone)zone='items';
+  if(zone==='items'&&!items.length)zone='continue';
+  let list=(zone==='continue')?contList:items;
+  if(!list.length)return;
+  if(gamepadState.shopItemFocus<0||gamepadState.shopItemFocus>=list.length)gamepadState.shopItemFocus=0;
 
-  if(edge(pad,4,'sLB_'+pi)) switchShopTab(-1);
-  if(edge(pad,5,'sRB_'+pi)) switchShopTab(1);
-
-  zone=gamepadState.shopFocusZone||'tabs';
-  if(edge(pad,12,'sU_'+pi)||edgeAxis(pad,-1,'sAU_'+pi)){
-    if(zone==='tabs'){ gamepadState.shopTabFocus=(gamepadState.shopTabFocus-1+tabs.length)%tabs.length; const tg=tabs[gamepadState.shopTabFocus]; if(tg)tg.click(); }
-    else if(zone==='items'){ if(gamepadState.shopItemFocus===0){ gamepadState.shopFocusZone='tabs'; gamepadState.shopTabFocus=currentShopTabIndex(); } else gamepadState.shopItemFocus--; }
-    else if(zone==='continue'){ gamepadState.shopFocusZone='items'; gamepadState.shopItemFocus=Math.max(0,items.length-1); }
-  }
-  if(edge(pad,13,'sD_'+pi)||edgeAxis(pad,1,'sAD_'+pi)){
-    if(zone==='tabs'){ if(gamepadState.shopTabFocus>=tabs.length-1){ gamepadState.shopFocusZone='items'; gamepadState.shopItemFocus=0; } else { gamepadState.shopTabFocus++; const tg=tabs[gamepadState.shopTabFocus]; if(tg)tg.click(); } }
-    else if(zone==='items'){ if(gamepadState.shopItemFocus>=items.length-1){ gamepadState.shopFocusZone='continue'; gamepadState.shopItemFocus=0; } else gamepadState.shopItemFocus++; }
-    else if(zone==='continue'){ gamepadState.shopFocusZone='items'; gamepadState.shopItemFocus=0; }
-  }
-
-  zone=gamepadState.shopFocusZone||'tabs';
-  if(zone==='tabs'){
-    if(edge(pad,14,'sL_'+pi)) switchShopTab(-1);
-    if(edge(pad,15,'sR_'+pi)) switchShopTab(1);
-  }
-  if(zone==='continue'){
-    if(edge(pad,14,'sCL_'+pi)||edge(pad,15,'sCR_'+pi)) gamepadState.shopItemFocus=1-gamepadState.shopItemFocus;
-  }
-  if(edge(pad,0,'sA_'+pi)){
-    if(zone==='continue'&&contList[gamepadState.shopItemFocus]) contList[gamepadState.shopItemFocus].click();
-    else if(zone==='tabs'){ const tg=tabs[gamepadState.shopTabFocus]; if(tg)tg.click(); gamepadState.shopFocusZone='items'; gamepadState.shopItemFocus=0; }
-    else if(zone==='items'){
-      const el=items[gamepadState.shopItemFocus];
-      if(el) el.click();
-    }
-  }
+  const step=dir=>{ gamepadState.shopItemFocus=(gamepadState.shopItemFocus+dir+list.length)%list.length; };
+  if(edge(pad,14,'sL_'+pi)||edge(pad,12,'sU_'+pi)||edgeAxis(pad,-2,'sAL_'+pi)||edgeAxis(pad,-1,'sAU_'+pi))step(-1);
+  if(edge(pad,15,'sR_'+pi)||edge(pad,13,'sD_'+pi)||edgeAxis(pad,2,'sAR_'+pi)||edgeAxis(pad,1,'sAD_'+pi))step(1);
+  if(edge(pad,4,'sLB_'+pi))gamepadState.shopFocusZone='items';
+  if(edge(pad,5,'sRB_'+pi))gamepadState.shopFocusZone='continue';
+  if(edge(pad,0,'sA_'+pi)){ const el=list[gamepadState.shopItemFocus]; if(el)el.click(); }
   if(edge(pad,1,'sB_'+pi)) toggleShop(false);
 
-  tabs.forEach((tEl,i)=>tEl.classList.toggle('gp-focus',zone==='tabs'&&i===gamepadState.shopTabFocus));
+  zone=(gamepadState.shopFocusZone==='continue')?'continue':'items';
+  list=(zone==='continue')?contList:items;
+  if(gamepadState.shopItemFocus>=list.length)gamepadState.shopItemFocus=0;
   items.forEach((el,i)=>el.classList.toggle('gp-focus',zone==='items'&&i===gamepadState.shopItemFocus));
   contList.forEach((el,i)=>el.classList.toggle('gp-focus',zone==='continue'&&i===gamepadState.shopItemFocus));
-  if(zone==='items'&&items[gamepadState.shopItemFocus]) items[gamepadState.shopItemFocus].scrollIntoView({block:'nearest',behavior:'smooth'});
-}
-function currentShopTabIndex(){ const tabs=Array.from(document.querySelectorAll('#shopTabs .tab')); return Math.max(0,tabs.findIndex(t=>t.dataset.tab===currentShopTab)); }
-function switchShopTab(dir){
-  const tabs=Array.from(document.querySelectorAll('#shopTabs .tab'));
-  const idx=(currentShopTabIndex()+dir+tabs.length)%tabs.length;
-  gamepadState.shopTabFocus=idx;
-  if(tabs[idx])tabs[idx].click();
-  gamepadState.shopItemFocus=0; gamepadState.shopFocusZone='tabs';
+  if(list[gamepadState.shopItemFocus]&&list[gamepadState.shopItemFocus].scrollIntoView)list[gamepadState.shopItemFocus].scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 function updateGamepadRelic(pad, pi){
   const rel=Array.from(document.querySelectorAll('#relicGrid .relic'));
@@ -6076,55 +6265,33 @@ function updateGamepadGameOver(pad, pi){
 }
 
 /* ================= KEYBOARD SHOP NAVIGATION ================= */
-function updateKeyboardShopFocus(tabs, items, contList){
-  const zone=gamepadState.shopFocusZone||'tabs';
-  tabs.forEach((tEl,i)=>tEl.classList.toggle('gp-focus',zone==='tabs'&&i===gamepadState.shopTabFocus));
+function updateKeyboardShopFocus(items, contList){
+  const zone=(gamepadState.shopFocusZone==='continue')?'continue':'items';
   items.forEach((el,i)=>el.classList.toggle('gp-focus',zone==='items'&&i===gamepadState.shopItemFocus));
   contList.forEach((el,i)=>el.classList.toggle('gp-focus',zone==='continue'&&i===gamepadState.shopItemFocus));
-  if(zone==='items'&&items[gamepadState.shopItemFocus]) items[gamepadState.shopItemFocus].scrollIntoView({block:'nearest',behavior:'smooth'});
-  if(zone==='continue'&&contList[gamepadState.shopItemFocus]) contList[gamepadState.shopItemFocus].scrollIntoView({block:'nearest',behavior:'smooth'});
+  const list=(zone==='continue')?contList:items;
+  const cur=list[gamepadState.shopItemFocus];
+  if(cur&&cur.scrollIntoView)cur.scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 function keyboardShopNav(dir){
-  const tabs=Array.from(document.querySelectorAll('#shopTabs .tab'));
-  const items=Array.from(document.querySelectorAll('#tabContent > *'));
-  const contList=[document.getElementById('continueBtn'),document.getElementById('shopExitBtn')].filter(Boolean);
-  let zone=gamepadState.shopFocusZone||'tabs';
-  if(zone==='items' && !items.length){ zone='tabs'; gamepadState.shopFocusZone='tabs'; gamepadState.shopTabFocus=currentShopTabIndex(); }
-  if(zone==='tabs'){
-    if(dir==='up'||dir==='left'){ gamepadState.shopTabFocus=(gamepadState.shopTabFocus-1+tabs.length)%tabs.length; }
-    else { gamepadState.shopTabFocus=(gamepadState.shopTabFocus+1)%tabs.length; }
-    if(tabs[gamepadState.shopTabFocus]) tabs[gamepadState.shopTabFocus].click();
-  } else if(zone==='items'){
-    if(dir==='up'){
-      if(gamepadState.shopItemFocus===0){ gamepadState.shopFocusZone='tabs'; gamepadState.shopTabFocus=currentShopTabIndex(); }
-      else gamepadState.shopItemFocus--;
-    } else if(dir==='down'){
-      if(gamepadState.shopItemFocus>=items.length-1){ gamepadState.shopFocusZone='continue'; gamepadState.shopItemFocus=0; }
-      else gamepadState.shopItemFocus++;
-    } else {
-      gamepadState.shopFocusZone='tabs'; gamepadState.shopTabFocus=currentShopTabIndex();
-    }
-  } else if(zone==='continue'){
-    if(dir==='up'){ gamepadState.shopFocusZone='items'; gamepadState.shopItemFocus=Math.max(0,items.length-1); }
-    else if(dir==='down'){ gamepadState.shopFocusZone='items'; gamepadState.shopItemFocus=0; }
-    else { gamepadState.shopItemFocus=1-gamepadState.shopItemFocus; }
-  }
-  updateKeyboardShopFocus(tabs, items, contList);
+  const items=shopFocusItems();
+  const contList=shopActionButtons();
+  let zone=(gamepadState.shopFocusZone==='continue')?'continue':'items';
+  if(zone==='items'&&!items.length)zone='continue';
+  const list=(zone==='continue')?contList:items;
+  if(!list.length)return;
+  const i=clamp(gamepadState.shopItemFocus||0,0,list.length-1);
+  const step=(dir==='up'||dir==='left')?-1:1;
+  gamepadState.shopItemFocus=(i+step+list.length)%list.length;
+  updateKeyboardShopFocus(items,contList);
 }
 function keyboardShopActivate(){
-  const tabs=Array.from(document.querySelectorAll('#shopTabs .tab'));
-  const items=Array.from(document.querySelectorAll('#tabContent > *'));
-  const contList=[document.getElementById('continueBtn'),document.getElementById('shopExitBtn')].filter(Boolean);
-  const zone=gamepadState.shopFocusZone||'tabs';
-  if(zone==='tabs'){
-    if(tabs[gamepadState.shopTabFocus]) tabs[gamepadState.shopTabFocus].click();
-    gamepadState.shopFocusZone='items'; gamepadState.shopItemFocus=0;
-  } else if(zone==='items'){
-    if(items[gamepadState.shopItemFocus]) items[gamepadState.shopItemFocus].click();
-  } else if(zone==='continue'){
-    if(contList[gamepadState.shopItemFocus]) contList[gamepadState.shopItemFocus].click();
-  }
-  updateKeyboardShopFocus(tabs, items, contList);
+  const items=shopFocusItems();
+  const contList=shopActionButtons();
+  const list=(gamepadState.shopFocusZone==='continue')?contList:items;
+  const el=list[gamepadState.shopItemFocus];
+  if(el)el.click();
+  updateKeyboardShopFocus(items,contList);
 }
 
 /* ================= KEYBOARD / MOUSE ================= */
@@ -6211,7 +6378,7 @@ function bindWeaponBars(){
       e.stopPropagation();
       if(!gameRunning||shopOpen)return;
       const wid=slot.dataset.weapon;
-      if(!unlockedWeapons[wid]){ toggleShop(true); currentShopTab='weapons'; renderShop(); return; }
+      if(!unlockedWeapons[wid]){ toggleShop(true); return; }
       currentWeaponIds[0]=wid; sfxPickup(); updateWeaponBar();
     });
   });
@@ -7080,7 +7247,7 @@ function initMapBackground(){
   probe('assets/art/victory-bg.jpg','assets/art/map-bg.jpg',src=>apply(vicEl,src,VICTORY_BG_OVERLAY));
 }
 function showCampaignMap(){
-  gameRunning=false; gamePaused=false; levelCompleteOpen=false; shopOpen=false;
+  gameRunning=false; gamePaused=false; levelCompleteOpen=false; shopOpen=false; shopFromMap=false;
   gameplayStop();
   keys={}; mouseFireHeld=false;
   if(players[0]){ players[0].input.fireHeld=false; players[0].input.firePressed=false; }
@@ -7091,7 +7258,7 @@ function showCampaignMap(){
   clearGamepadFocus();
   if(UI.welcomeScreen)UI.welcomeScreen.style.display='none';
   setBattleChromeVisible(false);
-  UI.campaignMap.style.display='flex';
+  if(UI.campaignMap)UI.campaignMap.style.display='flex';
   renderCampaignMap();
   playBgm(bgmMenu);
   updateContinueBtn(); updateRecordBox(); updateProgressGates(); updateMetaCoinsDisplay();
@@ -7187,7 +7354,7 @@ function mapFocusables(){
   const route=UI.cmRoute;
   if(!route)return [];
   const arr=Array.from(route.querySelectorAll('.cmNode')).map(el=>({el}));
-  [UI.cmFight,UI.ctrlBtn,UI.achBtn,UI.buyCoinsBtn,UI.supportBtn,UI.dailyBtn].forEach(el=>{
+  [UI.cmFight,UI.cmShopBtn,UI.ctrlBtn,UI.achBtn,UI.buyCoinsBtn,UI.supportBtn,UI.dailyBtn].forEach(el=>{
     if(el&&el.style.display!=='none'&&el.offsetParent!==null)arr.push({el});
   });
   return arr;
@@ -7427,7 +7594,7 @@ function newCampaign(){
   save.abilities={owned:[],slots:[null,null]};
   abilityCd=[0,0]; mines=[];
   savedRun=null;
-  gamepadState.menuFocus=0; gamepadState.shopFocusZone='tabs'; gamepadState.shopTabFocus=0;
+  gamepadState.menuFocus=0; gamepadState.shopFocusZone='items';
   gamepadState.shopItemFocus=0; gamepadState.relicFocus=0; gamepadState.goFocus=0;
   clearGamepadFocus();
   saveAll(); updateContinueBtn();
@@ -7436,7 +7603,7 @@ function newCampaign(){
 function continueCampaign(){
   bgmMenu.pause();
   p1Control='kb';
-  gamepadState.menuFocus=0; gamepadState.shopFocusZone='tabs'; gamepadState.shopTabFocus=0;
+  gamepadState.menuFocus=0; gamepadState.shopFocusZone='items';
   gamepadState.shopItemFocus=0; gamepadState.relicFocus=0; gamepadState.goFocus=0;
   clearGamepadFocus();
   startSector(clamp(sector,1,10));
@@ -7888,6 +8055,7 @@ function bindUI(){
 
   document.getElementById('continueBtn').addEventListener('click', e=>{ e.preventDefault(); e.stopPropagation(); toggleShop(false); });
   document.getElementById('shopExitBtn').addEventListener('click', ()=>{
+    if(shopFromMap){ toggleShop(false); return; }
     if(gameRunning){
       openExitConfirm();
     } else {
@@ -7996,14 +8164,9 @@ const btn = document.getElementById('musicBtn');
     }
   });
 
-  UI.shopTabs.querySelectorAll('.tab').forEach(tab=>{
-    tab.addEventListener('click',()=>{ currentShopTab=tab.dataset.tab; renderShop(); });
-  });
-  if(UI.statsToggle){
-    UI.statsToggle.addEventListener('click',()=>{
-      statsOpen=!statsOpen;
-      updateStatsVisibility();
-    });
+  // Магазин с карты: тот же экран, что в паузе боя.
+  if(UI.cmShopBtn){
+    UI.cmShopBtn.addEventListener('click', e=>{ e.preventDefault(); initAudio(); toggleShop(true,true); });
   }
 
 
@@ -8193,6 +8356,62 @@ function runSelfTest(){
   add(boughtSalvo&&abilityOwned('salvo')&&abilitySlots()[0]==='salvo','salvo покупается в секторе 1 и встаёт в слот 1');
   applySaveV2(bakAb);
   add(coins===bakAb.coins,'selftest: состояние восстановлено после проверки покупки');
+
+  // 7б. Магазин 2.0: один экран, 5 карточек, 5 шкал, покупка и арсенал.
+  const bakShop={coins, damage:skillTree.damage, weapons:{...unlockedWeapons}, sector, stars:{...stars}, achievements:{...achievements}, purchased:{...(save.purchasedWeapons||{})}};
+  coins=99999; skillTree.damage=0; unlockedWeapons={cannon:true}; achievements.w1=true;
+  renderShop();
+  const shopCards=Array.from(document.querySelectorAll('#shopCards .shop-card'));
+  add(shopCards.length===5,'магазин: ровно 5 карточек улучшений');
+  add(shopCards.map(c=>c.dataset.skill).join(',')===SHOP_SKILLS.join(','),'магазин: навыки damage,speed,maxHp,armor,regen');
+  add(!document.getElementById('shopTabs')&&!document.getElementById('tabContent'),'магазин: вкладок нет');
+  add(document.querySelectorAll('#shopBars .shop-bar').length===5,'магазин: 5 шкал');
+  add(document.querySelectorAll('#shopBars .bar-seg').length===5*SHOP_BAR_SEGMENTS,'магазин: по 12 сегментов в шкале');
+  const shopIcons=shopCards.map(c=>{ const im=c.querySelector('img'); return im?im.getAttribute('src'):''; });
+  add(shopIcons.every((src,i)=>src==='assets/art/icons/'+SHOP_SKILL_ICONS[SHOP_SKILLS[i]]+'.png'),'магазин: иконки пяти навыков найдены');
+  add(document.querySelectorAll('#shopEquip .equip-btn').length===5&&document.querySelectorAll('#shopEquip .equip-btn img').length===5,'снаряжение: 5 иконок способностей');
+  add(document.querySelectorAll('#shopArsenal .arsenal-btn').length===6&&document.querySelectorAll('#shopArsenal .arsenal-btn img').length===6,'арсенал: 6 иконок орудий');
+  const dmgCard=document.querySelector('#shopCards .shop-card[data-skill="damage"]');
+  add(!!dmgCard&&(dmgCard.textContent.indexOf(String(getSkillCost(shopSkillDef('damage')))))>=0,'магазин: на карточке цена навыка');
+  const coinsBeforeBuy=coins;
+  const dmgDef=shopSkillDef('damage');
+  const buyCost=getSkillCost(dmgDef);
+  add(shopBuySkill(dmgDef,dmgCard)===true,'магазин: покупка навыка проходит');
+  add(skillTree.damage===1&&coins===coinsBeforeBuy-buyCost,'магазин: покупка увеличивает навык и списывает цену');
+  add(document.querySelectorAll('#shopBars .shop-bar[data-skill="damage"] .bar-seg.on').length===1,'магазин: после покупки заполнен 1 сегмент');
+  skillTree.damage=SHOP_BAR_SEGMENTS; renderShop();
+  const maxCard=document.querySelector('#shopCards .shop-card[data-skill="damage"]');
+  add(!!maxCard&&maxCard.classList.contains('is-max')&&maxCard.textContent.indexOf(t('maxLbl'))>=0,'магазин: на максимуме карточка показывает МАКС');
+  add(document.querySelectorAll('#shopBars .shop-bar[data-skill="damage"] .bar-seg.on').length===SHOP_BAR_SEGMENTS,'магазин: на максимуме все сегменты заполнены');
+  // Арсенал: покупка за монеты (Пикабу/локально) и цены за голоса (VK/OK).
+  sector=1; stars={}; unlockedWeapons={cannon:true}; currentWeaponIds=['cannon','cannon'];
+  window.__weaponVotes=false; renderShopArsenal();
+  add(weaponUsesVotes()===false,'арсенал: локально цена в монетах');
+  add(weaponCoinPrice('mg')===300&&weaponCoinPrice('sniper')===600&&weaponCoinPrice('flame')===900&&weaponCoinPrice('rocket')===1400&&weaponCoinPrice('laser')===2000,'арсенал: цены в монетах 300/600/900/1400/2000');
+  add(weaponVotesPrice('mg')===1&&weaponVotesPrice('sniper')===1&&weaponVotesPrice('flame')===2&&weaponVotesPrice('rocket')===2&&weaponVotesPrice('laser')===3,'арсенал: цены в голосах 1/1/2/2/3');
+  add(WEAPONS.every(w=>w.id==='cannon'||!unlockedWeapons[w.id]),'арсенал: с 1-го сектора все пушки ещё не куплены');
+  const mgTile=document.querySelector('#shopArsenal .arsenal-btn[data-weapon="mg"]');
+  add(!!mgTile&&mgTile.classList.contains('locked')&&mgTile.textContent.indexOf('300')>=0,'арсенал: у пулемёта цена 300 монет');
+  const coinsBeforeWeapon=coins;
+  add(buyWeaponCoins('mg',mgTile)===true,'арсенал: покупка за монеты проходит');
+  add(unlockedWeapons.mg===true&&coins===coinsBeforeWeapon-300,'арсенал: пушка открыта, 300 монет списаны');
+  add(currentWeaponIds[0]==='mg','арсенал: купленная пушка встаёт в слот');
+  const coinsAfterWeapon=coins;
+  add(buyWeaponCoins('mg',document.querySelector('#shopArsenal .arsenal-btn[data-weapon="mg"]'))===false&&coins===coinsAfterWeapon,'арсенал: повторная покупка не списывает монеты');
+  coins=50;
+  const brokeTile=document.querySelector('#shopArsenal .arsenal-btn[data-weapon="sniper"]');
+  add(buyWeaponCoins('sniper',brokeTile)===false&&!unlockedWeapons.sniper&&coins===50,'арсенал: без монет покупка не проходит');
+  coins=bakShop.coins;
+  window.__weaponVotes=true; renderShopArsenal();
+  const voteTile=document.querySelector('#shopArsenal .arsenal-btn[data-weapon="flame"]');
+  add(weaponUsesVotes()===true&&voteTile.textContent.indexOf('2')>=0,'арсенал: на VK цена в голосах (огнемёт 2)');
+  add(voteTile.textContent.indexOf('гол')>=0,'арсенал: цена подписана «гол.»');
+  window.__weaponVotes=false;
+  // восстановление
+  coins=bakShop.coins; skillTree.damage=bakShop.damage; unlockedWeapons={...bakShop.weapons};
+  sector=bakShop.sector; stars={...bakShop.stars}; achievements={...bakShop.achievements}; save.purchasedWeapons={...bakShop.purchased};
+  renderShop(); saveAll();
+  add(coins===bakShop.coins&&skillTree.damage===bakShop.damage,'магазин: состояние восстановлено после проверки');
 
   // 8. Карта кампании (Э5): узлы, звёзды, состояния, карточка, повтор, журнал.
   const bakSector=sector, bakStars={...stars}, bakJournal={...save.journal};

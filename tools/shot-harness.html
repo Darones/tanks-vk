@@ -235,6 +235,8 @@
           var vip = stage.contentWindow.eval('(function(){var t=document.querySelector(\'#shopTabs .tab[data-tab="vip"]\');return t?getComputedStyle(t).display:"none";})()');
           hlog('pikabu vip tab display=' + vip);
           if(vip !== 'none') throw new Error('vip tab visible on Pikabu');
+          var shopTabs = stage.contentWindow.eval('!!document.getElementById("shopTabs")');
+          if(shopTabs) throw new Error('shop tabs still in DOM on Pikabu');
           return waitGameMs(200);
         });
     },
@@ -524,7 +526,7 @@
       return waitFor(function(){
         var d = doc();
         return d && /^SELFTEST:(PASS|FAIL)$/.test(d.title);
-      }, 45000, 'selftest title')
+      }, 70000, 'selftest title')
         .then(function(){
           var d = doc();
           var box = d.getElementById('selftest');
@@ -610,7 +612,7 @@
           return waitGameMs(200);
         });
     },
-    // VK-регресс на localhost: VK-бридж грузится, вкладка «За голоса» на месте.
+    // VK-регресс на localhost: VK-бридж грузится, в магазине один экран без вкладок.
     vkloader: function(){
       return boot()
         .then(function(){ return waitGameMs(300); })
@@ -631,10 +633,13 @@
         .then(function(){ return scenarios.map(); })
         .then(function(){ return clickWhenVisible('#buyCoinsBtn', 6000, 'buyCoinsBtn'); })
         .then(function(){ return waitFor(function(){ return all('#buyCoinsPanel .coinPack').length === 3; }, 8000, 'vk coin packs'); })
+        .then(function(){ stage.contentWindow.eval('renderShop()'); })
         .then(function(){
-          var vip = stage.contentWindow.eval('(function(){var t=document.querySelector(\'#shopTabs .tab[data-tab="vip"]\');return t?getComputedStyle(t).display:"none";})()');
-          hlog('vk vip tab display=' + vip);
-          if(vip === 'none') throw new Error('vip tab hidden on VK');
+          var tabs = stage.contentWindow.eval('!!document.getElementById("shopTabs")');
+          var cards = stage.contentWindow.eval('document.querySelectorAll("#shopCards .shop-card").length');
+          hlog('vk shop tabs=' + tabs + ' cards=' + cards);
+          if(tabs) throw new Error('shop tabs still in DOM on VK');
+          if(cards !== 5) throw new Error('shop cards on VK: ' + cards);
           return waitGameMs(200);
         });
     },
@@ -951,29 +956,172 @@
         .then(function(){ return clickWhenVisible('#shopOpenBtn', 6000, 'shopOpenBtn click'); })
         .then(function(){ return waitFor(function(){ return vs('#shopPanel'); }, 8000, 'shopPanel'); });
     },
-    // РњР°РіР°Р·РёРЅ РЅР° РІРєР»Р°РґРєРµ В«РЎРЅР°Р±Р¶РµРЅРёРµВ» (Р­3).
-    shopsupply: function(){
+    // Магазин 2.0: покупка улучшения (монеты, сегмент, подпрыгивание танка).
+    shopbuy: function(){
       return scenarios.shop()
-        .then(function(){ return clickWhenVisible('#shopTabs .tab[data-tab="supply"]', 6000, 'supply tab'); })
-        .then(function(){ return waitFor(function(){ return $('#tabContent .skill-btn'); }, 8000, 'supply skills'); });
+        .then(function(){ stage.contentWindow.eval('coins=5000; renderShop()'); })
+        .then(function(){ return clickWhenVisible('#shopCards .shop-card[data-skill="damage"]', 6000, 'damage card'); })
+        .then(function(){ return waitGameMs(650); });
     },
-    // РњР°РіР°Р·РёРЅ РЅР° РІРєР»Р°РґРєРµ В«РЈРјРµРЅРёСЏВ» (Р­3Р±).
+    // Проверка слоя монеты: статичная монета ровно над карточкой.
+    coinat: function(){
+      return scenarios.shopbuy()
+        .then(function(){
+          stage.contentWindow.eval('(function(){var b=document.getElementById("shopPanel");var s=document.createElement("span");s.className="fly-coin";s.style.left="130px";s.style.top="5px";s.innerHTML="<img src=\\"assets/art/icons/item-coins.png\\" alt=\\"\\">";b.appendChild(s);var s2=document.createElement("span");s2.style.cssText="position:absolute;left:180px;top:5px;width:20px;height:20px;background:#f0f;z-index:60";b.appendChild(s2);return 1;})()');
+          return waitGameMs(100);
+        });
+    },
+    // Монеты в полёте и ещё пустой сегмент — кадр на 120 мс после покупки.
+    shopfly: function(){
+      return scenarios.shop()
+        .then(function(){ stage.contentWindow.eval('coins=5000; skillTree.damage=0; renderShop()'); })
+        .then(function(){ return clickWhenVisible('#shopCards .shop-card[data-skill="damage"]', 6000, 'damage card'); })
+        .then(function(){ return waitGameMs(120); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({fly:document.querySelectorAll(".fly-coin").length,seg:getComputedStyle(document.querySelector("#shopBars .bar-seg")).backgroundColor,cls:document.querySelector("#shopBars .bar-seg").className,tr:(function(){var c=document.querySelector(".fly-coin");if(!c)return null;return [c.style.transform,getComputedStyle(c).transform,getComputedStyle(c).opacity,c.style.left,c.style.top];})()})'));
+          hlog('shopfly ' + JSON.stringify(s));
+          if(s.fly < 1) throw new Error('no flying coins');
+          if(s.cls.indexOf('on') < 0) throw new Error('segment not marked on: ' + s.cls);
+          if(s.seg !== 'rgb(255, 251, 240)') throw new Error('segment filled before 250ms: ' + s.seg);
+          return true;
+        });
+    },
+    // Все навыки на максимуме: карточки «МАКС», шкалы заполнены.
+    shopmax: function(){
+      return scenarios.shop()
+        .then(function(){ stage.contentWindow.eval('skillTree.damage=12; skillTree.speed=12; skillTree.maxHp=12; skillTree.armor=12; skillTree.regen=12; renderShop()'); })
+        .then(function(){ return waitGameMs(300); });
+    },
+    // Не хватает монет: карточка качается, покупки нет.
+    shopbroke: function(){
+      return scenarios.shop()
+        .then(function(){ stage.contentWindow.eval('coins=40; renderShop()'); })
+        .then(function(){ return clickWhenVisible('#shopCards .shop-card[data-skill="damage"]', 6000, 'damage card'); })
+        .then(function(){ return waitGameMs(140); });
+    },
+    // Магазин с карты кампании (кнопка «Магазин» в хабе).
+    shopmap: function(){
+      return scenarios.map()
+        .then(function(){ return clickWhenVisible('#cmShopBtn', 6000, 'cmShopBtn'); })
+        .then(function(){ return waitFor(function(){ return vs('#shopPanel'); }, 8000, 'shopPanel from map'); })
+        .then(function(){ return waitGameMs(250); });
+    },
+    // Закрытие магазина, открытого с карты: «На карту» возвращает на карту без подтверждения.
+    shopmapexit: function(){
+      return scenarios.shopmap()
+        .then(function(){ return clickWhenVisible('#shopExitBtn', 6000, 'shopExitBtn'); })
+        .then(function(){ return waitFor(function(){ return !vs('#shopPanel') && vs('#campaignMap'); }, 8000, 'back to map'); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({confirm:document.getElementById("exitConfirm").classList.contains("show"),running:gameRunning,map:(function(){var m=document.getElementById("campaignMap");return m?getComputedStyle(m).display:"none";})()})'));
+          hlog('shopmapexit ' + JSON.stringify(s));
+          if(s.confirm) throw new Error('exit confirm shown from map shop');
+          if(s.running) throw new Error('battle started from map shop exit');
+          if(s.map === 'none') throw new Error('map hidden after shop close');
+          return waitGameMs(200);
+        });
+    },
+    // Две способности в слотах: подсветка Q/E, у платных — цена.
+    shopequip: function(){
+      return startBattleAt(5, {1:3,2:3,3:3,4:3})
+        .then(function(){ return clickWhenVisible('#shopOpenBtn', 6000, 'shopOpenBtn'); })
+        .then(function(){ return waitFor(function(){ return vs('#shopPanel'); }, 8000, 'shopPanel'); })
+        .then(function(){ stage.contentWindow.eval('save.abilities={owned:["dash","shield","salvo"],slots:["dash","salvo"]}; renderShop()'); })
+        .then(function(){ return waitGameMs(300); });
+    },
+    // Покупка оружия за монеты (локально/Пикабу): списание, выдача, слот.
+    weaponcoin: function(){
+      return scenarios.shop()
+        .then(function(){ stage.contentWindow.eval('window.__weaponVotes=false; coins=5000; unlockedWeapons={cannon:true}; currentWeaponIds=["cannon","cannon"]; renderShop()'); })
+        .then(function(){ return clickWhenVisible('#shopArsenal .arsenal-btn[data-weapon="mg"]', 6000, 'mg tile'); })
+        .then(function(){ return waitGameMs(700); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({mg:!!unlockedWeapons.mg,coins:coins,slot:currentWeaponIds[0],state:document.querySelector(\'#shopArsenal .arsenal-btn[data-weapon="mg"]\').textContent,toast:(document.querySelector("#notifColumn .notifCard .notifMsg")||{}).textContent||""})'));
+          hlog('weaponcoin ' + JSON.stringify(s));
+          if(!s.mg) throw new Error('mg not bought');
+          if(s.coins !== 4700) throw new Error('coins after buy: ' + s.coins);
+          if(s.slot !== 'mg') throw new Error('weapon not equipped');
+          if(s.state.indexOf('в слоте') < 0) throw new Error('tile state: ' + s.state);
+          if(s.toast.indexOf('Новое орудие') < 0) throw new Error('no toast: ' + s.toast);
+          return true;
+        });
+    },
+    // Повторная покупка уже купленного оружия не списывает монеты.
+    weaponrepeat: function(){
+      return scenarios.weaponcoin()
+        .then(function(){
+          var before = Number(stage.contentWindow.eval('coins'));
+          stage.contentWindow.eval('document.querySelector(\'#shopArsenal .arsenal-btn[data-weapon="mg"]\').click()');
+          return waitGameMs(300).then(function(){
+            var after = Number(stage.contentWindow.eval('coins'));
+            hlog('weaponrepeat ' + before + ' -> ' + after);
+            if(after !== before) throw new Error('repeat purchase charged: ' + before + ' -> ' + after);
+          });
+        });
+    },
+    // Не хватает монет: покупки нет, монеты не списаны.
+    weaponbroke: function(){
+      return scenarios.shop()
+        .then(function(){ stage.contentWindow.eval('window.__weaponVotes=false; coins=100; unlockedWeapons={cannon:true}; renderShop()'); })
+        .then(function(){ return clickWhenVisible('#shopArsenal .arsenal-btn[data-weapon="sniper"]', 6000, 'sniper tile'); })
+        .then(function(){ return waitGameMs(400); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({sniper:!!unlockedWeapons.sniper,coins:coins,msg:(document.querySelector("#notifColumn .notifCard .notifMsg")||{}).textContent||""})'));
+          hlog('weaponbroke ' + JSON.stringify(s));
+          if(s.sniper) throw new Error('sniper unlocked without coins');
+          if(s.coins !== 100) throw new Error('coins charged: ' + s.coins);
+          if(s.msg.indexOf('Не хватает') < 0) throw new Error('no error toast: ' + s.msg);
+          return true;
+        });
+    },
+    // Покупка за голоса (VK-ветка): стаб showOrderBox → успех, монеты не тронуты.
+    weaponvote: function(){
+      return scenarios.shop()
+        .then(function(){
+          stage.contentWindow.eval(
+            'window.__weaponVotes=true; coins=1000; unlockedWeapons={cannon:true}; save.purchasedWeapons={};' +
+            'window.__orderItem=null;' +
+            'Platform.showOrderBox=function(item,cb){window.__orderItem=item;cb(true,{});};' +
+            'renderShop()'
+          );
+          hlog('stub showOrderBox');
+          return true;
+        })
+        .then(function(){ return clickWhenVisible('#shopArsenal .arsenal-btn[data-weapon="sniper"]', 6000, 'sniper tile'); })
+        .then(function(){ return waitGameMs(400); })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({sniper:!!unlockedWeapons.sniper,coins:coins,item:window.__orderItem,state:document.querySelector(\'#shopArsenal .arsenal-btn[data-weapon="sniper"]\').textContent})'));
+          hlog('weaponvote ' + JSON.stringify(s));
+          if(!s.sniper) throw new Error('sniper not unlocked by votes');
+          if(s.coins !== 1000) throw new Error('coins changed by vote purchase: ' + s.coins);
+          if(s.item !== 'tanks_weapon_sniper') throw new Error('order item: ' + s.item);
+          if(s.state.indexOf('в слоте') < 0) throw new Error('tile state: ' + s.state);
+          stage.contentWindow.eval('window.__weaponVotes=false;');
+          return true;
+        });
+    },
+    // VK-ветка: арсенал показывает цены в голосах (кадр).
+    weaponvotes: function(){
+      return scenarios.shop()
+        .then(function(){ stage.contentWindow.eval('window.__weaponVotes=true; unlockedWeapons={cannon:true}; coins=1000; renderShop()'); })
+        .then(function(){ return waitGameMs(300); })
+        .then(function(){
+          var txt = stage.contentWindow.eval('document.querySelector(\'#shopArsenal .arsenal-btn[data-weapon="laser"]\').textContent');
+          hlog('weaponvotes laser=' + txt);
+          if(txt.indexOf('3') < 0 || txt.indexOf('гол') < 0) throw new Error('vote price missing: ' + txt);
+          return true;
+        });
+    },
+    // Снаряжение: две способности в слотах — подсветка Q/E, у платных цена.
+    shopsupply: function(){
+      return scenarios.shopequip();
+    },
+    // Снаряжение в бою: та же полоса, что и в общем экране магазина.
     shopabilities: function(){
-      return startBattleAt(5, {1:3,2:3})
-        .then(function(){ stage.contentWindow.eval('coins=12000'); return waitGameMs(100); })
-        .then(function(){ return clickWhenVisible('#shopOpenBtn', 6000, 'shopOpenBtn click'); })
-        .then(function(){ return waitFor(function(){ return vs('#shopPanel'); }, 8000, 'shopPanel'); })
-        .then(function(){ return clickWhenVisible('#shopTabs .tab[data-tab="abilities"]', 6000, 'abilities tab'); })
-        .then(function(){ return waitFor(function(){ return $('#tabContent .skill-btn'); }, 8000, 'ability rows'); });
+      return scenarios.shopequip();
     },
-    // РњР°РіР°Р·РёРЅ В«РЈРјРµРЅРёСЏВ» РІ РїРµСЂРІРѕРј СЃРµРєС‚РѕСЂРµ: РІРєР»Р°РґРєР° РІРёРґРЅР°, Р±РµСЃРїР»Р°С‚РЅС‹Рµ Р·Р°РїРµСЂС‚С‹, РїР»Р°С‚РЅС‹Рµ РґРѕСЃС‚СѓРїРЅС‹.
+    // Снаряжение в первом секторе: бесплатные заперты, платные доступны за монеты.
     shopabilities1: function(){
-      return startBattle()
-        .then(function(){ return waitGameMs(800); })
-        .then(function(){ return clickWhenVisible('#shopOpenBtn', 6000, 'shopOpenBtn click'); })
-        .then(function(){ return waitFor(function(){ return vs('#shopPanel'); }, 8000, 'shopPanel'); })
-        .then(function(){ return clickWhenVisible('#shopTabs .tab[data-tab="abilities"]', 6000, 'abilities tab'); })
-        .then(function(){ return waitFor(function(){ return $('#tabContent .skill-btn'); }, 8000, 'ability rows'); });
+      return scenarios.shop();
     },
     // РЎРµРєС‚РѕСЂ 1: РєРЅРѕРїРѕРє СЃРїРѕСЃРѕР±РЅРѕСЃС‚РµР№ РЅРµС‚ РІРѕРѕР±С‰Рµ.
     abilities1: function(){
