@@ -1206,7 +1206,7 @@ function setupPlatformPauseHandlers(){
 
 /* ===== Реклама (Э11) =====
    Гейт по требованию ВК одинаков для VK и Пикабу:
-   - до конца 2-го сектора рекламы нет вообще (adsUnlocked);
+   - до конца 3-го сектора рекламы нет вообще (adsUnlocked);
    - интерстишил — только после экрана итога сектора и не чаще 1 раза в 3 минуты;
    - rewarded — только по кнопке, награда только за полный просмотр;
    - remove_ads (Пикабу) выключает интерстишил;
@@ -1221,7 +1221,7 @@ function adsAvailable(){
 const AD_UNLOCK_SECTOR = 3;
 function adsUnlocked(){
   const cleared = Math.max(Number(stats && stats.sectorsCleared) || 0, (Number(sector) || 1) - 1);
-  return cleared >= AD_UNLOCK_SECTOR - 1;
+  return cleared >= AD_UNLOCK_SECTOR;
 }
 
 const AD_INTERSTITIAL_COOLDOWN = 3 * 60 * 1000;
@@ -1374,7 +1374,7 @@ function tryInterstitial(cb){
 function maybeInterstitialAfterSector(finished, next){
   const go = ()=>{ if(next) next(); };
   if(!adsAvailable() || adPlaying || !finished){ go(); return; }
-  if(finished < AD_UNLOCK_SECTOR - 1){ go(); return; }
+  if(finished < AD_UNLOCK_SECTOR){ go(); return; }
   tryInterstitial(go);
 }
 
@@ -7249,7 +7249,7 @@ function sectorComplete(){
   }
   if(UI.lcDoubleBtn){
     /* Rewarded «×2 монеты» — только по кнопке и только с 3-го сектора. */
-    const showDouble = adsAvailable() && (finished >= AD_UNLOCK_SECTOR - 1);
+    const showDouble = adsAvailable() && (finished >= AD_UNLOCK_SECTOR);
     UI.lcDoubleBtn.style.display = showDouble ? 'inline-block' : 'none';
     UI.lcDoubleBtn.disabled = false;
     UI.lcDoubleBtn.textContent = '×2 монеты за сектор';
