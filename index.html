@@ -89,6 +89,7 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 #ui>div{background:rgba(245,239,224,.95);padding:5px 12px;border-radius:20px;pointer-events:auto;display:flex;flex-wrap:nowrap;gap:8px;align-items:center;border:1px solid var(--paper-dark);white-space:nowrap;max-width:100%;color:var(--ink)}
 #ui>div>span{padding-right:2px;white-space:nowrap;color:var(--ink)}
 #ui b{color:var(--ink)}
+#hudWave.hide,#hudProgress.hide{display:none !important}
 #livesDisplay{display:inline-flex;align-items:center;gap:2px;color:var(--rust)}
 #livesDisplay .ico{width:13px;height:13px;fill:currentColor;stroke-width:1.8}
 #livesDisplay .ico.off{color:#A79C82;fill:none}
@@ -102,6 +103,34 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 
 
 
+/* Плашка управления на первом уровне: бумажная, как уведомления кита,
+   не ловит ввод и исчезает сама. */
+#controlTip{position:fixed;left:50%;top:64px;transform:translate(-50%,-10px);z-index:130;
+  display:flex;align-items:center;gap:9px;max-width:calc(100vw - 28px);padding:9px 15px;
+  background:var(--paper);border:2px solid var(--ink);border-radius:12px;color:var(--ink);
+  box-shadow:0 5px 14px rgba(43,47,38,.28);font-weight:700;font-size:var(--fs-body);line-height:1.25;
+  text-align:center;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .25s,transform .25s}
+#controlTip.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+#controlTip .ico{width:20px;height:20px;flex:0 0 auto;color:var(--rust)}
+#controlTipText{display:block}
+@media (pointer: coarse) and (hover: none){
+  #controlTip{top:52px;font-size:12px;padding:8px 12px;border-width:1px}
+}
+/* Большая кнопка «Огонь» под правый большой палец. Живёт над канвасом и
+   overlay-слоем, не перекрывает джойстик (слева) и способности (над ней). */
+#fireBtn{position:fixed;right:18px;bottom:96px;width:84px;height:84px;z-index:120;
+  display:none;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  border-radius:50%;border:3px solid var(--ink);background:var(--paper);color:var(--ink);
+  box-shadow:0 5px 0 rgba(43,47,38,.25),0 0 0 4px rgba(224,184,0,.55);
+  touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;padding:0}
+#fireBtn .ico{width:30px;height:30px;color:var(--rust)}
+#fireBtn .lbl{font-size:10px;font-weight:800;letter-spacing:.4px;line-height:1}
+#fireBtn:active{transform:translateY(2px);box-shadow:0 3px 0 rgba(43,47,38,.25),0 0 0 4px rgba(224,184,0,.7);background:#FBF3D8}
+@media (max-width:380px){
+  #fireBtn{width:76px;height:76px;right:18px;bottom:88px}
+  #fireBtn .ico{width:27px;height:27px}
+  #fireBtn .lbl{font-size:9px}
+}
 #bossWarning{position:absolute;top:38%;left:50%;transform:translate(-50%,-50%);color:var(--rust);font-size:clamp(28px,7vw,48px);font-weight:800;letter-spacing:2px;text-shadow:0 2px 0 var(--paper);display:none;pointer-events:none;z-index:25;animation:pulseB .8s infinite alternate}
 @keyframes pulseB{from{opacity:.6;transform:translate(-50%,-50%) scale(.94)}to{opacity:1;transform:translate(-50%,-50%) scale(1.06)}}
 /* ---- магазин: один экран на бумажных панелях UI-кита ---- */
@@ -1255,7 +1284,8 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
 
 <div id="ui">
 <div>
-<span><span data-i18n="hud_wave">Волна</span> <b id="waveNum">0</b>/<b id="waveTotal">10</b></span>
+<span id="hudWave"><span data-i18n="hud_wave">Волна</span> <b id="waveNum">0</b>/<b id="waveTotal">10</b></span>
+<span id="hudProgress" class="hide"><span data-i18n="hud_progress">Прогресс:</span> <b id="progressValue">0%</b></span>
 <span class="hud-item-hp"><span data-i18n="hud_hp">HP:</span> <b id="hpDisplay">100</b></span>
 <span id="livesDisplay" aria-label="Жизни"></span>
 <span class="hud-item-coins"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 7.5v9M9.5 10h4a1.6 1.6 0 0 1 0 3.2h-3a1.6 1.6 0 0 0 0 3.2H15"/></svg> <b id="coinsDisplay">0</b></span>
@@ -1294,6 +1324,14 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
 <div id="killStreak"><div class="eng"></div><div class="ru"></div></div>
 <div id="upgradeFlash"></div>
 <div id="winOverlay"><div class="txt">VICTORY!</div></div>
+<div id="controlTip" role="status" aria-live="polite">
+  <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flame"/></svg>
+  <span id="controlTipText">Стик — движение · Огонь — стрельба</span>
+</div>
+<button id="fireBtn" type="button" aria-label="Огонь">
+  <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flame"/></svg>
+  <span class="lbl">ОГОНЬ</span>
+</button>
 
 <div id="levelIntro">
   <div class="introContent">
@@ -1979,7 +2017,8 @@ const L = {
 ru:{
 cloudSaved:'Сохранено в VK', cloudSavedOK:'\u0421\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u043e \u0432 OK', cloudFail:'Не удалось сохранить', cloudOffline:'Автономный режим: прогресс не синхронизируется',
 title:'Танковый Рубеж',
-hud_kills:'Уб.:', hud_level:'Ур.', hud_wave:'Волна', hud_hp:'HP:', langLbl:'Язык:',
+hud_kills:'Уб.:', hud_level:'Ур.', hud_wave:'Волна', hud_progress:'Прогресс:', hud_hp:'HP:', langLbl:'Язык:',
+toExitLbl:'До выхода', metersShort:'м', exitSign:'ВЫХОД', controlTipTouch:'Стик — движение · Огонь — стрельба', controlTipKb:'WASD — движение · ЛКМ — огонь',
 easy:'Легкий', normal:'Средний', hard:'Тяжелый',
 langAuto:'Авто', langRu:'Русский', langEn:'English',
 newGame:'НОВАЯ ИГРА', continueGame:'ПРОДОЛЖИТЬ', achBtn:'Достижения', settingsBtn:'Настройки',
@@ -2076,7 +2115,8 @@ ricoTitle:'Рикошет', ricoDesc:'Снаряды отражаются от �
 en:{
 cloudSaved:'Saved to VK', cloudSavedOK:'Saved to OK', cloudFail:'Save failed', cloudOffline:'Offline mode: progress is not synced',
 title:'Tank Frontier',
-hud_kills:'Kills:', hud_level:'Lv.', hud_wave:'Wave', hud_hp:'HP:', langLbl:'Language:',
+hud_kills:'Kills:', hud_level:'Lv.', hud_wave:'Wave', hud_progress:'Progress:', hud_hp:'HP:', langLbl:'Language:',
+toExitLbl:'To the exit', metersShort:'m', exitSign:'EXIT', controlTipTouch:'Stick — move · Fire — shoot', controlTipKb:'WASD — move · LMB — fire',
 easy:'Easy', normal:'Normal', hard:'Hard',
 langAuto:'Auto', langRu:'Russian', langEn:'English',
 newGame:'NEW GAME', continueGame:'CONTINUE', achBtn:'Achievements', settingsBtn:'Settings',
@@ -2227,7 +2267,12 @@ function applyLang(){
   if(UI.exitConfirmYes) UI.exitConfirmYes.textContent = t('exitConfirmYes');
   if(UI.exitConfirmNo) UI.exitConfirmNo.textContent = t('exitConfirmNo');
   if(UI.introLbl) UI.introLbl.textContent = t('introLabel');
-  if(UI.introWave) UI.introWave.textContent = t('introWaveLbl') + ' ' + waveTotal;
+  if(UI.introWave){
+    const sec=SECTORS[playingSector-1];
+    UI.introWave.textContent=(sec&&sec.route&&sec.start&&sec.exit)
+      ? (t('toExitLbl')+' '+Math.round(sec.exit.x-sec.start.x)+' '+t('metersShort'))
+      : (t('introWaveLbl')+' '+waveTotal);
+  }
   if(UI.introHint) UI.introHint.textContent = t('introHint');
   if(UI.langValue) UI.langValue.textContent = langDisplayName(langSetting);
   if(UI.shopPanel && UI.shopPanel.style.display === 'flex') renderShop();
@@ -2673,7 +2718,9 @@ function playLevelJingle(){
   }catch(e){}
 }
 /* ================= CONSTANTS ================= */
-const W=1000,H=700,TILE_SIZE=50,COLS=20,ROWS=14;
+// Размер мира задаётся картой в loadMap: сектор 1 — длинный маршрут 2400×700,
+// остальные сектора остаются 1000×700. W/H/COLS/ROWS меняются при загрузке карты.
+let W=1000,H=700; const TILE_SIZE=50; let COLS=20,ROWS=14;
 const TILE={EMPTY:0,BRICK:1,STEEL:2,WATER:3,TREE:4,CONCRETE:5};
 const FIXED_DT=1000/60;
 // Сектор v2: 2 с паузы после смерти, 1,5 с неуязвимости при респавне.
@@ -2898,13 +2945,25 @@ const TIER_FLAGS=[
 const SECTORS=[
   {
     id:1, name:'Брошенный ангар', short:'Ангар', mapId:'hangar', boss:null,
-    waves:[
-      {count:1,tierMin:0,tierMax:1},
-      {count:2,tierMin:0,tierMax:1},
-      {count:3,tierMin:0,tierMax:1}
+    // Сектор 1 — длинный обучающий маршрут: волн нет, враги расставлены заранее,
+    // выход справа. Данные уровня — route/start/exit/placed (тот же формат
+    // можно раскатать на остальные сектора).
+    route:true,
+    start:{x:90,y:350},
+    exit:{x:2310,y:350},
+    waves:[],
+    crates:[{x:1500,y:200},{x:1950,y:600}],
+    spawns:[{x:525,y:75},{x:75,y:325},{x:925,y:425},{x:225,y:625}],
+    placed:[
+      {x:760,y:350,tier:0,angle:Math.PI},
+      {x:780,y:220,tier:0,patrol:[{x:780,y:220},{x:780,y:480}]},
+      {x:1000,y:300,tier:1,angle:Math.PI},
+      {x:1200,y:180,tier:0,patrol:[{x:1200,y:180},{x:1200,y:520}]},
+      {x:1600,y:450,tier:1,angle:Math.PI},
+      {x:1750,y:250,tier:0,patrol:[{x:1750,y:250},{x:1950,y:250}]},
+      {x:2150,y:400,tier:1,angle:Math.PI},
+      {x:2050,y:550,tier:0,patrol:[{x:2050,y:550},{x:2250,y:550}]}
     ],
-    crates:[{x:275,y:175},{x:725,y:475}],
-    spawns:[{x:525,y:75},{x:75,y:325},{x:925,y:325},{x:225,y:625}],
     journal:'Из ангара вырвались на трофейной машине — топлива хватит до леса.',
     star3:{id:'crates',text:'Оба груза'}
   },
@@ -3035,21 +3094,21 @@ const SECTORS=[
   }
 ];
 const MAPS={
-  hangar:{name:'Брошенный ангар',grid:[
-    '...BB.........BB....',
-    '...BB.......BBBB....',
-    '..........BB........',
-    '..BB............BB..',
-    '..BB..BB........BB..',
-    '......BB............',
-    '....................',
-    '....................',
-    '....................',
-    '..BB............BB..',
-    '..BB.....BB.....BB..',
-    '........BB..........',
-    '..BB..........BB....',
-    '..BB..........BB....'
+  hangar:{name:'Брошенный ангар',sparse:true,tiledGround:true,bushStyle:true,grid:[
+    '................................................',
+    '........T.............T.................T.......',
+    '...T...........T.................T..............',
+    '.....T............T......T..........T...........',
+    '............T................T.............T....',
+    '..T...........................CC................',
+    '......CC.S.......CC...........CC................',
+    '......CC.S.......CC.......SS.............CC.....',
+    '....T................T.........T.......T.CC.....',
+    '................................................',
+    '......T.................T.................T.....',
+    '..............T.................T...............',
+    '..........T........T........T........T.......T..',
+    '................................................'
   ]},
   swamp:{name:'Сосновая гать',grid:[
     'TT...T..TT..........',
@@ -3099,7 +3158,7 @@ const MAPS={
     '....................',
     '....................'
   ]},
-  rails:{name:'Разъезд-7',grid:[
+  rails:{name:'Разъезд-7',tiledGround:true,track:{y:358,gauge:76,sleeper:50},grid:[
     '...TT.......TT......',
     '..TT..........TT....',
     '..SSSS....BB..CCCC..',
@@ -3351,7 +3410,7 @@ let metaCoins=0;
 // Кампания v2: звёзды по секторам, текущий сектор, забег+ и реликвии забега.
 let stars={}, sector=1, ngPlus=0, relicsRun=[];
 let playingSector=1, mapFocus=-1;
-let save={tutorialDone:false,pendingBonus:0,money:0,lastFreeBonusDay:'',seenIntro:false,seenFinale:false,showScenes:true,seenEnemies:{artillery:false,spook:false,pt:false,fast:false,flanker:false,boss:false,heavy:false},seenDeathTip:false,seenBossTip:false,seenRicochetTip:false,purchasedWeapons:{},removeAds:false,abilities:{owned:[],slots:[null,null]},journal:{}};
+let save={tutorialDone:false,pendingBonus:0,money:0,lastFreeBonusDay:'',seenIntro:false,seenFinale:false,showScenes:true,seenEnemies:{artillery:false,spook:false,pt:false,fast:false,flanker:false,boss:false,heavy:false},seenDeathTip:false,seenBossTip:false,seenRicochetTip:false,seenControlTip:false,purchasedWeapons:{},removeAds:false,abilities:{owned:[],slots:[null,null]},journal:{}};
 let savedRun=null;
 let gamepadCooldown=0;
 let _uiTick=0;
@@ -3435,6 +3494,10 @@ function getStats(){
 function loadMap(mapId){
   const def=MAPS[mapId];
   if(!def||!Array.isArray(def.grid)){ log('loadMap: неизвестная карта', mapId); return false; }
+  // Размер мира — из самой карты: 48×14 = 2400×700 у длинного сектора 1,
+  // 20×14 = 1000×700 у остальных. Все системы читают W/H/COLS/ROWS.
+  const cols=def.grid[0].length||COLS, rows=def.grid.length||ROWS;
+  COLS=cols; ROWS=rows; W=COLS*TILE_SIZE; H=ROWS*TILE_SIZE;
   const baseBrick=2;
   tiles=Array.from({length:ROWS},()=>Array(COLS).fill(TILE.EMPTY));
   brickHp=Array.from({length:ROWS},()=>Array(COLS).fill(0));
@@ -3456,25 +3519,31 @@ function loadMap(mapId){
 function isMapCharPassable(ch){ return ch==='.'||ch==='W'||ch==='T'; }
 function validateMaps(){
   const errors=[];
-  const centerCells=[[9,7],[10,7],[9,6],[10,6],[9,8],[10,8]];
   for(const id in MAPS){
-    const grid=MAPS[id].grid;
-    if(!Array.isArray(grid)||grid.length!==ROWS){ errors.push(id+': ожидалось строк '+ROWS+', получено '+(Array.isArray(grid)?grid.length:0)); continue; }
+    const def=MAPS[id], grid=def.grid;
+    if(!Array.isArray(grid)||grid.length<1){ errors.push(id+': нет сетки'); continue; }
+    const rows=grid.length, cols=(typeof grid[0]==='string')?grid[0].length:0;
+    const centerCells=[[Math.floor(cols/2)-1,Math.floor(rows/2)],[Math.floor(cols/2),Math.floor(rows/2)],
+      [Math.floor(cols/2)-1,Math.floor(rows/2)-1],[Math.floor(cols/2),Math.floor(rows/2)-1],
+      [Math.floor(cols/2)-1,Math.floor(rows/2)+1],[Math.floor(cols/2),Math.floor(rows/2)+1]];
     let shapeOk=true, cover=0;
-    for(let j=0;j<ROWS;j++){
-      if(typeof grid[j]!=='string'||grid[j].length!==COLS){ errors.push(id+': строка '+j+' длиной '+((grid[j]||'').length)+', нужно '+COLS); shapeOk=false; }
+    for(let j=0;j<rows;j++){
+      if(typeof grid[j]!=='string'||grid[j].length!==cols){ errors.push(id+': строка '+j+' длиной '+((grid[j]||'').length)+', нужно '+cols); shapeOk=false; }
     }
     if(!shapeOk)continue;
-    for(let j=0;j<ROWS;j++)for(let i=0;i<COLS;i++){
+    for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
       const ch=grid[j][i];
       if('BSWTC.'.indexOf(ch)<0){ errors.push(id+': неизвестный символ "'+ch+'" в '+i+','+j); }
       if(ch!=='.')cover++;
     }
-    const pct=Math.round(cover/(ROWS*COLS)*1000)/10;
-    if(pct<15||pct>22)errors.push(id+': плотность укрытий '+pct+'% (нужно 15-22%)');
-    // Низ 2×2 в центре держим свободным: базы в v2 нет, но там запасная
-    // площадка для респавна игрока и старые координаты не должны зарастать.
-    for(const [i,j] of [[9,12],[10,12],[9,13],[10,13]]){
+    // Обычные карты держат плотность укрытий 15–22%. Длинный обучающий
+    // маршрут разреженный: кусты/камни точечные, а не ковёр.
+    if(!def.sparse){
+      const pct=Math.round(cover/(rows*cols)*1000)/10;
+      if(pct<15||pct>22)errors.push(id+': плотность укрытий '+pct+'% (нужно 15-22%)');
+    }
+    // Низ 2×2 в центре держим свободным: запасная площадка для респавна.
+    for(const [i,j] of [[Math.floor(cols/2)-1,rows-2],[Math.floor(cols/2),rows-2],[Math.floor(cols/2)-1,rows-1],[Math.floor(cols/2),rows-1]]){
       if(!isMapCharPassable(grid[j][i]))errors.push(id+': низ 2×2 занят '+i+','+j);
     }
     const start=centerCells.find(([i,j])=>isMapCharPassable(grid[j][i]));
@@ -3485,24 +3554,24 @@ function validateMaps(){
       const [i,j]=queue.shift();
       for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){
         const ni=i+di,nj=j+dj;
-        if(ni<0||ni>=COLS||nj<0||nj>=ROWS)continue;
+        if(ni<0||ni>=cols||nj<0||nj>=rows)continue;
         if(!isMapCharPassable(grid[nj][ni]))continue;
         const k=ni+','+nj;
         if(seen.has(k))continue;
         seen.add(k); queue.push([ni,nj]);
       }
     }
-    for(let j=0;j<ROWS;j++)for(let i=0;i<COLS;i++){
+    for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
       if(isMapCharPassable(grid[j][i])&&!seen.has(i+','+j))errors.push(id+': замкнутый карман '+i+','+j);
     }
     let edgeTop=false,edgeBottom=false,edgeLeft=false,edgeRight=false;
-    for(let i=0;i<COLS;i++){
+    for(let i=0;i<cols;i++){
       if(seen.has(i+',0'))edgeTop=true;
-      if(seen.has(i+','+(ROWS-1)))edgeBottom=true;
+      if(seen.has(i+','+(rows-1)))edgeBottom=true;
     }
-    for(let j=0;j<ROWS;j++){
+    for(let j=0;j<rows;j++){
       if(seen.has('0,'+j))edgeLeft=true;
-      if(seen.has((COLS-1)+','+j))edgeRight=true;
+      if(seen.has((cols-1)+','+j))edgeRight=true;
     }
     if(!edgeTop)errors.push(id+': нет прохода от верхнего края');
     if(!edgeBottom)errors.push(id+': нет прохода от нижнего края');
@@ -3515,20 +3584,39 @@ function validateMaps(){
       if(sec.spawns.length<3||sec.spawns.length>4)errors.push('сектор '+sec.id+': точек спавна '+sec.spawns.length+', нужно 3-4');
       for(const p of sec.crates){
         const i=Math.floor(p.x/TILE_SIZE),j=Math.floor(p.y/TILE_SIZE);
-        if(i<0||i>=COLS||j<0||j>=ROWS||!isMapCharPassable(grid[j][i]))errors.push('сектор '+sec.id+': груз вне прохода '+i+','+j);
+        if(i<0||i>=cols||j<0||j>=rows||!isMapCharPassable(grid[j][i]))errors.push('сектор '+sec.id+': груз вне прохода '+i+','+j);
         else if(grid[j][i]==='W')errors.push('сектор '+sec.id+': груз в воде '+i+','+j);
         else if(!seen.has(i+','+j))errors.push('сектор '+sec.id+': груз отрезан '+i+','+j);
       }
       for(const p of sec.spawns){
         const i=Math.floor(p.x/TILE_SIZE),j=Math.floor(p.y/TILE_SIZE);
-        if(i<0||i>=COLS||j<0||j>=ROWS||!isMapCharPassable(grid[j][i]))errors.push('сектор '+sec.id+': спавн вне прохода '+i+','+j);
+        if(i<0||i>=cols||j<0||j>=rows||!isMapCharPassable(grid[j][i]))errors.push('сектор '+sec.id+': спавн вне прохода '+i+','+j);
         else if(!seen.has(i+','+j))errors.push('сектор '+sec.id+': спавн отрезан '+i+','+j);
+      }
+      if(sec.route){
+        for(const key of ['start','exit']){
+          const p=sec[key];
+          if(!p){ errors.push('сектор '+sec.id+': нет '+key); continue; }
+          const i=Math.floor(p.x/TILE_SIZE),j=Math.floor(p.y/TILE_SIZE);
+          if(i<0||i>=cols||j<0||j>=rows||!isMapCharPassable(grid[j][i]))errors.push('сектор '+sec.id+': '+key+' вне прохода '+i+','+j);
+          else if(!seen.has(i+','+j))errors.push('сектор '+sec.id+': '+key+' отрезан '+i+','+j);
+        }
+        if(!Array.isArray(sec.placed)||sec.placed.length<6||sec.placed.length>8)errors.push('сектор '+sec.id+': расставлено врагов '+((sec.placed&&sec.placed.length)||0)+', нужно 6-8');
+        for(const e of (sec.placed||[])){
+          const i=Math.floor(e.x/TILE_SIZE),j=Math.floor(e.y/TILE_SIZE);
+          if(i<0||i>=cols||j<0||j>=rows||!isMapCharPassable(grid[j][i]))errors.push('сектор '+sec.id+': враг вне прохода '+i+','+j);
+          for(const w of (e.patrol||[])){
+            const wi=Math.floor(w.x/TILE_SIZE),wj=Math.floor(w.y/TILE_SIZE);
+            if(wi<0||wi>=cols||wj<0||wj>=rows||!isMapCharPassable(grid[wj][wi]))errors.push('сектор '+sec.id+': точка патруля вне прохода '+wi+','+wj);
+          }
+        }
       }
     }
   }
   for(const sec of SECTORS){
     if(!MAPS[sec.mapId])errors.push('сектор '+sec.id+': нет карты '+sec.mapId);
-    if(!Array.isArray(sec.waves)||!sec.waves.length)errors.push('сектор '+sec.id+': нет волн');
+    if(!sec.route&&(!Array.isArray(sec.waves)||!sec.waves.length))errors.push('сектор '+sec.id+': нет волн');
+    if(sec.route&&(!Array.isArray(sec.waves)||sec.waves.length!==0))errors.push('сектор '+sec.id+': у маршрута волн должно быть 0');
     if(!sec.journal)errors.push('сектор '+sec.id+': нет строки журнала');
     if(!sec.star3)errors.push('сектор '+sec.id+': нет условия третьей звезды');
   }
@@ -3566,6 +3654,10 @@ function findSafeSpawn(r,px,py){
 // Респавн игрока в секторе: свободная клетка, подальше от врагов и ближе к центру.
 function findRespawnPoint(r){
   let best=null,bestScore=-Infinity;
+  const routeSec=SECTORS[playingSector-1];
+  const anchor=(routeSec&&routeSec.route&&players[0])
+    ?{x:players[0].spawnX,y:players[0].spawnY}
+    :{x:W/2,y:H/2};
   for(let j=0;j<ROWS;j++)for(let i=0;i<COLS;i++){
     const x=i*TILE_SIZE+TILE_SIZE/2,y=j*TILE_SIZE+TILE_SIZE/2;
     if(!isFreeSpawn(x,y,r))continue;
@@ -3574,7 +3666,7 @@ function findRespawnPoint(r){
       if(!e||e.hp<=0||e.spawnTime>0)continue;
       nearEnemy=Math.min(nearEnemy,dist(x,y,e.x,e.y));
     }
-    const score=Math.min(nearEnemy,500)-dist(x,y,W/2,H/2)*0.45;
+    const score=Math.min(nearEnemy,500)-dist(x,y,anchor.x,anchor.y)*0.45;
     if(score>bestScore){ bestScore=score; best={x,y}; }
   }
   return best;
@@ -4051,7 +4143,9 @@ function wreckArt(key){
 // В секторе с бронепоездом остов не ставим на полосу рельсов/корпус состава.
 function onTrainRails(x,y){
   if(playingSector!==5&&!trainBoss)return false;
-  return y>TRAIN_RAIL_Y-90&&y<TRAIN_RAIL_Y+40;
+  const sec=SECTORS[playingSector-1], tr=sec&&MAPS[sec.mapId]&&MAPS[sec.mapId].track;
+  const cy=tr?tr.y:TRAIN_RAIL_Y, gauge=tr?tr.gauge:76;
+  return y>cy-gauge/2-34&&y<cy+gauge/2+34;
 }
 function spawnWreck(e){
   if(!e||e.isBoss)return null;
@@ -4702,6 +4796,10 @@ class EnemyTank{
     this.spawnTime=60; this.spawnTotal=60;
     this.stuckCheckX=x; this.stuckCheckY=y; this.stuckTimer=0; this.unstuckTimer=0; this.unstuckDir=0;
     this.mgBurstCount=0;
+    // Расставленные враги длинного маршрута: спят, пока игрок не подъедет
+    // на activateRadius; патрульные ходят между двумя точками.
+    this.placed=false; this.dormant=false; this.activateRadius=600;
+    this.patrol=null; this.patrolIdx=0; this.patrolDir=1;
   }
   update(dt){
     if(this.spawnTime>0){
@@ -4715,6 +4813,12 @@ class EnemyTank{
     if(this.hitFlash>0)this.hitFlash-=dt;
     if(this.isArtillery){ this.updateArtillery(dt); return; }
     if(this.frozen>0){ this.frozen-=dt; return; }
+    if(this.placed&&this.dormant){
+      let near=null,nd=Infinity;
+      for(const p of players){ if(!p||!p.alive)continue; const d=dist(this.x,this.y,p.x,p.y); if(d<nd){nd=d;near=p;} }
+      if(near&&nd<=this.activateRadius){ this.dormant=false; }
+      else { this.updatePatrol(dt); return; }
+    }
     if(this.attackCooldown>0)this.attackCooldown-=dt;
     if(this.shootCooldown>0)this.shootCooldown-=dt;
     if(this.secondGunCooldown>0)this.secondGunCooldown-=dt;
@@ -4863,6 +4967,30 @@ class EnemyTank{
     }
     if(cl&&canFire&&dC<this.radius+cl.radius+5){ if(this.attackCooldown<=0){ cl.takeDamage(this.meleeDamage); this.attackCooldown=70; } }
     for(const o of enemies){ if(o===this||o.hp<=0||o.spawnTime>0)continue; if(circlesHit(this.x,this.y,this.radius,o.x,o.y,o.radius)){ const a=Math.atan2(this.y-o.y,this.x-o.x); this.x+=Math.cos(a)*0.4; this.y+=Math.sin(a)*0.4; } }
+    this.x=clamp(this.x,this.radius+2,W-this.radius-2);
+    this.y=clamp(this.y,this.radius+2,H-this.radius-2);
+  }
+  updatePatrol(dt){
+    const pts=this.patrol;
+    if(!pts||pts.length<2)return;
+    const wp=pts[this.patrolIdx]||pts[0];
+    const d=dist(this.x,this.y,wp.x,wp.y);
+    if(d<16){
+      this.patrolIdx=(this.patrolIdx+1)%pts.length;
+      return;
+    }
+    const a=Math.atan2(wp.y-this.y,wp.x-this.x);
+    let da=a-this.bodyAngle;
+    while(da>Math.PI)da-=Math.PI*2;
+    while(da<-Math.PI)da+=Math.PI*2;
+    this.bodyAngle+=clamp(da,-0.06*dt,0.06*dt);
+    const sp=this.speed*0.65*dt;
+    const nx=this.x+Math.cos(a)*sp, ny=this.y+Math.sin(a)*sp;
+    if(!this.collidesAny(nx,ny)){ this.x=nx; this.y=ny; }
+    else {
+      // Упёрся — разворачиваем маршрут, чтобы патруль не залипал.
+      this.patrolIdx=(this.patrolIdx+1)%pts.length;
+    }
     this.x=clamp(this.x,this.radius+2,W-this.radius-2);
     this.y=clamp(this.y,this.radius+2,H-this.radius-2);
   }
@@ -5133,7 +5261,9 @@ const TRAIN_SPEED=40/60; // 40 px/с
 const TRAIN_ART_SCALE=TRAIN_LEN/512;
 const TRAIN_ART_W=512, TRAIN_ART_H=78; // спрайт без рельсов и шпал
 const TRAIN_BODY_H=TRAIN_ART_H*TRAIN_ART_SCALE;
-const TRAIN_BODY_BOTTOM=TRAIN_RAIL_Y-5; // колёса на ближнем рельсе
+// Корпус стоит МЕЖДУ нитками: колея 76 px (y=320/396), центр состава 358,
+// корпус 64 px накрывает обе нитки — как в top-down, а не «на одном рельсе».
+const TRAIN_BODY_BOTTOM=TRAIN_RAIL_Y+TRAIN_BODY_H/2;
 const TRAIN_BODY_TOP=TRAIN_BODY_BOTTOM-TRAIN_BODY_H;
 const TRAIN_TURRET_HULL=62;
 const TRAIN_CAR_OFFSET=99; // вагон с башней — слева от центра состава
@@ -5530,6 +5660,17 @@ function fallbackCrateSpots(){
 function damageCratesAt(x,y,r,dmg){
   for(const c of crates){ if(!c.alive)continue; if(dist(x,y,c.x,c.y)<r+Math.max(c.w,c.h)/2)c.damage(dmg); }
 }
+// Груз ломается корпусом: касание игрока = награда, без урона и торможения.
+// Стрельба по грузам остаётся (Crate.damage из пуль/взрывов).
+function crushCratesUnderPlayers(){
+  for(const c of crates){
+    if(!c.alive)continue;
+    for(const p of players){
+      if(!p||!p.alive)continue;
+      if(dist(p.x,p.y,c.x,c.y)<p.radius+Math.max(c.w,c.h)*0.50){ c.destroy(); break; }
+    }
+  }
+}
 function spawnCratesForSector(sec){
   crates=[]; cratesOpened=0;
   let spots=(sec&&Array.isArray(sec.crates))?sec.crates.slice(0,2):[];
@@ -5834,7 +5975,14 @@ function arenaImageLuma(img){
     return sum/(16*11);
   }catch(e){ return null; }
 }
-function ensureArenaArt(n){
+function ensureArenaArt(n, plain){
+  // Длинный сектор 1 рисует землю тайловой текстурой (tiledGround), без
+  // цельного арт-фона: сбрасываем арену в «нет картинки».
+  if(plain){
+    if(ARENA_BG.sector===n&&!ARENA_BG.img)return;
+    ARENA_BG.sector=n; ARENA_BG.img=null; ARENA_BG.ready=false; ARENA_BG.failed=false; ARENA_BG.c=null; ARENA_BG.luma=null;
+    return;
+  }
   if(ARENA_BG.sector===n)return;
   ARENA_BG.sector=n; ARENA_BG.img=null; ARENA_BG.ready=false; ARENA_BG.failed=false; ARENA_BG.c=null; ARENA_BG.luma=null;
   if(ARENA_MISSING.has(n)){ ARENA_BG.failed=true; return; }
@@ -5883,6 +6031,20 @@ function paintCellBg(g,i,j){
   g.fillStyle=MAP_CACHE.pat||'#E8DCC0';
   g.fillRect(i*TILE_SIZE,j*TILE_SIZE,TILE_SIZE,TILE_SIZE);
 }
+// Куст для длинного маршрута: не бревно, а три низких куста-островка.
+function paintBushTile(g,i,j){
+  const x=i*TILE_SIZE, y=j*TILE_SIZE, h=tileHash(i,j);
+  const cx=x+TILE_SIZE/2+((h&7)-3), cy=y+TILE_SIZE/2+(((h>>3)&7)-3);
+  g.save();
+  drawPropShadow(g,cx,cy,TILE_SIZE*0.86);
+  const r=11+((h>>6)&5);
+  g.fillStyle='#4F5C34'; g.beginPath(); g.arc(cx-r*0.55,cy+2,r*0.72,0,Math.PI*2); g.arc(cx+r*0.55,cy+2,r*0.68,0,Math.PI*2); g.arc(cx,cy-r*0.35,r*0.78,0,Math.PI*2); g.fill();
+  g.fillStyle='#6B7A45'; g.beginPath(); g.arc(cx-r*0.5,cy-1,r*0.52,0,Math.PI*2); g.arc(cx+r*0.45,cy-2,r*0.46,0,Math.PI*2); g.arc(cx,cy-r*0.55,r*0.5,0,Math.PI*2); g.fill();
+  g.fillStyle='#8E9B60'; g.beginPath(); g.arc(cx-r*0.25,cy-r*0.6,r*0.22,0,Math.PI*2); g.arc(cx+r*0.3,cy-r*0.45,r*0.18,0,Math.PI*2); g.fill();
+  g.strokeStyle='rgba(43,47,38,.35)'; g.lineWidth=1.2;
+  g.beginPath(); g.moveTo(cx,cy+r*0.2); g.lineTo(cx-r*0.9,cy+r*0.9); g.moveTo(cx,cy+r*0.2); g.lineTo(cx+r*0.85,cy+r*0.95); g.stroke();
+  g.restore();
+}
 function bakeMapCell(g,i,j){
   g.save(); g.scale(TILE_RES,TILE_RES);
   paintCellBg(g,i,j);
@@ -5894,7 +6056,9 @@ function bakeMapCell(g,i,j){
   } else if(st===BAKED_CONCRETE){
     if(!paintProp(g,'concrete',x,y,i,j))g.drawImage(TILE_ART.concrete[0],x,y,TILE_SIZE,TILE_SIZE);
   } else if(st===BAKED_TREE){
-    if(!paintProp(g,'log',x,y,i,j))g.drawImage(TILE_ART.tree[((i*7+j*13)%2+2)%2],x,y,TILE_SIZE,TILE_SIZE);
+    const sec=SECTORS[playingSector-1], mdef=sec&&MAPS[sec.mapId];
+    if(mdef&&mdef.bushStyle)paintBushTile(g,i,j);
+    else if(!paintProp(g,'log',x,y,i,j))g.drawImage(TILE_ART.tree[((i*7+j*13)%2+2)%2],x,y,TILE_SIZE,TILE_SIZE);
   }
   g.restore();
 }
@@ -5912,6 +6076,13 @@ function ensureMapCache(){
     MAP_CACHE.ctx=MAP_CACHE.c.getContext('2d');
     MAP_CACHE.baked=new Uint8Array(ROWS*COLS);
     MAP_CACHE.version=-1;
+  } else if(MAP_CACHE.c.width!==W*TILE_RES||MAP_CACHE.c.height!==H*TILE_RES){
+    // Мир сменил размер (сектор 1 длинный, остальные 1000×700): кэш
+    // пересоздаём, иначе блит читает пустоту за старыми границами.
+    MAP_CACHE.c.width=W*TILE_RES; MAP_CACHE.c.height=H*TILE_RES;
+    MAP_CACHE.ctx=MAP_CACHE.c.getContext('2d');
+    MAP_CACHE.baked=new Uint8Array(ROWS*COLS);
+    MAP_CACHE.version=-1; MAP_CACHE.arenaSig=''; MAP_CACHE.propSig='';
   }
   if(MAP_CACHE.version!==mapVersion || MAP_CACHE.bgReady!==bgOk || MAP_CACHE.arenaSig!==arenaSig || MAP_CACHE.propSig!==propSig){
     const g=MAP_CACHE.ctx;
@@ -5956,6 +6127,91 @@ function visibleTileRange(){
     j0:Math.max(0,Math.floor((camY-hh)/TILE_SIZE)), j1:Math.min(ROWS-1,Math.floor((camY+hh)/TILE_SIZE))
   };
 }
+/* ================= LONG ROUTE: RAILS + EXIT ================= */
+// Рельсы сектора 5 рисуются процедурно по тайлам: две нитки с колеёй 76 px,
+// шпалы каждые 50 px. Арена-05 с «гигантской» колеей больше не грузится
+// (tiledGround), поэтому старые рельсы не дублируются.
+function drawRailsProcedural(){
+  const sec=SECTORS[playingSector-1];
+  const def=sec&&MAPS[sec.mapId];
+  const tr=def&&def.track;
+  if(!tr)return;
+  const y=tr.y, gauge=tr.gauge||76, sleeper=tr.sleeper||50;
+  const vw=viewW(), vh=viewH();
+  const x0=Math.max(0,camX-vw/2), x1=Math.min(W,camX+vw/2);
+  if(x1<=x0)return;
+  const top=y-86, bandH=172;
+  ctx.save();
+  // Балласт: рваные края по 25-пиксельным сегментам, чтобы не было
+  // «наклеенной» полосы и шва между текстурой и землёй.
+  for(let gx=Math.floor(x0/25)*25;gx<x1;gx+=25){
+    const h=tileHash(Math.floor(gx/25),3);
+    const e=((h>>5)&7)-3, w=Math.min(25,x1-gx);
+    ctx.fillStyle='#8A806B';
+    ctx.fillRect(gx,top+e,w,bandH-e*2);
+    if(MAP_CACHE.pat){ ctx.globalAlpha=0.38; ctx.fillStyle=MAP_CACHE.pat; ctx.fillRect(gx,top+e,w,bandH-e*2); ctx.globalAlpha=1; }
+  }
+  // Гравий: детерминированные крапины по 25-пиксельным ячейкам.
+  for(let gx=Math.floor(x0/25)*25;gx<x1;gx+=25){
+    const h=tileHash(Math.floor(gx/25),11);
+    for(let k=0;k<4;k++){
+      const px=gx+((h>>(k*6))&15), py=top+6+((h>>(k*5+3))%(bandH-12));
+      ctx.fillStyle=(k%2)?'rgba(43,47,38,.24)':'rgba(232,220,192,.20)';
+      ctx.fillRect(px,py,2,2);
+    }
+  }
+  // Шпалы 50 px: поперечные доски (вертикальные на экране), длиной под обе нитки.
+  for(let sx=Math.floor(x0/sleeper)*sleeper;sx<x1;sx+=sleeper){
+    const cx=sx+sleeper/2;
+    ctx.fillStyle='rgba(43,47,38,.22)'; ctx.fillRect(cx-4,y-54,11,112);
+    ctx.fillStyle='#5C4A36'; ctx.fillRect(cx-5,y-56,10,112);
+    ctx.fillStyle='#7A6449'; ctx.fillRect(cx-4,y-54,7,108);
+    ctx.fillStyle='rgba(43,47,38,.28)'; ctx.fillRect(cx+2,y-54,2,108);
+  }
+  // Две нитки: тёмная подошва, светлая головка.
+  for(const ry of [y-gauge/2,y+gauge/2]){
+    ctx.fillStyle='#3B362D'; ctx.fillRect(x0,ry-4,x1-x0,9);
+    ctx.fillStyle='#8E8B80'; ctx.fillRect(x0,ry-3,x1-x0,4);
+    ctx.fillStyle='#D9D4C6'; ctx.fillRect(x0,ry-2,x1-x0,1.5);
+    for(let sx=Math.floor(x0/sleeper)*sleeper;sx<x1;sx+=sleeper){
+      ctx.fillStyle='#2B2F26'; ctx.fillRect(sx+sleeper/2-2,ry-5,4,3);
+    }
+  }
+  ctx.restore();
+}
+// Выход сектора-маршрута: ворота/шлагбаум из спрайтов + тёплая подсветка.
+function drawRouteExit(){
+  const sec=SECTORS[playingSector-1];
+  if(!sec||!sec.route||!sec.exit)return;
+  const x=sec.exit.x, y=sec.exit.y;
+  const pulse=0.5+0.5*Math.sin(Date.now()/330);
+  ctx.save();
+  const grad=ctx.createRadialGradient(x,y,8,x,y,110);
+  grad.addColorStop(0,'rgba(224,184,0,'+(0.30+pulse*0.16)+')');
+  grad.addColorStop(0.5,'rgba(224,184,0,0.12)');
+  grad.addColorStop(1,'rgba(224,184,0,0)');
+  ctx.fillStyle=grad; ctx.fillRect(x-110,y-110,220,220);
+  // Столбы из стальных спрайтов (верх/низ), проём посередине свободен.
+  paintProp(ctx,'steel',x-25,y-95,49,1);
+  paintProp(ctx,'steel',x-25,y+45,49,3);
+  // Шлагбаум: красно-белая штанга поперёк дороги.
+  const bx=x-20, by=y-70, bh=140, bw=9;
+  ctx.fillStyle='#2B2F26'; ctx.fillRect(bx-1,by-1,bw+2,bh+2);
+  for(let s=0;s<bh;s+=20){
+    ctx.fillStyle=((s/20)|0)%2?'#F5EFE0':'#C0553A';
+    ctx.fillRect(bx,by+s,bw,Math.min(20,bh-s));
+  }
+  ctx.fillStyle='rgba(43,47,38,.35)'; ctx.fillRect(bx,by+bh-2,bw,4);
+  // Стрелка «туда» + табличка слева от ворот, чтобы не срезалась краем мира.
+  ctx.fillStyle='rgba(43,47,38,.82)';
+  ctx.beginPath(); ctx.moveTo(x-6,y); ctx.lineTo(x-24,y-8); ctx.lineTo(x-24,y+8); ctx.closePath(); ctx.fill();
+  ctx.font='bold 14px Arial'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  const sx=x-104;
+  ctx.fillStyle='rgba(245,239,224,.95)'; ctx.fillRect(sx-50,y-116,100,22);
+  ctx.strokeStyle='rgba(43,47,38,.85)'; ctx.lineWidth=1; ctx.strokeRect(sx-49.5,y-115.5,99,21);
+  ctx.fillStyle='#2B2F26'; ctx.fillText(t('exitSign'),sx,y-105);
+  ctx.restore();
+}
 function drawTile(t,x,y,i,j){
   const art=TILE_ART;
   if(t===TILE.BRICK){
@@ -5978,10 +6234,10 @@ function drawTile(t,x,y,i,j){
 /* ================= UI ================= */
 const UI={};
 function cacheUI(){
-  ['welcomeScreen','welcomePlayBtn','hpDisplay','waveNum','waveTotal','coinsDisplay','livesDisplay','bossWarning','shopPanel','shopCoins','shopCards','shopBars','shopTank','shopEquip','shopArsenal','shopScroll','continueBtn','shopExitBtn','gameOver','gameOverReason','statsContainer','flash','menu','levelComplete','relicGrid','lcNext','lcNextLine','lcSectorName','lcStars','lcStarHint','lcCoins','lcRelicTitle','lcNextBtn','musicBtn','weaponBar','recordBox','recLevel','recCoins','recKills','continueGameBtn','startBtn','achBtn','ctrlBtn','achList','controlsList','winOverlay','killStreak','upgradeFlash','achievementPanel','settingsPanel','stabControls','stabSound','volMasterSlider','volStreakSlider','volMasterLabel','volStreakLabel','restartBtn','menuTitle','lvlDoneH1','gameOverTitle','exitConfirm','exitConfirmTitle','exitConfirmText','exitConfirmYes','exitConfirmNo','levelIntro','introLbl','introNum','introWave','introHint',
+  ['welcomeScreen','welcomePlayBtn','hpDisplay','waveNum','waveTotal','hudWave','hudProgress','progressValue','coinsDisplay','livesDisplay','bossWarning','shopPanel','shopCoins','shopCards','shopBars','shopTank','shopEquip','shopArsenal','shopScroll','continueBtn','shopExitBtn','gameOver','gameOverReason','statsContainer','flash','menu','levelComplete','relicGrid','lcNext','lcNextLine','lcSectorName','lcStars','lcStarHint','lcCoins','lcRelicTitle','lcNextBtn','musicBtn','weaponBar','recordBox','recLevel','recCoins','recKills','continueGameBtn','startBtn','achBtn','ctrlBtn','achList','controlsList','winOverlay','killStreak','upgradeFlash','achievementPanel','settingsPanel','stabControls','stabSound','volMasterSlider','volStreakSlider','volMasterLabel','volStreakLabel','restartBtn','menuTitle','lvlDoneH1','gameOverTitle','exitConfirm','exitConfirmTitle','exitConfirmText','exitConfirmYes','exitConfirmNo','levelIntro','introLbl','introNum','introWave','introHint',
    'diffRow','diffPrev','diffNext','diffValue','langRow','langPrev','langNext','langValue','rateBtn','cloudOffline','supportBtn','buyCoinsBtn','buyCoinsPanel','buyCoinsCloseBtn','achCloseX','dailyBtn','dailyPanel','claimDailyBtn','dailyGrid','dailyCloseX','lcDoubleBtn','reviveAdBtn',
    'campaignMap','cmTop','cmProgress','cmSecNum','cmLeft','cmCoins','cmStars','cmRouteWrap','cmRoute','cmFight','cmShopBtn','cmCard','cmCardClose','cmCardIco','cmCardArt','cmCardKicker','cmCardTitle','cmCardMeta','cmCardNew','cmCardCond','cmCardJournal','cmCardAction','campaignVictory','cvStats','cvSub','cvNgPlus','cvToMap','cvBtns','roadDone','roadPlate','welcomeGear',
-   'sceneOverlay','sceneImg','sceneSub','sceneSkip']
+   'sceneOverlay','sceneImg','sceneSub','sceneSkip','fireBtn','controlTip','controlTipText']
    .forEach(id => { UI[id] = document.getElementById(id); });
   // Старый экран #menu заменён картой кампании: сохраняем алиас,
   // чтобы существующие вызовы UI.menu продолжали работать.
@@ -5993,10 +6249,23 @@ function formatNumber(n){
   return String(n);
 }
 function livesLeft(){ return Math.max(0, sectorLives - sectorDeaths); }
+// Прогресс длинного маршрута: 0% на старте, 100% у выхода.
+function routeProgressPct(){
+  const sec=SECTORS[playingSector-1];
+  const p=players&&players[0];
+  if(!sec||!sec.start||!sec.exit||!p)return 0;
+  const span=Math.max(1,sec.exit.x-sec.start.x);
+  return Math.round(clamp((p.x-sec.start.x)/span,0,1)*100);
+}
 function updateUI(){
   const p1=players[0];
   UI.waveNum.textContent=Math.max(1,wave);
   UI.waveTotal.textContent=waveTotal;
+  const sec=SECTORS[playingSector-1];
+  const routeMode=!!(sec&&sec.route);
+  if(UI.hudWave)UI.hudWave.classList.toggle('hide',routeMode);
+  if(UI.hudProgress)UI.hudProgress.classList.toggle('hide',!routeMode);
+  if(routeMode&&UI.progressValue)UI.progressValue.textContent=routeProgressPct()+'%';
   UI.coinsDisplay.textContent=formatNumber(coins);
   if(UI.livesDisplay){
     const left=livesLeft(), total=Math.max(left,sectorLives);
@@ -6036,6 +6305,7 @@ function sectorFail(){
   if(!gameRunning||sectorFailed)return;
   sectorFailed=true;
   gameRunning=false; gamePaused=false; shopOpen=false; gameplayStop();
+  hideControlTip();
   // Экран итога (провал) — спокойная меню-тема тише обычного.
   playBgm(bgmMenu, {scale:0.6});
   try { Stats.track('sector_fail', { sector:playingSector, wave, waveTotal, deaths:sectorDeaths }); } catch(e){}
@@ -6044,7 +6314,9 @@ function sectorFail(){
   if(UI.gameOverTitle) UI.gameOverTitle.textContent = t('sectorFailed');
   if(UI.gameOverReason){
     const sec=SECTORS[playingSector-1];
-    UI.gameOverReason.textContent = (sec?sec.name:'')+' · '+t('hud_wave')+' '+Math.max(1,wave)+'/'+waveTotal;
+    UI.gameOverReason.textContent = (sec?sec.name:'')+' · '+(sec&&sec.route
+      ? (t('hud_progress')+' '+routeProgressPct()+'%')
+      : (t('hud_wave')+' '+Math.max(1,wave)+'/'+waveTotal));
   }
   if(UI.statsContainer){
     UI.statsContainer.innerHTML = `<div>${t('coinsLbl')} <span>${coins}</span></div><div>${t('livesLbl')} <span>${livesLeft()}/${sectorLives}</span></div>`;
@@ -6075,7 +6347,11 @@ function showLevelIntro(callback){
   const sec=SECTORS[playingSector-1];
   UI.introNum.textContent=playingSector;
   UI.introNum.style.display='';
-  UI.introWave.textContent=t('introWaveLbl')+' '+waveTotal;
+  if(sec&&sec.route&&sec.start&&sec.exit){
+    UI.introWave.textContent=t('toExitLbl')+' '+Math.round(sec.exit.x-sec.start.x)+' '+t('metersShort');
+  } else {
+    UI.introWave.textContent=t('introWaveLbl')+' '+waveTotal;
+  }
   UI.introLbl.textContent=t('sectorLbl');
   UI.introHint.textContent=sec?sec.name:t('introHint');
   UI.levelIntro.classList.add('show');
@@ -6191,6 +6467,28 @@ function maybeShowEnemyIntro(enemy){
   const type=enemy.isHeavy?'heavy':enemy.isArtillery?'artillery':enemy.isSpook?'spook':enemy.isPT?'pt':enemy.isBoss?'boss':enemy.isFast?'fast':enemy.isFlanker?'flanker':null;
   if(!type||save.seenEnemies[type])return;
   showEnemyIntro(type,enemy);save.seenEnemies[type]=true;saveAll();flushCloudNow();
+}
+function maybeShowControlTip(){
+  if(playingSector!==1||save.seenControlTip)return false;
+  return showControlTip(false);
+}
+let controlTipTimer=0;
+function hideControlTip(){
+  if(controlTipTimer){ clearTimeout(controlTipTimer); controlTipTimer=0; }
+  if(UI.controlTip)UI.controlTip.classList.remove('show');
+}
+function showControlTip(force){
+  if(!force&&(save.seenControlTip||playingSector!==1))return false;
+  if(!UI.controlTip||!UI.controlTipText)return false;
+  save.seenControlTip=true;
+  UI.controlTipText.textContent=IS_TOUCH?t('controlTipTouch'):t('controlTipKb');
+  UI.controlTip.classList.remove('show');
+  void UI.controlTip.offsetWidth;
+  UI.controlTip.classList.add('show');
+  if(controlTipTimer)clearTimeout(controlTipTimer);
+  controlTipTimer=setTimeout(()=>{ UI.controlTip.classList.remove('show'); controlTipTimer=0; },4000);
+  saveAll();
+  return true;
 }
 function toggleShop(force,fromMap){
   if(levelCompleteOpen||adPlaying)return;
@@ -6867,7 +7165,8 @@ function buildSaveV2(){
       seenEnemies:{...save.seenEnemies},
       seenDeathTip:!!save.seenDeathTip,
       seenBossTip:!!save.seenBossTip,
-      seenRicochetTip:!!save.seenRicochetTip
+      seenRicochetTip:!!save.seenRicochetTip,
+      seenControlTip:!!save.seenControlTip
     },
     daily:{lastClaim:Math.max(0,Math.floor(saveNum(daily.lastClaim,0))),streak:Math.max(0,Math.floor(saveNum(daily.streak,0)))},
     savedRun:savedRun?{...savedRun}:null,
@@ -6924,7 +7223,8 @@ function migrateSave(raw){
       seenEnemies,
       seenDeathTip:(tutSrc.seenDeathTip!==undefined?tutSrc.seenDeathTip===true:src.seenDeathTip===true),
       seenBossTip:(tutSrc.seenBossTip!==undefined?tutSrc.seenBossTip===true:src.seenBossTip===true),
-      seenRicochetTip:(tutSrc.seenRicochetTip!==undefined?tutSrc.seenRicochetTip===true:src.seenRicochetTip===true)
+      seenRicochetTip:(tutSrc.seenRicochetTip!==undefined?tutSrc.seenRicochetTip===true:src.seenRicochetTip===true),
+      seenControlTip:(tutSrc.seenControlTip!==undefined?tutSrc.seenControlTip===true:src.seenControlTip===true)
     },
     daily:{lastClaim:Math.max(0,Math.floor(saveNum(dailySrc.lastClaim,0))),streak:Math.max(0,Math.floor(saveNum(dailySrc.streak,0)))},
     savedRun:(src.savedRun&&typeof src.savedRun==='object')?{...src.savedRun}:null,
@@ -6969,6 +7269,7 @@ function applySaveV2(s){
   save.seenDeathTip=tut.seenDeathTip;
   save.seenBossTip=tut.seenBossTip;
   save.seenRicochetTip=tut.seenRicochetTip;
+  save.seenControlTip=tut.seenControlTip;
   daily={...v2.daily};
   savedRun=v2.savedRun?JSON.parse(JSON.stringify(v2.savedRun)):null;
   save.pendingBonus=v2.pendingBonus;
@@ -7363,11 +7664,18 @@ function update(dt){
   if(!gameRunning||gamePaused)return;
   updateStreak(dt);
   for(const p of players)p.update(dt);
+  // Грузы давятся корпусом: доехал — сломал, получил награду, не тормозя.
+  crushCratesUnderPlayers();
   // Кулдаун способностей идёт только в живом бою (не в паузе/магазине/после смерти).
   if(players[0]&&players[0].alive){
     for(let i=0;i<2;i++)if(abilityCd[i]>0)abilityCd[i]=Math.max(0,abilityCd[i]-dt/60);
   }
-  if(!spawning){
+  const activeSec=SECTORS[playingSector-1];
+  if(activeSec&&activeSec.route){
+    // Длинный маршрут: волн нет, есть расставленные враги и выход справа.
+    const p=players[0];
+    if(p&&p.alive&&activeSec.exit&&p.x>=activeSec.exit.x+32){ sectorComplete(); return; }
+  } else if(!spawning){
     // Пауза между волнами 3 с; первая волна стартует сразу после интро.
     waveTimer-=dt/60;
     if(waveTimer<=0)startWave();
@@ -7447,6 +7755,8 @@ function drawWorld(){
       drawTile(tile,i*TILE_SIZE,j*TILE_SIZE,i,j);
     }
   }
+  drawRailsProcedural();
+  drawRouteExit();
 
   for(const w of wrecks)w.draw();
   for(const p of powerups)p.draw();
@@ -7492,6 +7802,8 @@ function drawOffscreenIndicators(){
   const s=Math.max(18,Math.min(34,canvasCssW*0.055));
   for(const e of enemies){
     if(!e||e.hp<=0||e.spawnTime>0)continue;
+    // На длинном маршруте спящие враги не стреляют — не засоряем край экрана.
+    if(e.placed&&e.dormant)continue;
     if(e.x>=l&&e.x<=r&&e.y>=t&&e.y<=b)continue;
     const sp=worldToScreen(e.x,e.y);
     const sx=clamp(sp.x, pad, canvasCssW-pad);
@@ -7538,11 +7850,13 @@ let mobileMoveTouch=null, mobileFireTouch=null, mobileEdgeVibrated=false, mobile
 let MOBILE_MOVE_CENTER={x:0,y:0};
 let MOBILE_FIRE_CENTER={x:0,y:0};
 function updateMobileCenters(){
-  // Поле теперь заполняет весь экран (Э7в): джойстик ставим с отступом
-  // от левого края, огонь — у правого, чтобы круги не срезались экраном.
+  // Поле заполняет весь экран: джойстик слева, «Огонь» — справа снизу
+  // (как CSS #fireBtn: 84/76 px, отступ 18 справа и 96/88 снизу).
   const stickX=Math.max(70,Math.min(96,overlayW*0.20));
   MOBILE_MOVE_CENTER={x:stickX,y:overlayH-110};
-  MOBILE_FIRE_CENTER={x:overlayW-88,y:overlayH-240};
+  const bw=overlayW<=380?76:84;
+  const bottom=overlayW<=380?88:96;
+  MOBILE_FIRE_CENTER={x:overlayW-18-bw/2,y:overlayH-bottom-bw/2};
 }
 function resizeOverlay(){
   const dpr=window.devicePixelRatio||1;
@@ -7582,11 +7896,13 @@ function mobileSetMove(pt){
   if(len>80&&!mobileEdgeVibrated){ mobileVibrate(5); mobileEdgeVibrated=true; }
 }
 function mobileAbilityCenters(){
-  // Два круглых слота 54 px справа над кнопкой «Огонь». В низком ландшафте,
-  // где над огнём места нет, ставим их слева от кнопки.
+  // Два круглых слота 54 px столбиком НАД кнопкой «Огонь», справа.
+  // В ландшафте сдвигаем столбик чуть левее, чтобы не залезть на иконки
+  // оружия у правого края; над огнём остаётся зазор.
   const cx=MOBILE_FIRE_CENTER.x, cy=MOBILE_FIRE_CENTER.y;
-  if(cy-72-62<36) return [{x:cx-66,y:cy},{x:cx-128,y:cy}];
-  return [{x:cx,y:cy-72},{x:cx,y:cy-72-62}];
+  const landscape=overlayW>overlayH;
+  const x=landscape?cx-46:cx;
+  return [{x,y:cy-72},{x,y:cy-134}];
 }
 function mobileAbilityHit(pt){
   const centers=mobileAbilityCenters(), slots=abilitySlots();
@@ -7664,6 +7980,7 @@ function mobileTouchEnd(e){
 function syncOverlayPointer(){
   const blocked=shopOpen||gamePaused||levelCompleteOpen||adPlaying||!gameRunning;
   uiOverlay.style.pointerEvents=(IS_TOUCH&&!blocked)?'auto':'none';
+  if(UI.fireBtn)UI.fireBtn.style.display=(IS_TOUCH&&!blocked)?'flex':'none';
 }
 function setupMobileTouch(){
   syncOverlayPointer();
@@ -7671,6 +7988,30 @@ function setupMobileTouch(){
   if(!IS_TOUCH)return;
   document.documentElement.style.cursor='none'; document.body.style.cursor='none'; canvas.style.cursor='none';
   if(UI.weaponBar)UI.weaponBar.style.display='none';
+  // DOM-кнопка «Огонь»: держит огонь, пока палец на ней. Стоит выше canvas
+  // и overlay (z-index 120), поэтому не конфликтует с джойстиком/способностями.
+  const fb=UI.fireBtn||document.getElementById('fireBtn');
+  if(fb){
+    const press=e=>{
+      e.preventDefault(); e.stopPropagation();
+      if(!gameRunning||gamePaused||shopOpen||levelCompleteOpen||adPlaying)return;
+      const p=players[0];
+      if(!p||!p.alive||p.fireCooldown>0)return;
+      p.input.firePressed=true; p.input.fireHeld=true; mobileFireAlpha=0.85;
+      mobileVibrate(10);
+      try{ fb.setPointerCapture(e.pointerId); }catch(err){}
+    };
+    const release=e=>{
+      if(e){ e.preventDefault(); e.stopPropagation(); }
+      const p=players[0];
+      if(p)p.input.fireHeld=false;
+    };
+    fb.addEventListener('pointerdown',press);
+    fb.addEventListener('pointerup',release);
+    fb.addEventListener('pointercancel',release);
+    fb.addEventListener('pointerleave',release);
+    fb.addEventListener('contextmenu',e=>e.preventDefault());
+  }
   // ?????? ???????? ?????? ??????????? ????? startTraining ? updateUI
   uiOverlay.addEventListener('touchstart',mobileTouchStart,{passive:false});
   uiOverlay.addEventListener('touchmove',mobileTouchMove,{passive:false});
@@ -7689,19 +8030,8 @@ function drawMobileUI(){
   if(shopOpen||gamePaused||levelCompleteOpen||adPlaying)return;
   const mdx=mobileMoveX*MOBILE_STICK_RADIUS,mdy=mobileMoveY*MOBILE_STICK_RADIUS;
   drawMobileStick(MOBILE_MOVE_CENTER,{x:MOBILE_MOVE_CENTER.x+(mobileMoveTouch===null?0:mdx),y:MOBILE_MOVE_CENTER.y+(mobileMoveTouch===null?0:mdy)});
-  const cx=MOBILE_FIRE_CENTER.x,cy=MOBILE_FIRE_CENTER.y;
-  uiCtx.save();
-  uiCtx.fillStyle='rgba(232,220,192,0.96)';
-  uiCtx.strokeStyle='#2B2F26'; uiCtx.lineWidth=3;
-  uiCtx.beginPath(); uiCtx.arc(cx,cy,31,0,Math.PI*2); uiCtx.fill(); uiCtx.stroke();
-  uiCtx.strokeStyle='rgba(224,184,0,0.92)'; uiCtx.lineWidth=2;
-  uiCtx.beginPath(); uiCtx.arc(cx,cy,26,0,Math.PI*2); uiCtx.stroke();
-  if(mobileFireAlpha>0.62){
-    uiCtx.strokeStyle='rgba(192,85,58,'+Math.min(1,mobileFireAlpha)+')'; uiCtx.lineWidth=3;
-    uiCtx.beginPath(); uiCtx.arc(cx,cy,35,0,Math.PI*2); uiCtx.stroke();
-  }
-  uiCtx.fillStyle='#C0553A'; uiCtx.beginPath(); uiCtx.moveTo(cx,cy-17); uiCtx.bezierCurveTo(cx-8,cy-7,cx-7,cy,cx,cy+4); uiCtx.bezierCurveTo(cx+7,cy,cx+8,cy-7,cx,cy-17); uiCtx.fill();
-  uiCtx.fillStyle='#9E4530'; uiCtx.beginPath(); uiCtx.moveTo(cx-3,cy+4); uiCtx.lineTo(cx+3,cy+4); uiCtx.lineTo(cx+5,cy+12); uiCtx.lineTo(cx-5,cy+12); uiCtx.closePath(); uiCtx.fill();
+  // Кнопка «Огонь» — настоящий DOM-элемент #fireBtn (position:fixed), поэтому
+  // на канвасе её больше не рисуем: иначе было бы два круга.
   uiCtx.font='bold 12px Arial'; uiCtx.textAlign='center'; uiCtx.textBaseline='middle';
   for(let i=0;i<MOBILE_WEAPONS.length;i++){
     const w=MOBILE_WEAPONS[i],owned=!!unlockedWeapons[w.id],selected=currentWeaponIds[0]===w.id;
@@ -7738,7 +8068,6 @@ function drawMobileUI(){
     }
     uiCtx.restore();
   }
-  uiCtx.restore();
   if(mobileFireAlpha>0.55)mobileFireAlpha=Math.max(0.55,mobileFireAlpha-0.08);
   syncOverlayPointer();
 }
@@ -7791,6 +8120,7 @@ function sectorComplete(){
   const finished=playingSector, sec=SECTORS[finished-1];
   levelCompleteOpen=true; gameRunning=false; gamePaused=true;
   UI.bossWarning.style.display='none';
+  hideControlTip();
   gameplayStop();
   // Экран итога сектора — menu.ogg, 0.6 от обычной громкости меню.
   playBgm(bgmMenu, {scale:0.6});
@@ -8607,11 +8937,12 @@ function startSector(id){
   artillerySpawnedThisLevel=0; keys={};
   camSnap=true; // новый сектор — камера сразу на игроке, без «пролёта»
   if(!loadMap(sec.mapId))loadMap('hangar');
-  ensureArenaArt(sid);
+  ensureArenaArt(sid, !!(MAPS[sec.mapId]&&MAPS[sec.mapId].tiledGround));
   spawnCratesForSector(sec);
-  // Игрок один: свободная точка подальше от центра карты и врагов.
+  // Игрок один: на маршруте — в заданной точке старта у левого края,
+  // иначе свободная точка подальше от центра карты и врагов.
   players=[];
-  const spot=findRespawnPoint(18)||{x:W/2,y:H/2};
+  const spot=sec.start?{x:sec.start.x,y:sec.start.y}:(findRespawnPoint(18)||{x:W/2,y:H/2});
   const p=new Tank(0,spot.x,spot.y,PLAYER_COLORS[0]);
   players=[p];
   // Аптечка: стартовый запас HP +25 за уровень, не выше максимума.
@@ -8624,6 +8955,23 @@ function startSector(id){
   p.wasFiring=false; p.input.fireHeld=false; p.input.firePressed=false;
   p.input.rotateCW=false; p.input.rotateCCW=false;
   p.stunTimer=0; p.burstCount=0; p.burstCooldown=0;
+  // Сектор-маршрут: враги не спавнятся волнами, а стоят/патрулируют по карте.
+  if(sec.route&&Array.isArray(sec.placed)){
+    const diff=getDifficulty();
+    for(const spec of sec.placed){
+      const e=new EnemyTank(spec.x,spec.y,spec.tier|0,false,1,spec.type||null);
+      e.spawnTime=0; e.spawnTotal=0;
+      e.placed=true; e.dormant=true; e.activateRadius=spec.radius||600;
+      e.bodyAngle=(typeof spec.angle==='number')?spec.angle:Math.PI;
+      if(Array.isArray(spec.patrol)&&spec.patrol.length>=2){
+        e.patrol=spec.patrol.map(w=>({x:w.x,y:w.y}));
+        e.patrolIdx=0;
+      }
+      if(diff==='easy'){ e.hp=Math.round(e.hp*0.65); e.maxHp=e.hp; e.speed*=0.75; }
+      else if(diff==='hard'){ e.hp=Math.round(e.hp*1.4); e.maxHp=e.hp; e.speed*=1.15; }
+      enemies.push(e);
+    }
+  }
   hideGameOver();
   UI.shopPanel.style.display='none'; UI.levelComplete.style.display='none'; UI.bossWarning.style.display='none';
   UI.exitConfirm.classList.remove('show'); UI.flash.classList.remove('on');
@@ -8638,6 +8986,8 @@ function startSector(id){
   showLevelIntro(()=>{
     gamePaused=false; lastFrameTs=0;
     gameplayStart();
+    // Немая плашка управления — один раз, только на первом уровне.
+    maybeShowControlTip();
   });
   canvas.focus();
 }
@@ -9324,14 +9674,64 @@ function runSelfTest(){
   }
   if(!loadErrors)add(true,'loadMap: все 10 карт разложены в tiles');
 
+  // 1б-маршрут: сектор 1 — длинный обучающий маршрут 2400×700.
+  const sec1=SECTORS[0];
+  add(!!sec1&&sec1.route===true&&Array.isArray(sec1.waves)&&sec1.waves.length===0,'сектор 1: маршрут без волн (waves=0)');
+  add(MAPS.hangar.grid.length===14&&MAPS.hangar.grid[0].length*TILE_SIZE===2400,'сектор 1: карта 48×14 = 2400×700');
+  loadMap('hangar');
+  add(W===2400&&H===700&&COLS===48&&ROWS===14,'сектор 1: loadMap ставит мир 2400×700');
+  add(sec1.placed.length>=6&&sec1.placed.length<=8,'сектор 1: расставлено врагов '+sec1.placed.length+' (6–8)');
+  add(sec1.placed.filter(e=>Array.isArray(e.patrol)&&e.patrol.length>=2).length>=2,'сектор 1: есть патрульные между двумя точками');
+  const bakRoutePlayers=players, bakCamX=camX, bakCamY=camY, bakCamSnap=camSnap;
+  players=[{x:sec1.start.x,y:sec1.start.y,alive:true,radius:18}];
+  camSnap=true; updateCamera();
+  const camLeftOk=camX-viewW()/2>=-0.6, camTopOk=camY-viewH()/2>=-0.6;
+  players[0].x=sec1.exit.x; players[0].y=sec1.exit.y;
+  camSnap=true; updateCamera();
+  const camRightOk=camX+viewW()/2<=W+0.6, camBottomOk=camY+viewH()/2<=H+0.6;
+  add(camLeftOk&&camTopOk&&camRightOk&&camBottomOk,'сектор 1: камера не выходит за мир на старте и у выхода');
+  // Патруль: далеко от игрока враг ходит между точками, вблизи — активируется.
+  const bakPatrolPlayers=players, bakPatrolEnemies=enemies;
+  players=[{x:2100,y:350,alive:true,radius:18}]; enemies=[];
+  const pat=new EnemyTank(650,220,0,false,1,null);
+  pat.spawnTime=0; pat.placed=true; pat.dormant=true; pat.patrol=[{x:650,y:220},{x:650,y:480}];
+  enemies=[pat];
+  const px0=pat.x, py0=pat.y;
+  for(let i=0;i<90;i++)pat.update(1);
+  const patrolMoved=Math.hypot(pat.x-px0,pat.y-py0);
+  add(pat.dormant&&patrolMoved>5,'сектор 1: патрульный двигается по маршруту (прошёл '+patrolMoved.toFixed(1)+' px)');
+  players[0].x=pat.x+100; players[0].y=pat.y;
+  pat.update(1);
+  add(pat.dormant===false,'сектор 1: враг активируется в радиусе 600 px');
+  players=bakPatrolPlayers; enemies=bakPatrolEnemies;
+  players=bakRoutePlayers; camX=bakCamX; camY=bakCamY; camSnap=bakCamSnap;
+  // Груз давится корпусом: ломается, даёт награду, игрок не получает урона.
+  const bakCrush={crates,players,coins,cratesOpened,totalCoinsEarned:stats.totalCoinsEarned};
+  const crushTank=new Tank(0,600,350,'#fff'); crushTank.invincible=0;
+  players=[crushTank]; crates=[new Crate(600,350)]; cratesOpened=0; coins=0; stats.totalCoinsEarned=0;
+  const crushHp=crushTank.hp;
+  crushCratesUnderPlayers();
+  add(!crates[0].alive&&coins>0&&crushTank.hp===crushHp,'сектор 1: наезд ломает груз, даёт '+coins+' монет и не ранит');
+  crates=bakCrush.crates; players=bakCrush.players; coins=bakCrush.coins;
+  cratesOpened=bakCrush.cratesOpened; stats.totalCoinsEarned=bakCrush.totalCoinsEarned;
+  // Плашка управления показывается один раз.
+  const bakTip=save.seenControlTip;
+  save.seenControlTip=false;
+  const tipFirst=showControlTip(true);
+  const tipSecond=showControlTip(false);
+  add(tipFirst===true&&tipSecond===false&&UI.controlTip.classList.contains('show'),'сектор 1: плашка управления показывается один раз');
+  hideControlTip(); save.seenControlTip=bakTip;
+  loadMap('front'); // возвращаем 20×14 для остальных проверок
+
   // 1в. Данные Э3: грузы, достижения, снабжение.
   let crateProblems=0;
   for(const sec of SECTORS){
     const grid=MAPS[sec.mapId]&&MAPS[sec.mapId].grid;
+    const cols=grid&&grid[0]?grid[0].length:0, rows=grid?grid.length:0;
     if(!Array.isArray(sec.crates)||sec.crates.length!==2){ add(false,'грузы сектора '+sec.id+': штук '+((sec.crates&&sec.crates.length)||0)+', нужно 2'); crateProblems++; continue; }
     for(const p of sec.crates){
       const i=Math.floor(p.x/TILE_SIZE),j=Math.floor(p.y/TILE_SIZE);
-      if(i<0||i>=COLS||j<0||j>=ROWS){ add(false,'груз сектора '+sec.id+': вне карты '+i+','+j); crateProblems++; continue; }
+      if(i<0||i>=cols||j<0||j>=rows){ add(false,'груз сектора '+sec.id+': вне карты '+i+','+j); crateProblems++; continue; }
       const ch=grid[j][i];
       if(ch==='B'||ch==='S'||ch==='C'||ch==='W'){ add(false,'груз сектора '+sec.id+': в стене/воде "'+ch+'" '+i+','+j); crateProblems++; }
     }
@@ -9647,7 +10047,9 @@ function runSelfTest(){
   add(Math.abs(siegeProbe.radius-sw/2)<0.01&&Math.abs(twinProbe.radius-tw/2)<0.01&&Math.abs(BOSS_RADIUS-siegeProbe.radius)<0.01,
     'боссы: хитбокс = ширина корпуса спрайта / 2 (radius '+siegeProbe.radius.toFixed(1)+')');
   add(TRAIN_LEN===420&&TRAIN_RAIL_Y===358&&Math.abs(TRAIN_MIN_X-TRAIN_HALF_LEN)<0.01,'бронепоезд: длина 420, колея y=358');
-  add(TRAIN_ART_W===512&&TRAIN_ART_H===78&&Math.abs(TRAIN_BODY_BOTTOM-(TRAIN_RAIL_Y-5))<0.01,'бронепоезд: спрайт 512×78 без рельсов, низ корпуса на ближнем рельсе (353)');
+  const railTrack=MAPS.rails.track;
+  add(railTrack&&railTrack.gauge===76&&railTrack.sleeper===50,'рельсы: колея 76 px, шпалы через 50 px (две нитки)');
+  add(TRAIN_ART_W===512&&TRAIN_ART_H===78&&Math.abs((TRAIN_BODY_TOP+TRAIN_BODY_BOTTOM)/2-TRAIN_RAIL_Y)<0.01&&TRAIN_BODY_H>=railTrack.gauge-16,'бронепоезд: корпус 512×78 стоит между нитками, без зеркалирования');
   const railGrid=MAPS.rails.grid;
   const laneFree=railGrid[6].split('').every(ch=>ch==='.')&&railGrid[7].split('').every(ch=>ch==='.');
   add(laneFree,'rails: полоса рядов 6–7 свободна под бронепоезд');
