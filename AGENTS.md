@@ -30,7 +30,7 @@
 |---|---|
 | Игра (один HTML) | `index.html` (~291 КБ, `SECTORS`/`MAPS` в начале скрипта) |
 | Платформа VK/OK | `platform.js` (сейв, реклама, `showOrderBox`, детект OK) |
-| Ассеты | `assets/`, `menu-bg.png`, `logotank.png`, `battleTheme*.mp3` |
+| Ассеты | `assets/`, `menu-bg.png`, `logotank.png`, `assets/music/*.ogg` (старые mp3 — `backups/music-old/`) |
 | Кадры | `tools/shot-harness.html` (iframe + сценарии) + `tools/shoot.mjs` (CDP) |
 | Уведомления | `tools/notify_telegram.ps1` |
 | Дизайн | `DESIGN.md` (v2, 22 раздела) |

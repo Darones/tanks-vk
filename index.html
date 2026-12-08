@@ -269,12 +269,12 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 .notifCard.fail{border-color:var(--rust)}
 .notifTitle{font-size:var(--fs-cap);font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--rust-ink);margin-bottom:4px}
 .notifRow{display:flex;align-items:center;gap:8px}
-.notifArt{flex:0 0 56px;width:56px;height:56px;background:#EFE9DA;border:1px solid var(--paper-dark);border-radius:8px}
+.notifArt{flex:0 0 96px;width:96px;height:96px;background:#EFE9DA;border:1px solid var(--paper-dark);border-radius:8px;object-fit:cover}
 .notifText{font-size:var(--fs-cap);line-height:1.35;color:var(--ink);min-width:0;overflow-wrap:anywhere}
 .notifMsg{font-size:var(--fs-body);font-weight:700;line-height:1.35;color:var(--ink);overflow-wrap:anywhere}
 @media (max-width:520px){
-  #notifColumn{width:190px;right:12px;top:64px}
-  .notifArt{flex-basis:44px;width:44px;height:44px}
+  /* Портрет 96×96 остаётся и на телефоне: колонка чуть шире, текст мельче. */
+  #notifColumn{width:240px;right:12px;top:64px}
   .notifText{font-size:11px}
   .notifMsg{font-size:12px}
 }
@@ -285,9 +285,11 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 #achievementPanel .title,#dailyPanel .title,#settingsPanel .title{font-size:var(--fs-title);font-weight:800;color:var(--ink);text-align:center;margin-bottom:6px;letter-spacing:.6px;padding:0 28px}
 #achCloseX,#dailyCloseX,#settingsCloseX{position:absolute;top:8px;right:8px;width:30px;height:30px;min-width:30px;padding:0;border:1px solid var(--paper-dark);background:var(--paper);color:var(--ink);font-size:0;line-height:1;cursor:pointer;border-radius:50%;display:flex;align-items:center;justify-content:center;z-index:2}
 #achCloseX .ico,#dailyCloseX .ico,#settingsCloseX .ico{width:15px;height:15px}
-.ach-item{display:flex;align-items:center;gap:10px;background:var(--paper);border:1px solid var(--paper-dark);border-radius:var(--r-card);padding:10px 12px;transition:.15s}
-.ach-item.unlocked{border-color:var(--khaki);background:#E9EDDF}
-.ach-name{flex:1;font-weight:700;font-size:var(--fs-body);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ach-item{display:flex;align-items:center;gap:10px;background:var(--paper);border:1px solid var(--paper-dark);border-radius:var(--r-card);padding:8px 10px;transition:.15s}
+.ach-item.unlocked{border-color:var(--khaki);background:#E9EDDF;opacity:.72}
+.ach-ico{flex:0 0 40px;width:40px;height:40px;border-radius:8px;border:1px solid var(--paper-dark);background:#EFE9DA;object-fit:cover}
+.ach-item.unlocked .ach-ico{filter:grayscale(.55) brightness(.92)}
+.ach-name{flex:1;min-width:0;font-weight:700;font-size:var(--fs-body);color:var(--ink);line-height:1.2;overflow-wrap:anywhere}
 .ach-item.unlocked .ach-name{color:var(--ink)}
 .ach-progress{flex:0 0 auto;font-size:var(--fs-cap);font-weight:700;color:var(--khaki-ink);white-space:nowrap;min-width:58px;text-align:right;display:inline-flex;align-items:center;justify-content:flex-end;gap:4px}
 .ach-progress .ico{width:15px;height:15px;color:var(--khaki-deep)}
@@ -346,6 +348,7 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 .vol-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--khaki-dark);border:2px solid var(--paper);cursor:pointer;box-shadow:0 1px 3px rgba(43,47,38,.35)}
 .vol-row input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--khaki-dark);border:2px solid var(--paper);cursor:pointer}
 .vol-row input[type=checkbox]{accent-color:var(--khaki-dark)}
+.musicCredit{font-size:11px;line-height:1.35;color:var(--khaki-ink);opacity:.78;text-align:center;padding:2px 6px 0;letter-spacing:.2px}
 #resetProgressBtn{background:var(--paper);border:1px solid #E7B4AE;color:var(--rust-ink);padding:8px 14px;border-radius:8px;cursor:pointer;margin:14px auto 0;display:block;box-shadow:0 3px 0 rgba(43,47,38,.10)}
 #resetProgressBtn:active{transform:translateY(2px);box-shadow:var(--shadow-press)}
 #langRow{display:none !important}
@@ -991,6 +994,7 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
      <label for="musicVolumeSlider"><span>Громкость музыки:</span> <b id="musicVolumeLabel">80%</b></label>
      <input type="range" id="musicVolumeSlider" min="0" max="100" value="80">
    </div>
+   <div class="musicCredit">Музыка: Kevin MacLeod (incompetech.com), CC BY 4.0</div>
    </div>
 <button id="settingsCloseX" onclick="closePanel('settingsPanel')" aria-label="Закрыть" data-sfx="cancel"><svg class="ico" viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
 <button id="resetProgressBtn">СБРОСИТЬ ПРОГРЕСС</button>
@@ -1174,10 +1178,8 @@ function setPlatformPaused(v){
   platformPaused = !!v;
   if(platformPaused){ 
     resetLiveInput(); flushCloudNow(); 
-    // Ставим на паузу всю музыку
-    if (typeof bgmMenu !== 'undefined' && bgmMenu) bgmMenu.pause();
-    if (typeof bgmBattleA !== 'undefined' && bgmBattleA) bgmBattleA.pause();
-    if (typeof bgmBattleB !== 'undefined' && bgmBattleB) bgmBattleB.pause();
+    // Ставим на паузу всю музыку (меню и три боевых трека).
+    if (typeof pauseAllBgm === 'function') pauseAllBgm();
     // Ставим на паузу звуковые эффекты (выстрелы)
     if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state === 'running') {
       audioCtx.suspend();
@@ -1185,6 +1187,7 @@ function setPlatformPaused(v){
   } else {
     // Возобновляем музыку, если она была включена
     if (typeof musicEnabled !== 'undefined' && musicEnabled && typeof currentBgm !== 'undefined' && currentBgm) {
+      if(!bgmFadeTimer) currentBgm.volume = musicTargetVolume(currentBgm, bgmVolScale);
       currentBgm.play().catch(()=>{});
     }
     // Возобновляем звуковые эффекты
@@ -1337,6 +1340,7 @@ function finishAd(){
   gamepadCooldown = 22;
   updateMasterGain();
   if(adMusicWasPlaying && musicEnabled && currentBgm && !platformPaused){
+    if(!bgmFadeTimer) currentBgm.volume = musicTargetVolume(currentBgm, bgmVolScale);
     currentBgm.play().catch(()=>{});
   }
   adMusicWasPlaying = false;
@@ -1736,32 +1740,87 @@ let musicEnabled = true;
 let volMusicMenu = 0.8;
 let volMusicBattle = 0.1;
 let volMusic = 0.8;
-let bgmMenu = new Audio('b423b42.mp3'); bgmMenu.loop = true;
-let bgmBattleA = new Audio('battleThemeA.mp3'); bgmBattleA.loop = true;
-let bgmBattleB = new Audio('battleThemeB.mp3'); bgmBattleB.loop = true;
+/* Музыка: меню/карта — menu.ogg, бой — три трека по кругу по секторам
+   (battle.ogg 1/4/7/10, battle-2 2/5/8, battle-3 3/6/9). Все файлы OGG
+   из assets/music; старые mp3 больше не создаются и не запрашиваются. */
+const MUSIC_MENU_SRC = 'assets/music/menu.ogg';
+const MUSIC_BATTLE_SRC = ['assets/music/battle.ogg','assets/music/battle-2.ogg','assets/music/battle-3.ogg'];
+const BGM_CROSSFADE_MS = 400;
+let bgmMenu = new Audio(MUSIC_MENU_SRC); bgmMenu.loop = true; bgmMenu.preload = 'auto';
+let bgmBattle = MUSIC_BATTLE_SRC.map(src => { const a = new Audio(src); a.loop = true; a.preload = 'auto'; return a; });
+const ALL_BGM = [bgmMenu, ...bgmBattle];
 let currentBgm = null;
+let bgmVolScale = 1;
+let bgmFadeTimer = null;
+function isMenuBgm(t){ return t === bgmMenu; }
+function battleTrackForSector(n){
+  const i = (clamp(Math.round(Number(n)||1),1,10) - 1) % 3;
+  return bgmBattle[i];
+}
+/* Кроссфейд 0.4 с при смене трека. Уровень канала — volMusicMenu/volMusicBattle,
+   общий множитель — volMusic из настроек; scale=0.6 для экрана итога/победы. */
+function musicTargetVolume(track, scale){
+  if(!track) return 0;
+  const ch = isMenuBgm(track) ? volMusicMenu : volMusicBattle;
+  const global = clamp(Number(volMusic),0,1);
+  const f = (scale === undefined) ? bgmVolScale : scale;
+  return clamp(ch * global * f, 0, 1);
+}
+function stopBgmFade(){ if(bgmFadeTimer){ clearInterval(bgmFadeTimer); bgmFadeTimer = null; } }
+function pauseAllBgm(){ stopBgmFade(); for(const t of ALL_BGM) t.pause(); }
+function stopAllBgm(){ stopBgmFade(); for(const t of ALL_BGM){ t.pause(); try{ t.currentTime = 0; }catch(e){} t.volume = 0; } currentBgm = null; }
+function playBgm(track, opts){
+  if(!track) return;
+  const scale = (opts && opts.scale !== undefined) ? opts.scale : 1;
+  if(!musicEnabled || soundMuted || adPlaying){ bgmVolScale = scale; return; }
+  if(track === currentBgm){
+    bgmVolScale = scale;
+    if(track.paused){ try{ const pr = track.play(); if(pr && pr.catch) pr.catch(()=>{}); }catch(e){} }
+    // Идёт кроссфейд — он сам подхватит новый уровень; иначе меняем сразу.
+    if(!bgmFadeTimer) track.volume = musicTargetVolume(track, scale);
+    return;
+  }
+  const prev = currentBgm;
+  currentBgm = track; bgmVolScale = scale;
+  stopBgmFade();
+  const prevV0 = prev ? (Number(prev.volume) || 0) : 0;
+  for(const t of ALL_BGM){
+    if(t !== prev && t !== track){ t.pause(); try{ t.currentTime = 0; }catch(e){} t.volume = 0; }
+  }
+  try{ track.currentTime = 0; }catch(e){}
+  track.volume = 0;
+  try{ const pr = track.play(); if(pr && pr.catch) pr.catch(()=>{}); }catch(e){}
+  const t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+  bgmFadeTimer = setInterval(()=>{
+    const now = (window.performance && performance.now) ? performance.now() : Date.now();
+    const k = Math.min(1,(now - t0) / BGM_CROSSFADE_MS);
+    // Уровень пересчитываем каждый тик: ползунок громкости может двигаться.
+    const target = musicTargetVolume(track, bgmVolScale);
+    if(prev && prev !== track){
+      prev.volume = clamp(prevV0 * (1 - k), 0, 1);
+      if(k >= 1){ prev.pause(); try{ prev.currentTime = 0; }catch(e){} prev.volume = 0; }
+    }
+    if(currentBgm === track) track.volume = clamp(target * k, 0, 1);
+    if(k >= 1){ if(currentBgm === track) track.volume = target; stopBgmFade(); }
+  }, 33);
+}
+function refreshMusicVolume(){
+  if(!currentBgm || bgmFadeTimer) return;
+  currentBgm.volume = musicTargetVolume(currentBgm, bgmVolScale);
+}
 function initAudio(){ try{
   if(!audioCtx){ audioCtx=new (window.AudioContext||window.webkitAudioContext)();
     masterGain=audioCtx.createGain(); masterGain.gain.value=(soundMuted||adPlaying)?0:volMaster; masterGain.connect(audioCtx.destination); }
   if(audioCtx.state==='suspended') audioCtx.resume();
 }catch(e){}
-  if(currentBgm && currentBgm.paused && musicEnabled) currentBgm.play().catch(e=>{});
+  if(currentBgm){
+    // Не сбиваем идущий кроссфейд резкой установкой громкости.
+    if(!bgmFadeTimer) currentBgm.volume = musicTargetVolume(currentBgm, bgmVolScale);
+    if(currentBgm.paused && musicEnabled && !adPlaying) currentBgm.play().catch(()=>{});
+  }
 }
 function updateMasterGain(){ if(masterGain) masterGain.gain.value = (soundMuted || adPlaying) ? 0 : volMaster; }
 function _audioBlocked(){ return !audioCtx || soundMuted || platformPaused || adPlaying; }
-function playBgm(trackName) {
-    if(!musicEnabled || soundMuted || adPlaying) return;
-    const allTracks = [bgmMenu, bgmBattleA, bgmBattleB];
-    allTracks.forEach(t => { if(t !== trackName) { t.pause(); t.currentTime = 0; } });
-    if(currentBgm !== trackName) {
-        currentBgm = trackName;
-        if(currentBgm) {
-            let targetVol = (currentBgm === bgmMenu) ? volMusicMenu : volMusicBattle;
-            currentBgm.volume = targetVol;
-            currentBgm.play().catch(e => console.log('Audio play blocked', e));
-        }
-    }
-}
 function sfxShot(t=0){ if(_audioBlocked()) return;
   const n=audioCtx.currentTime,d=[0.22,0.32,0.4,0.55,0.7,0.5,0.9][t]||0.22;
   const bs=Math.floor(audioCtx.sampleRate*d),b=audioCtx.createBuffer(1,bs,audioCtx.sampleRate),dd=b.getChannelData(0);
@@ -3035,6 +3094,147 @@ function fireLaser(sh,ang,isEnemy){
 }
 
 /* ================= ENTITIES ================= */
+/* ================= VFX: кадровые анимации (Э14) =================
+   Кадры из assets/vfx: explosion 8×128, smoke 6, sparks 4×64, muzzle 3×64,
+   trail.png 32. Рисуются в мировом слое (под камерой), поэтому совпадают
+   с полем. Число одновременных эффектов ограничено VFX_LIMITS.
+   perf-lite (слабый телефон): explosion 4 кадра, smoke 3, trail выключен. */
+const VFX_DIR='assets/vfx/';
+const VFX_ART={};
+function vfxFrame(dir,i){
+  const key=dir+'/'+i;
+  let img=VFX_ART[key];
+  if(!img){
+    img=new Image();
+    const src=VFX_DIR+dir+'/frame-'+String(i).padStart(2,'0')+'.png';
+    let retried=false;
+    img.onload=()=>{ img.ready=true; };
+    img.onerror=()=>{
+      if(!retried){ retried=true; setTimeout(()=>{ img.src=src+'?r=1'; },600); }
+      else img.failed=true;
+    };
+    img.src=src;
+    VFX_ART[key]=img;
+  }
+  return img;
+}
+function vfxTrailArt(){
+  let img=VFX_ART['trail'];
+  if(!img){
+    img=new Image();
+    let retried=false;
+    img.onload=()=>{ img.ready=true; };
+    img.onerror=()=>{
+      if(!retried){ retried=true; setTimeout(()=>{ img.src=VFX_DIR+'trail.png?r=1'; },600); }
+      else img.failed=true;
+    };
+    img.src=VFX_DIR+'trail.png';
+    VFX_ART['trail']=img;
+  }
+  return img;
+}
+const VFX_FRAMES={ explosion:[0,1,2,3,4,5,6,7], smoke:[0,1,2,3,4,5], sparks:[0,1,2,3], muzzle:[0,1,2] };
+const VFX_LITE_FRAMES={ explosion:[0,2,4,6], smoke:[0,2,4], sparks:[0,1,2,3], muzzle:[0,1,2] };
+const VFX_DEFS={
+  explosion:{dur:0.5,  scale:1.0,  layer:'front'},
+  smoke:    {dur:0.6,  scale:0.8,  layer:'back'},
+  sparks:   {dur:0.2,  scale:0.55, layer:'front'},
+  muzzle:   {dur:0.08, scale:0.35, layer:'front'},
+  trail:    {dur:0.55, scale:0.5,  layer:'back'}
+};
+const VFX_LIMITS={ explosion:12, trail:30, smoke:16, sparks:20, muzzle:10 };
+let _perfLite=null;
+/* ?lite=1/?lite=0 — принудительно; иначе слабый тач: ≤4 ГБ памяти или ≤4 ядра. */
+function isPerfLite(){
+  if(_perfLite!==null)return _perfLite;
+  try{
+    const q=new URLSearchParams(location.search);
+    if(q.get('lite')==='1'){ _perfLite=true; return true; }
+    if(q.get('lite')==='0'){ _perfLite=false; return false; }
+    const touch=(typeof IS_TOUCH!=='undefined')?!!IS_TOUCH:false;
+    const mem=Number(navigator.deviceMemory)||0;
+    const cores=Number(navigator.hardwareConcurrency)||8;
+    _perfLite=!!(touch&&((mem&&mem<=4)||cores<=4));
+  }catch(e){ _perfLite=false; }
+  return _perfLite;
+}
+function vfxFrameList(kind){
+  if(kind==='trail')return [vfxTrailArt()];
+  const idx=(isPerfLite()&&VFX_LITE_FRAMES[kind])?VFX_LITE_FRAMES[kind]:VFX_FRAMES[kind];
+  return idx.map(i=>vfxFrame(kind,i));
+}
+function preloadVfx(){ for(const k in VFX_FRAMES){ for(const i of VFX_FRAMES[k])vfxFrame(k,i); } vfxTrailArt(); }
+preloadVfx();
+let vfx=[];
+class VfxSprite{
+  constructor(kind,x,y,opt){
+    const d=VFX_DEFS[kind]||VFX_DEFS.explosion;
+    opt=opt||{};
+    this.kind=kind; this.x=x; this.y=y;
+    this.scale=(opt.scale!==undefined?opt.scale:1)*d.scale;
+    this.rot=opt.rot||0;
+    this.layer=d.layer;
+    this.dur=opt.dur||d.dur;
+    this.delay=opt.delay||0;
+    this.frames=vfxFrameList(kind);
+    this.t=0; this.dead=false;
+  }
+  update(dt){
+    if(this.delay>0){ this.delay-=dt/60; if(this.delay>0)return; }
+    this.t+=dt/60;
+    if(this.t>=this.dur)this.dead=true;
+  }
+  draw(){
+    if(this.delay>0)return;
+    const n=this.frames.length;
+    const idx=Math.min(n-1,Math.max(0,Math.floor(this.t/this.dur*n)));
+    let img=this.frames[idx];
+    // Если кадр ещё не догрузился/не открылся — берём ближайший готовый,
+    // чтобы анимация не мигала дырками на медленной сети.
+    if(!artReady(img)){
+      let best=-1,bestD=1e9;
+      for(let k=0;k<n;k++){
+        if(!artReady(this.frames[k]))continue;
+        const d=Math.abs(k-idx);
+        if(d<bestD){ bestD=d; best=k; }
+      }
+      if(best>=0)img=this.frames[best];
+    }
+    if(!artReady(img))return;
+    const w=img.width*this.scale, h=img.height*this.scale;
+    const a=(this.kind==='trail')?Math.max(0,1-this.t/this.dur):1;
+    ctx.save();
+    ctx.globalAlpha=a;
+    ctx.translate(this.x,this.y);
+    if(this.rot)ctx.rotate(this.rot);
+    ctx.drawImage(img,-w/2,-h/2,w,h);
+    ctx.restore();
+  }
+}
+function spawnVfx(kind,x,y,opt){
+  if(isPerfLite()&&kind==='trail')return null;
+  const max=VFX_LIMITS[kind]||40;
+  let count=0, first=-1;
+  for(let i=0;i<vfx.length;i++){ if(vfx[i].kind===kind){ count++; if(first<0)first=i; } }
+  if(count>=max&&first>=0)vfx.splice(first,1);
+  const v=new VfxSprite(kind,x,y,opt);
+  vfx.push(v);
+  return v;
+}
+function updateVfx(dt){
+  if(!vfx.length)return;
+  for(const v of vfx)v.update(dt);
+  vfx=vfx.filter(v=>!v.dead);
+}
+function drawVfxLayer(layer){
+  for(const v of vfx)if(v.layer===layer)v.draw();
+}
+/* Крупный взрыв босса/поезда: два подряд, второй чуть позже и в стороне. */
+function spawnBigExplosion(x,y,spread){
+  const s=spread||0;
+  spawnVfx('explosion',x-s*0.35,y-s*0.2,{scale:1.8});
+  spawnVfx('explosion',x+s*0.45,y+s*0.25,{scale:1.8,delay:0.13});
+}
 class Particle{
   constructor(x,y,s,c,l,vx,vy){ this.x=x;this.y=y;this.size=s;this.color=c;this.life=this.maxLife=l;
     this.vx=vx!==undefined?vx:(Math.random()-0.5)*4; this.vy=vy!==undefined?vy:(Math.random()-0.5)*4; }
@@ -3067,12 +3267,17 @@ class Bullet{
     // Э10: рикошет только у пуль игрока. Отскоков не больше 2, урон ×0.8 за каждый.
     this.bounces=0; this.prevX=x; this.prevY=y;
     this.color=this.isEnemy?'#ff5544':(this.isFlame?'#ff4400':(['#2fd3ff','#ffb02e','#9ef0ff','#ff5cf0','#ff7a2e','#26ff8a'][tier]||'#2fd3ff'));
-    this.trail=[];
+    this.trail=[]; this.trailAcc=0;
   }
   update(dt){
     this.prevX=this.x; this.prevY=this.y;
     this.trail.push({x:this.x,y:this.y}); if(this.trail.length>6)this.trail.shift();
     this.x+=this.vx*dt; this.y+=this.vy*dt; this.life-=dt;
+    // Дымный след ракеты: спрайт trail.png каждые 40 мс, с затуханием.
+    if(this.isRocket){
+      this.trailAcc+=dt*FIXED_DT;
+      if(this.trailAcc>=40){ this.trailAcc=0; spawnVfx('trail',this.x,this.y); }
+    }
     const i=Math.floor(this.x/TILE_SIZE),j=Math.floor(this.y/TILE_SIZE);
     if(i>=0&&i<COLS&&j>=0&&j<ROWS){
       const tt=tiles[j][i];
@@ -3114,6 +3319,7 @@ class Bullet{
         if(this.aoe>0){
           for(const e2 of enemies){ if(e2.hp<=0||e2.spawnTime>0)continue; if(dist(this.x,this.y,e2.x,e2.y)<this.aoe) e2.takeDamage(Math.round(this.damage*0.5)); }
           for(let k=0;k<16;k++)particles.push(new Particle(this.x,this.y,7+Math.random()*6,k%3===0?'#fff0a0':(k%2?'#ff5a00':'#ffb300'),0.65));
+          spawnVfx('explosion',this.x,this.y,{scale:1.0});
         }
         this.life=0; return;
       }
@@ -3135,6 +3341,7 @@ class Bullet{
               const a=Math.random()*Math.PI*2, speed=2+Math.random()*6;
               particles.push(new Particle(this.x,this.y,2+Math.random()*3,'#b8b8b8',1.0,Math.cos(a)*speed,Math.sin(a)*speed));
             }
+            spawnVfx('explosion',this.x,this.y,{scale:1.0});
             damageCratesAt(this.x,this.y,this.aoe,Math.round(this.damage*0.5));
           }
           this.hits++; if(this.hits>this.pierce)this.life=0;
@@ -3205,6 +3412,7 @@ class Bullet{
       const a=Math.random()*Math.PI*2, sp=2+Math.random()*6;
       particles.push(new Particle(this.x,this.y,2+Math.random()*3,'#b8b8b8',1.0,Math.cos(a)*sp,Math.sin(a)*sp));
     }
+    spawnVfx('explosion',this.x,this.y,{scale:1.0});
     this.life=0; sfxHit();
   }
   draw(){
@@ -3302,6 +3510,8 @@ function spawnWreck(e){
   const key=e.isArtillery?'hull':enemySpriteKey(e);
   const w=new Wreck(x,y,e.bodyAngle||0,key,e.radius,!!e.isArtillery);
   wrecks.push(w);
+  // Один клуб дыма в момент появления остова (0.6 с, 0.8×).
+  spawnVfx('smoke',x,y,{scale:0.8});
   for(let k=0;k<2;k++)particles.push(new Particle(x+rand(-10,10),y+rand(-8,8),3+Math.random()*2,k?'#6a6156':'#8b8375',0.5,rand(-0.4,0.4),-rand(0.2,0.7)));
   return w;
 }
@@ -3343,14 +3553,8 @@ class Wreck{
 // Искры + короткий след-дорожка по новому курсу.
 function ricochetFx(x,y,b){
   const ang=Math.atan2(b.vy,b.vx);
-  for(let k=0;k<7;k++){
-    const a=ang+(Math.random()-0.5)*1.9, sp=1.5+Math.random()*3.5;
-    particles.push(new Particle(x,y,1.5+Math.random()*2,k%3===0?'#ffffff':(k%2?'#ffd76a':'#b9c6d4'),0.5,Math.cos(a)*sp,Math.sin(a)*sp));
-  }
-  for(let k=1;k<=4;k++){
-    const px=x+Math.cos(ang)*k*6, py=y+Math.sin(ang)*k*6;
-    particles.push(new Particle(px,py,2.2-k*0.3,'#ffe9a0',0.22,Math.cos(ang)*0.6,Math.sin(ang)*0.6));
-  }
+  // Кадровая вспышка искр (0.2 с) вместо точек-частиц.
+  spawnVfx('sparks',x,y,{rot:ang});
   sfxRicochet(); mobileVibrate(6);
   if(gameRunning)showRicochetTip();
 }
@@ -3415,6 +3619,9 @@ class Tank{
     let a=this.bodyAngle;
     if(IS_TOUCH)a=touchAssistAngle(this,a);
     const w=this.weapon;
+    // Вспышка на дульном срезе, повёрнутая по стволу (0.08 с).
+    const mzShot=this.muzzleOffset();
+    spawnVfx('muzzle',this.x+Math.cos(a)*mzShot,this.y+Math.sin(a)*mzShot,{rot:a});
     if(w.isLaser){ fireLaser(this,a,false); sfxLaser(); return; }
     const pierce=(w.pierce||0)+(skillTree.pierce||0)+relicBuff.pierce;
     const cc=(skillTree.crit||0)*0.05+relicBuff.crit*0.10;
@@ -4103,6 +4310,7 @@ class EnemyTank{
         sfxArtilleryFire();
         const dmg=Math.max(4,Math.round(tgt.maxHp*0.08));
         const mz=this.muzzleOffset();
+        spawnVfx('muzzle',this.x+Math.cos(this.turretAngle)*mz,this.y+Math.sin(this.turretAngle)*mz,{rot:this.turretAngle});
         artilleryShells.push(new ArtilleryShell(this.x+Math.cos(this.turretAngle)*mz,this.y+Math.sin(this.turretAngle)*mz,this.targetX,this.targetY,150,dmg,50));
         this.shootCooldown=300; this.hasFired=true;
       }
@@ -4139,6 +4347,8 @@ class EnemyTank{
     if(sector===1&&!shopHintShown&&kills>=2){ shopHintShown=true; flashShopBtn(); }
     const cnt=this.isBoss?80:14;
     for(let i=0;i<cnt;i++)particles.push(new Particle(this.x,this.y,this.isBoss?6:3,this.isBoss?['#ffdd00','#ff6600','#ffffff'][i%3]:['#ff8800','#ffcc00','#ffffff','#ff4400'][i%4],this.isBoss?1.2:0.6));
+    if(this.isBoss)spawnBigExplosion(this.x,this.y,this.radius*1.6);
+    else spawnVfx('explosion',this.x,this.y,{scale:0.6});
     sfxExplosion();
     // Э10: обычные враги оставляют остов (боссы и поезд — нет).
     if(!this.isBoss)spawnWreck(this);
@@ -4470,6 +4680,9 @@ class TrainBoss{
       const px=this.x+rand(-TRAIN_HALF_LEN+20,TRAIN_HALF_LEN-20);
       particles.push(new Particle(px,cy+rand(-20,20),18+Math.random()*22,k%3===0?'#ffcc33':(k%2?'#ff5a00':'#ff2200'),4.0+Math.random()*2.0,rand(-0.9,0.9),rand(-0.9,0.3)));
     }
+    // Два крупных кадровых взрыва подряд вдоль состава (1.8×).
+    spawnVfx('explosion',this.x-TRAIN_HALF_LEN*0.35,cy,{scale:1.8});
+    spawnVfx('explosion',this.x+TRAIN_HALF_LEN*0.30,cy,{scale:1.8,delay:0.13});
     sfxExplosion(); sfxShot(3);
     spawnPowerup(this.x-46,this.y-24,'shield');
     spawnPowerup(this.x+46,this.y-24,'health');
@@ -4704,7 +4917,8 @@ class Crate{
     const img=propArt('crate');
     const dmg=clamp(1-this.hp/this.maxHp,0,1);
     ctx.save();
-    ctx.fillStyle='rgba(43,47,38,0.28)'; ctx.fillRect(x+3,y+3,this.w,this.h);
+    // Контактная тень как у остальных препятствий — ящик не «висит» над землёй.
+    drawPropShadow(ctx,this.x,this.y,this.w*1.08);
     if(artReady(img)){
       // Спрайт ящика (Э12). Повреждение — наклон до 2° и затемнение, без новой геометрии.
       ctx.translate(this.x,this.y);
@@ -4851,11 +5065,66 @@ function tileJitter(i,j){
   return { s:0.94+((h&255)/255)*0.12, a:((((h>>>8)&255)/255)*2-1)*3*Math.PI/180 };
 }
 function steelSpriteName(i,j){ return ((tileHash(i,j)>>>3)&1)?'steel-rust':'steel'; }
+/* Контактная тень препятствия: мягкий эллипс rgba(43,47,38,0.28),
+   радиус по ширине спрайта, смещение +2 px вниз. Один спрайт на всю игру,
+   чтобы не считать градиент на каждой клетке каждый кадр. */
+const PROP_SHADOW_COLOR='rgba(43,47,38,0.28)';
+const PROP_SHADOW_DY=2;
+let PROP_SHADOW_C=null;
+function propShadowSprite(){
+  if(PROP_SHADOW_C)return PROP_SHADOW_C;
+  const c=document.createElement('canvas'); c.width=128; c.height=48;
+  const g=c.getContext('2d');
+  const grad=g.createRadialGradient(64,24,2,64,24,62);
+  grad.addColorStop(0,PROP_SHADOW_COLOR);
+  grad.addColorStop(0.55,'rgba(43,47,38,0.20)');
+  grad.addColorStop(1,'rgba(43,47,38,0)');
+  g.save(); g.translate(64,24); g.scale(1,0.36); g.translate(-64,-24);
+  g.fillStyle=grad; g.beginPath(); g.arc(64,24,62,0,Math.PI*2); g.fill();
+  g.restore();
+  PROP_SHADOW_C=c;
+  return c;
+}
+function drawPropShadow(g,cx,cy,w){
+  const sh=propShadowSprite();
+  g.drawImage(sh,cx-w*0.53,cy+PROP_SHADOW_DY-w*0.185,w*1.06,w*0.37);
+}
+/* Бетон на тёмных аренах: мягко затемняем (8%) и приглушаем насыщенность,
+   иначе светлый спрайт «светится». На светлых аренах (мост, завод) — как есть.
+   Уровни средней яркости фонов замерены по arena-01…10.jpg (0…255). */
+const ARENA_LUMA_REF=[132.4,115.1,187.7,128.0,97.1,105.5,198.7,140.9,112.9,169.5];
+const ARENA_DARK_LUMA=122;
+function arenaDarkFromLuma(v){ return Number(v)<ARENA_DARK_LUMA; }
+function arenaIsDark(n){
+  const i=clamp(Math.round(Number(n)||1),1,10)-1;
+  let live=null;
+  try{ if(ARENA_BG&&ARENA_BG.sector===i+1&&ARENA_BG.luma!=null)live=ARENA_BG.luma; }catch(e){}
+  return arenaDarkFromLuma(live==null?ARENA_LUMA_REF[i]:live);
+}
+const PROP_TINT_CACHE={};
+function concreteArt(name){
+  const img=propArt(name);
+  if(!artReady(img)||!arenaIsDark(playingSector))return img;
+  const key=name+'|dark';
+  let c=PROP_TINT_CACHE[key];
+  if(c)return c;
+  c=document.createElement('canvas'); c.width=img.width; c.height=img.height;
+  const g=c.getContext('2d');
+  if('filter' in g){
+    g.filter='saturate(0.88) brightness(0.92)'; g.drawImage(img,0,0); g.filter='none';
+  } else {
+    g.drawImage(img,0,0);
+    g.fillStyle='rgba(43,47,38,0.09)'; g.fillRect(0,0,c.width,c.height);
+  }
+  c.ready=true; PROP_TINT_CACHE[key]=c;
+  return c;
+}
 // Спрайт препятствия в клетку 50×50 вокруг её центра. false — нет картинки.
 function paintProp(g,name,px,py,i,j){
-  const img=propArt(name);
+  const img=name.indexOf('concrete')===0?concreteArt(name):propArt(name);
   if(!artReady(img))return false;
   const jt=tileJitter(i,j), d=TILE_SIZE*jt.s;
+  drawPropShadow(g,px+TILE_SIZE/2,py+TILE_SIZE/2,d);
   g.save();
   g.translate(px+TILE_SIZE/2,py+TILE_SIZE/2);
   g.rotate(jt.a);
@@ -4990,15 +5259,25 @@ function ensureTileArt(){
    обрезка по центру, затемнение 8%. Собирается один раз в offscreen W×H и
    пересобирается только при смене сектора/загрузке картинки — в кадре только
    блит. Файла нет — остаётся прежняя песочная текстура (и векторная вода). */
-const ARENA_BG={sector:0,img:null,ready:false,failed:false,c:null};
+const ARENA_BG={sector:0,img:null,ready:false,failed:false,c:null,luma:null};
 const ARENA_MISSING=new Set(); // сектора без арт-фона: не дёргаем сеть повторно
 function arenaFileName(n){ return 'arena-'+String(clamp(Math.round(n)||1,1,10)).padStart(2,'0')+'.jpg'; }
+// Средняя яркость кадра арены (0…255): по ней решаем, затемнять ли бетон.
+function arenaImageLuma(img){
+  try{
+    const c=document.createElement('canvas'); c.width=16; c.height=11;
+    const g=c.getContext('2d'); g.drawImage(img,0,0,16,11);
+    const d=g.getImageData(0,0,16,11).data; let sum=0;
+    for(let i=0;i<d.length;i+=4)sum+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2];
+    return sum/(16*11);
+  }catch(e){ return null; }
+}
 function ensureArenaArt(n){
   if(ARENA_BG.sector===n)return;
-  ARENA_BG.sector=n; ARENA_BG.img=null; ARENA_BG.ready=false; ARENA_BG.failed=false; ARENA_BG.c=null;
+  ARENA_BG.sector=n; ARENA_BG.img=null; ARENA_BG.ready=false; ARENA_BG.failed=false; ARENA_BG.c=null; ARENA_BG.luma=null;
   if(ARENA_MISSING.has(n)){ ARENA_BG.failed=true; return; }
   const img=new Image();
-  img.onload=()=>{ if(ARENA_BG.img===img){ img.ready=true; ARENA_BG.ready=true; } };
+  img.onload=()=>{ if(ARENA_BG.img===img){ img.ready=true; ARENA_BG.ready=true; ARENA_BG.luma=arenaImageLuma(img); } };
   img.onerror=()=>{ if(ARENA_BG.img===img){ img.failed=true; ARENA_MISSING.add(n); } };
   img.src='assets/art/'+arenaFileName(n);
   ARENA_BG.img=img;
@@ -5061,7 +5340,7 @@ function ensureMapCache(){
   const bg=spriteArt('tex-sand.png');
   const bgOk=artReady(bg);
   const arena=arenaBgCanvas();
-  const arenaSig=arena?(ARENA_BG.sector+':'+ARENA_BG.img.src):'0';
+  const arenaSig=arena?(ARENA_BG.sector+':'+ARENA_BG.img.src+':'+String(ARENA_BG.luma)):'0';
   // Ждём, пока все 12 спрайтов ответят: иначе карта пересобиралась бы на каждый onload.
   const propSig=propSettled>=PROP_NAMES.length?'all':'0';
   ensureTileArt();
@@ -5195,6 +5474,8 @@ function sectorFail(){
   if(!gameRunning||sectorFailed)return;
   sectorFailed=true;
   gameRunning=false; gamePaused=false; shopOpen=false; gameplayStop();
+  // Экран итога (провал) — спокойная меню-тема тише обычного.
+  playBgm(bgmMenu, {scale:0.6});
   try { Stats.track('sector_fail', { sector:playingSector, wave, waveTotal, deaths:sectorDeaths }); } catch(e){}
   UI.bossWarning.style.display='none';
   canvas.classList.add('grayscale'); UI.gameOver.classList.add('gray-bg'); UI.gameOver.style.display='flex';
@@ -5282,26 +5563,66 @@ function pushNotifCard(card, ttl){
   setTimeout(hide, ttl||5000);
   return card;
 }
+/* Портреты врагов (assets/art/portraits): 96×96 в карточке нового врага.
+   Тип врага → файл; фолбэк — прежний рисунок спрайта на canvas. */
+const ENEMY_PORTRAITS={
+  scout:'enemy-scout.png',
+  medium:'enemy-medium.png',
+  heavy:'enemy-heavy.png',
+  destroyer:'enemy-destroyer.png',
+  assault:'enemy-assault.png',
+  artillery:'enemy-artillery.png',
+  'boss-siege':'boss-siege.png',
+  'boss-twin':'boss-twin.png'
+};
+const PORTRAIT_ART={};
+function portraitArt(file){
+  let i=PORTRAIT_ART[file];
+  if(!i){ i=new Image(); i.onload=()=>{ i.ready=true; }; i.onerror=()=>{ i.failed=true; }; i.src='assets/art/portraits/'+file; PORTRAIT_ART[file]=i; }
+  return i;
+}
+function preloadPortraits(){ for(const k in ENEMY_PORTRAITS) portraitArt(ENEMY_PORTRAITS[k]); }
+preloadPortraits();
+function enemyPortraitFile(enemyType,enemyObj){
+  if(enemyType==='boss')return (enemyObj&&enemyObj.bossKind==='twin')?'boss-twin.png':'boss-siege.png';
+  const alias={fast:'scout',medium:'medium',heavy:'heavy',pt:'destroyer',spook:'assault',artillery:'artillery',flanker:'medium'};
+  return ENEMY_PORTRAITS[alias[enemyType]||enemyType]||null;
+}
+function drawEnemyPreview(preview,enemyObj){
+  const previewCtx=preview&&preview.getContext?preview.getContext('2d'):null;
+  if(!previewCtx)return;
+  const oldCtx=ctx,oldSpawnTime=enemyObj.spawnTime,oldAngle=enemyObj.bodyAngle;
+  previewCtx.save();
+  try{
+    const extent=enemyObj.isBoss?enemyObj.bossHullLen*1.75:enemyObj.radius*2.7;
+    const sc=Math.min(2.4,76/Math.max(24,extent));
+    previewCtx.translate(56,56); previewCtx.scale(sc,sc); previewCtx.translate(-enemyObj.x,-enemyObj.y);
+    ctx=previewCtx; enemyObj.spawnTime=0; enemyObj.bodyAngle=0; enemyObj.draw();
+  } finally { enemyObj.spawnTime=oldSpawnTime; enemyObj.bodyAngle=oldAngle; ctx=oldCtx; previewCtx.restore(); }
+}
 function showEnemyIntro(enemyType,enemyObj){
   if(!enemyType||!enemyObj)return;
   const card=document.createElement('div');
   const titleEl=document.createElement('div'); titleEl.className='notifTitle'; titleEl.textContent=t('enemy_'+enemyType);
   const row=document.createElement('div'); row.className='notifRow';
-  const preview=document.createElement('canvas'); preview.className='notifArt'; preview.width=112; preview.height=112;
+  const portFile=enemyPortraitFile(enemyType,enemyObj);
+  let preview;
+  if(portFile){
+    preview=document.createElement('img');
+    preview.className='notifArt'; preview.width=96; preview.height=96; preview.alt=''; preview.draggable=false;
+    preview.src='assets/art/portraits/'+portFile;
+    preview.onerror=()=>{
+      const cv=document.createElement('canvas'); cv.className='notifArt'; cv.width=112; cv.height=112;
+      preview.replaceWith(cv);
+      try{ drawEnemyPreview(cv,enemyObj); }catch(e){}
+    };
+  } else {
+    preview=document.createElement('canvas'); preview.className='notifArt'; preview.width=112; preview.height=112;
+  }
   const description=document.createElement('div'); description.className='notifText'; description.textContent=t('enemy_'+enemyType+'_d');
   row.append(preview,description); card.append(titleEl,row);
   pushNotifCard(card,5000);
-  const previewCtx=preview.getContext('2d');
-  if(previewCtx){
-    const oldCtx=ctx,oldSpawnTime=enemyObj.spawnTime,oldAngle=enemyObj.bodyAngle;
-    previewCtx.save();
-    try{
-      const extent=enemyObj.isBoss?enemyObj.bossHullLen*1.75:enemyObj.radius*2.7;
-      const sc=Math.min(2.4,76/Math.max(24,extent));
-      previewCtx.translate(56,56); previewCtx.scale(sc,sc); previewCtx.translate(-enemyObj.x,-enemyObj.y);
-      ctx=previewCtx; enemyObj.spawnTime=0; enemyObj.bodyAngle=0; enemyObj.draw();
-    } finally { enemyObj.spawnTime=oldSpawnTime; enemyObj.bodyAngle=oldAngle; ctx=oldCtx; previewCtx.restore(); }
-  }
+  if(!portFile)drawEnemyPreview(preview,enemyObj);
 }
 function maybeShowEnemyIntro(enemy){
   if(!enemy||!save.seenEnemies)return;
@@ -5648,6 +5969,13 @@ function checkAch(){
   }
   if(gained)updateUI();
 }
+/* Иконка достижения: порядок списка совпадает с ach-1…ach-12
+   (k1→1, k2→2, k3→3, c1→4, c2→5, c3→6, s1→7, s2→8, b1→9, b2→10, w1→11, n1→12). */
+function achIconIndex(id){
+  const i=ACHIEVEMENTS.findIndex(a=>a.id===id);
+  return i<0?0:i+1;
+}
+function achIconSrc(id){ return 'assets/art/icons/ach-'+achIconIndex(id)+'.png'; }
 function openAchievements(){ UI.achievementPanel.style.display='flex'; renderAchievements(); }
 function renderAchievements(){
   let html='';
@@ -5657,6 +5985,7 @@ function renderAchievements(){
     const cur=Math.min(prog,ach.goal);
     const progBadge=unlocked?'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg>':`<b>${cur}</b>/${ach.goal}`;
     html+=`<div class="ach-item ${unlocked?'unlocked':''}" title="${t('ach_'+ach.id+'_d')}">
+  <img class="ach-ico" src="${achIconSrc(ach.id)}" alt="" width="40" height="40" draggable="false">
   <span class="ach-name">${t('ach_'+ach.id)}</span>
   <span class="ach-progress">${progBadge}</span>
   <span class="ach-reward ${unlocked?'done':''}">${ach.reward} </span>
@@ -6114,7 +6443,7 @@ function doExitToMenu(){
   keys={}; mouseFireHeld=false;
   players.forEach(p=>{ p.input.fireHeld=false; p.input.firePressed=false; p.wasFiring=false; });
   enemies=[]; bullets=[]; enemyBullets=[]; particles=[]; floaters=[];
-  powerups=[]; laserBeams=[]; damageNumbers=[]; artilleryShells=[];
+  powerups=[]; laserBeams=[]; damageNumbers=[]; artilleryShells=[]; vfx=[];
   trainBoss=null;
   pruneInputCaches();
   if(UI.restartBtn) UI.restartBtn.textContent=t('toMenuBtn');
@@ -6494,6 +6823,7 @@ function update(dt){
   mines=mines.filter(m=>m.life>0);
   for(const p of particles)p.update(dt);
   particles=particles.filter(p=>p.life>0);
+  updateVfx(dt);
   for(const w of wrecks)w.update(dt);
   wrecks=wrecks.filter(w=>w.life>0);
   for(const f of floaters)f.update(dt);
@@ -6545,10 +6875,12 @@ function drawWorld(){
   if(trainBoss)trainBoss.draw();
   for(const p of players)p.draw();
   for(const e of enemies)e.draw();
+  drawVfxLayer('back'); // дымный след ракеты — под снарядом
   for(const b of bullets)b.draw();
   for(const b of enemyBullets)b.draw();
   for(const sh of artilleryShells)sh.draw();
   for(const p of particles)p.draw();
+  drawVfxLayer('front'); // взрывы, дым, искры, дульные вспышки — поверх техники
   for(const l of laserBeams)l.draw();
   for(const f of floaters)f.draw();
   for(const dn of damageNumbers)dn.draw();
@@ -6866,6 +7198,8 @@ function sectorComplete(){
   levelCompleteOpen=true; gameRunning=false; gamePaused=true;
   UI.bossWarning.style.display='none';
   gameplayStop();
+  // Экран итога сектора — menu.ogg, 0.6 от обычной громкости меню.
+  playBgm(bgmMenu, {scale:0.6});
   mouseFireHeld=false;
   players.forEach(p=>{ p.input.fireHeld=false; p.input.firePressed=false; p.wasFiring=false; });
   relicPicked=false; ngPlusOffer=false;
@@ -7121,7 +7455,7 @@ function showCampaignVictory(finished,reward){
   UI.campaignVictory.classList.add('show');
   UI.shopPanel.style.display='none';
   setBattleChromeVisible(false);
-  playBgm(bgmMenu);
+  playBgm(bgmMenu, {scale:0.6});
   clearGamepadFocus();
   revealVictoryButtons();
 }
@@ -7667,6 +8001,7 @@ function startSector(id){
   sectorLives=SECTOR_LIVES+(skillTree.startLives?1:0);
   kills=0; levelCompleteOpen=false;
   enemies=[]; bullets=[]; enemyBullets=[]; particles=[]; floaters=[]; powerups=[]; laserBeams=[]; damageNumbers=[]; artilleryShells=[];
+  vfx=[];
   wrecks=[];
   trainBoss=null;
   waveTimer=2; spawning=false; enemiesToSpawn=0; spawnTimer=0;
@@ -7700,7 +8035,7 @@ function startSector(id){
   if(UI.restartBtn)UI.restartBtn.textContent=t('toMenuBtn');
   gameRunning=true; gamePaused=true; shopOpen=false;
   updateUI(); updateWeaponBar();
-  playBgm((sid%2===0)?bgmBattleA:bgmBattleB);
+  playBgm(battleTrackForSector(sid));
   try { Stats.track('sector_start', { sector:sid, ng:ngPlus }); } catch(e){}
   saveAll(); updateContinueBtn(); updateProgressGates();
   showLevelIntro(()=>{
@@ -7711,7 +8046,6 @@ function startSector(id){
 }
 function getStartCoins(){ return 1000; }
 function newCampaign(){
-  bgmMenu.pause();
   lastDifficulty=selectedDifficulty; p1Control='kb';
   skillTree={}; [...SKILLS_TANK,...SKILLS_SUPPLY].forEach(s=>{ skillTree[s.id]=0; });
   relicBuff={damage:0,maxHp:0,speed:0,coinBonus:0,fireRate:0,bulletSpeed:0,regen:0,pierce:0,crit:0};
@@ -7728,7 +8062,6 @@ function newCampaign(){
   startSector(1);
 }
 function continueCampaign(){
-  bgmMenu.pause();
   p1Control='kb';
   gamepadState.menuFocus=0; gamepadState.shopFocusZone='items';
   gamepadState.shopItemFocus=0; gamepadState.relicFocus=0; gamepadState.goFocus=0;
@@ -8244,7 +8577,7 @@ function bindUI(){
       players.forEach(p=>{ if(p && !p.alive) p.respawnAtFree(); });
       updateUI(); updateShopOpenBtnVisibility(); updateWeaponBar();
       saveAll();
-      playBgm((playingSector % 2 === 0) ? bgmBattleA : bgmBattleB);
+      playBgm(battleTrackForSector(playingSector));
       showToast('Возрождение!', true);
       try{ Stats.track('ad_watch', { kind:'rewarded', ok:true, bonus:'revive' }); }catch(err){}
     });
@@ -8266,12 +8599,12 @@ function bindUI(){
   document.getElementById('closeVolumePopup').addEventListener('click', () => document.getElementById('volumePopup').style.display = 'none');
   document.getElementById('popupMusicMenuVol').addEventListener('input', (e) => {
     volMusicMenu = parseInt(e.target.value, 10) / 100;
-    if(currentBgm === bgmMenu) currentBgm.volume = volMusicMenu;
+    if(currentBgm && isMenuBgm(currentBgm)) refreshMusicVolume();
     saveAll();
   });
   document.getElementById('popupMusicBattleVol').addEventListener('input', (e) => {
     volMusicBattle = parseInt(e.target.value, 10) / 100;
-    if(currentBgm === bgmBattleA || currentBgm === bgmBattleB) currentBgm.volume = volMusicBattle;
+    if(currentBgm && !isMenuBgm(currentBgm)) refreshMusicVolume();
     saveAll();
   });
   document.getElementById('popupMasterVol').addEventListener('input', (e) => {
@@ -8309,8 +8642,11 @@ const btn = document.getElementById('musicBtn');
   if(musicToggle) {
       musicToggle.addEventListener('change', (e) => {
           musicEnabled = e.target.checked;
-          if(!musicEnabled && currentBgm) currentBgm.pause();
-          else if(musicEnabled && currentBgm) currentBgm.play().catch(e=>{});
+          if(!musicEnabled){ pauseAllBgm(); }
+          else if(currentBgm){
+              currentBgm.volume = musicTargetVolume(currentBgm, bgmVolScale);
+              currentBgm.play().catch(()=>{});
+          }
           saveAll();
       });
   }
@@ -8319,10 +8655,7 @@ const btn = document.getElementById('musicBtn');
       musicVolSlider.addEventListener('input', (e) => {
           volMusic = parseInt(e.target.value, 10) / 100;
           document.getElementById('musicVolumeLabel').textContent = Math.round(volMusic * 100) + '%';
-          if(currentBgm) {
-              let targetVol = (currentBgm === bgmMenu) ? volMusic : (volMusic * 0.2);
-              currentBgm.volume = targetVol;
-          }
+          refreshMusicVolume();
           saveAll();
       });
   }
@@ -8843,6 +9176,112 @@ function runSelfTest(){
   add(SCENE_DURATION_MS===11000,'вставки: сцена 11,0 с (4×2,6 + 0,6)');
   add(SCENE_LINES.intro[0].indexOf('Сокол')>=0&&SCENE_LINES.finale[3].indexOf('дошёл')>=0,'вставки: тексты реплик на месте');
   add(!/\.(mp3|wav|ogg)/i.test(SCENE_ART.intro+SCENE_ART.finale),'вставки: без озвучки, только кадры');
+
+  // 14. Музыка, VFX, иконки достижений, портреты, тени препятствий (Э14).
+  add(/assets\/music\/menu\.ogg$/.test(bgmMenu.src),'музыка: меню и карта — menu.ogg');
+  add(bgmBattle.length===3&&/battle\.ogg$/.test(bgmBattle[0].src)&&/battle-2\.ogg$/.test(bgmBattle[1].src)&&/battle-3\.ogg$/.test(bgmBattle[2].src),
+    'музыка: три боевых трека battle/battle-2/battle-3');
+  const _secTracks=[1,2,3,4,5,6,7,8,9,10].map(n=>bgmBattle.indexOf(battleTrackForSector(n)));
+  add(same(_secTracks,[0,1,2,0,1,2,0,1,2,0]),
+    'музыка: бой 1/4/7/10 — battle, 2/5/8 — battle-2, 3/6/9 — battle-3');
+  add(ALL_BGM.every(t=>/\.ogg$/i.test(t.src)&&!/battleTheme|b423b42|\.mp3/i.test(t.src)),
+    'музыка: старые mp3 не создаются и не запрашиваются');
+  add(!document.querySelector('audio[src*=".mp3"],source[src*=".mp3"]')&&
+      Array.from(document.querySelectorAll('script[src]')).every(s=>!/battleTheme|b423b42/.test(s.src)),
+    'музыка: в разметке нет audio/source со старыми mp3');
+  const _mp3Res=performance.getEntriesByType('resource').filter(r=>/\.mp3(\?|$)/i.test(r.name)).length;
+  add(_mp3Res===0,'музыка: сетевых запросов mp3 — '+_mp3Res);
+  {
+    const bakCur=currentBgm,bakMusic=musicEnabled,bakMuted=soundMuted,bakAd=adPlaying,bakScale=bgmVolScale;
+    try{
+      musicEnabled=true; soundMuted=false; adPlaying=false; currentBgm=null; bgmVolScale=1;
+      playBgm(bgmMenu);
+      add(currentBgm===bgmMenu,'музыка: в меню включается menu.ogg');
+      playBgm(battleTrackForSector(2));
+      add(currentBgm===bgmBattle[1],'музыка: сектор 2 переключает на battle-2.ogg');
+      const _menuFull=musicTargetVolume(bgmMenu,1),_menuQuiet=musicTargetVolume(bgmMenu,0.6);
+      add(_menuQuiet>0&&Math.abs(_menuQuiet-_menuFull*0.6)<1e-6,'музыка: экран итога — menu.ogg на 0,6 громкости');
+    } finally {
+      stopAllBgm();
+      currentBgm=bakCur; musicEnabled=bakMusic; soundMuted=bakMuted; adPlaying=bakAd; bgmVolScale=bakScale;
+    }
+  }
+  // Иконки достижений.
+  renderAchievements();
+  const _achImgs=Array.from(document.querySelectorAll('#achList .ach-ico'));
+  add(_achImgs.length===12,'иконки достижений: 12/12');
+  add(ACHIEVEMENTS.map(a=>achIconIndex(a.id)).join(',')==='1,2,3,4,5,6,7,8,9,10,11,12',
+    'иконки достижений: k1…n1 → ach-1…ach-12');
+  add(_achImgs.every((im,i)=>/assets\/art\/icons\/ach-(\d+)\.png$/.test(im.getAttribute('src'))&&Number(RegExp.$1)===i+1),
+    'иконки достижений: файл ach-N.png совпадает с порядком списка');
+  {
+    const bakAch={...achievements};
+    achievements.k1=true; renderAchievements();
+    const first=document.querySelector('#achList .ach-item');
+    add(!!first&&first.classList.contains('unlocked')&&!!first.querySelector('.ach-progress .ico')&&/ach-1\.png$/.test((first.querySelector('.ach-ico')||{}).src||''),
+      'иконки достижений: выкупленное приглушено и с галочкой');
+    achievements=bakAch; renderAchievements();
+  }
+  // Портреты в карточке врага.
+  add(enemyPortraitFile('fast')==='enemy-scout.png'&&enemyPortraitFile('heavy')==='enemy-heavy.png'&&enemyPortraitFile('pt')==='enemy-destroyer.png'&&
+      enemyPortraitFile('spook')==='enemy-assault.png'&&enemyPortraitFile('artillery')==='enemy-artillery.png',
+    'портреты: scout/medium/heavy/destroyer/assault/artillery по типу врага');
+  add(enemyPortraitFile('boss',{bossKind:'twin'})==='boss-twin.png'&&enemyPortraitFile('boss',{bossKind:'siege'})==='boss-siege.png',
+    'портреты: боссы siege/twin');
+  {
+    const col=document.getElementById('notifColumn');
+    const hadCol=!!col;
+    const bakHtml=col?col.innerHTML:'';
+    try{
+      const probe=new EnemyTank(200,200,0,false,1,null);
+      showEnemyIntro('heavy',probe);
+      const pimg=document.querySelector('#notifColumn img.notifArt');
+      add(!!pimg&&/assets\/art\/portraits\/enemy-heavy\.png$/.test(pimg.getAttribute('src'))&&pimg.getAttribute('width')==='96'&&pimg.getAttribute('height')==='96',
+        'портреты: карточка нового врага — 96×96 из assets/art/portraits');
+    } finally {
+      const c=document.getElementById('notifColumn');
+      if(c)c.innerHTML=hadCol?bakHtml:'';
+    }
+  }
+  // VFX: кадры, лимиты, создание и удаление.
+  add(VFX_FRAMES.explosion.length===8&&VFX_LITE_FRAMES.explosion.length===4,'vfx: взрыв 8 кадров (perf-lite 4)');
+  add(VFX_FRAMES.smoke.length===6&&VFX_LITE_FRAMES.smoke.length===3,'vfx: дым 6 кадров (perf-lite 3)');
+  add(VFX_FRAMES.sparks.length===4&&VFX_FRAMES.muzzle.length===3,'vfx: искры 4 кадра, дульная вспышка 3 кадра');
+  add(VFX_LIMITS.explosion===12&&VFX_LIMITS.trail===30,'vfx: лимит 12 взрывов и 30 следов одновременно');
+  {
+    vfx=[];
+    const ev=spawnVfx('explosion',300,300,{scale:0.6});
+    add(!!ev&&ev.frames.length===8&&Math.abs(ev.dur-0.5)<1e-6,'vfx: взрыв создаётся на 0,5 с');
+    for(let i=0;i<40&&ev;i++)ev.update(1);
+    add(!!ev&&ev.dead,'vfx: взрыв доигрывает до конца');
+    vfx=ev?[ev]:[]; updateVfx(1);
+    add(vfx.length===0,'vfx: погасший эффект удаляется из массива');
+    const sm=spawnVfx('smoke',300,300,{scale:0.8});
+    const spk=spawnVfx('sparks',300,300);
+    const mz=spawnVfx('muzzle',300,300,{rot:1});
+    const tr=spawnVfx('trail',300,300);
+    add(!!sm&&sm.frames.length===6&&!!spk&&spk.frames.length===4&&!!mz&&mz.frames.length===3&&Math.abs(mz.dur-0.08)<1e-6&&!!tr&&tr.frames.length===1,
+      'vfx: дым, искры, дульная вспышка и след ракеты создаются');
+    vfx=[];
+    for(let i=0;i<20;i++)spawnVfx('explosion',300,300);
+    add(vfx.filter(v=>v.kind==='explosion').length===12,'vfx: 13-й одновременный взрыв вытесняет самый старый');
+    vfx=[];
+    const bakLite=_perfLite; _perfLite=true;
+    add(vfxFrameList('explosion').length===4&&vfxFrameList('smoke').length===3,'vfx: perf-lite — 4 кадра взрыва, 3 кадра дыма');
+    add(spawnVfx('trail',300,300)===null&&vfx.length===0,'vfx: perf-lite выключает след ракеты');
+    _perfLite=bakLite;
+  }
+  // Тени препятствий и бетон на тёмных аренах.
+  {
+    const c=document.createElement('canvas'); c.width=48; c.height=48;
+    const g=c.getContext('2d'); drawPropShadow(g,24,24,30);
+    const p=g.getImageData(24,24+PROP_SHADOW_DY,1,1).data;
+    add(p[3]>20&&Math.abs(p[0]-43)<=8&&Math.abs(p[1]-47)<=8&&Math.abs(p[2]-38)<=8,
+      'тень: под препятствием мягкий эллипс rgba(43,47,38,0.28)');
+    add(PROP_SHADOW_DY===2,'тень: смещение +2 px вниз');
+    add(ARENA_LUMA_REF.length===10&&arenaIsDark(5)&&arenaIsDark(9)&&!arenaIsDark(4)&&!arenaIsDark(8),
+      'бетон: тёмные арены 5/9 затемняются на 8%, мост 4 и завод 8 — без изменений');
+  }
 
   return finaleSelftest(lines);
 }

@@ -2158,6 +2158,106 @@
           return waitGameMs(120);
         });
     },
+    /* Э14: кадры VFX — ракета/смерть/рикошет/вспышка. ?kind=rocket|death|ricochet|muzzle */
+    vfxshot: function(){
+      var kind = q.get('kind') || 'rocket';
+      return startBattle()
+        .then(function(){ return waitGameMs(700); })
+        .then(function(){
+          // Кадры VFX грузятся в фоне: для кадра ждём, пока все ответят.
+          return waitFor(function(){
+            try{
+              var w = stage.contentWindow;
+              return w.eval('Object.keys(VFX_ART).length>=22 && Object.keys(VFX_ART).every(function(k){return VFX_ART[k].ready||VFX_ART[k].failed;})');
+            }catch(e){ return false; }
+          }, 15000, 'vfx art');
+        })
+        .then(function(){
+          var w = stage.contentWindow;
+          w.eval('(function(){' +
+            'enemies=[]; enemyBullets=[]; bullets=[]; particles=[]; vfx=[];' +
+            'var p=players[0]; p.invincible=999999; var px=p.x, py=p.y;' +
+            'if("' + kind + '"==="rocket"){' +
+            '  var b=new Bullet(px+20,py-30,0,6,180,"player0",0,4,false,150,180,false); b.isRocket=true; bullets.push(b);' +
+            '  var ex=spawnVfx("explosion",px+50,py-75,{scale:1.0}); ex.dur=2.0; ex.t=0.5;' +
+            '  for(var i=0;i<6;i++)spawnVfx("trail",px+20-i*12,py-30+i*4);' +
+            '} else if("' + kind + '"==="death"){' +
+            '  var e=new EnemyTank(px+50,py-55,2); e.spawnTime=0; e.hp=e.maxHp=60; enemies.push(e); e.takeDamage(9999);' +
+            '  var smk=spawnVfx("smoke",px+50,py-55,{scale:0.8}); smk.dur=1.5; smk.t=0.1;' +
+            '  for(var j=0;j<vfx.length;j++)if(vfx[j].kind==="explosion"){vfx[j].dur=2.0;vfx[j].t=0.5;}' +
+            '} else if("' + kind + '"==="ricochet"){' +
+            '  ricochetFx(px+80,py,{vx:-1,vy:0});' +
+            '  if(vfx.length){vfx[vfx.length-1].dur=3.0;vfx[vfx.length-1].t=0.3;}' +
+            '} else if("' + kind + '"==="hold"){' +
+            '  var h=spawnVfx("explosion",px,py-10,{scale:1.0}); h.dur=10; h.t=2.0;' +
+            '  var h2=spawnVfx("smoke",px+70,py+10,{scale:0.8}); h2.dur=10; h2.t=3.0;' +
+            '  var h3=spawnVfx("sparks",px-70,py+10,{scale:1}); h3.dur=10; h3.t=4.0;' +
+            '  var h4=spawnVfx("muzzle",px,py+60,{scale:1,rot:0}); h4.dur=10; h4.t=1.5;' +
+            '  var h5=spawnVfx("trail",px+40,py+60); h5.dur=10;' +
+            '} else if("' + kind + '"==="muzzle"){' +
+            '  p.fireCooldown=0; p.fire();' +
+            '  if(vfx.length){vfx[vfx.length-1].dur=3.0;vfx[vfx.length-1].t=0.6;}' +
+            '}' +
+            'return "vfx";})()');
+          hlog('vfx ' + kind + ' (' + w.eval('vfx.map(function(v){return v.kind;}).join(",")') + ')');
+          return waitGameMs(16);
+        });
+    },
+    /* Замер FPS на текущем размере: 6 взрывов одновременно, пачка каждые 420 мс. */
+    vfxperf: function(){
+      return startBattle()
+        .then(function(){ return waitGameMs(700); })
+        .then(function(){
+          return waitFor(function(){
+            try{ return stage.contentWindow.eval('Object.keys(VFX_ART).length>=22 && Object.keys(VFX_ART).every(function(k){return VFX_ART[k].ready||VFX_ART[k].failed;})'); }catch(e){ return false; }
+          }, 15000, 'vfx art');
+        })
+        .then(function(){
+          stage.contentWindow.eval('window.__vfxInt=setInterval(function(){var p=players[0];for(var i=0;i<6;i++)spawnVfx("explosion",p.x+Math.cos(i*1.05)*60,p.y+Math.sin(i*1.05)*60,{scale:1.0});},420); "on"');
+          hlog('6 explosions every 420ms');
+          return new Promise(function(resolve){
+            var frames = 0, start = performance.now();
+            function step(t){ frames++; if(t - start < 1800) requestAnimationFrame(step); else resolve({fps: frames / ((t - start) / 1000)}); }
+            requestAnimationFrame(step);
+          });
+        })
+        .then(function(r){
+          var info = JSON.parse(stage.contentWindow.eval('clearInterval(window.__vfxInt); window.__vfxInt=null; vfx=[]; JSON.stringify({w:canvasCssW,h:canvasCssH})'));
+          hlog('vfxperf ' + JSON.stringify({fps: Number(r.fps.toFixed(1)), w: info.w, h: info.h}));
+          if(r.fps < 50) throw new Error('fps ' + r.fps.toFixed(1) + ' < 50');
+          return waitGameMs(100);
+        });
+    },
+    /* Музыка: в бою сектора 1 — battle.ogg, на карте — menu.ogg. */
+    musicstate: function(){
+      return startBattle()
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({cur:currentBgm?currentBgm.src:"",menu:currentBgm===bgmMenu,vol:currentBgm?Number(currentBgm.volume.toFixed(2)):0,track:battleTrackForSector(1)===currentBgm})'));
+          hlog('music battle ' + JSON.stringify(s));
+          if(!/battle\.ogg$/.test(s.cur) || s.menu || !s.track) throw new Error('battle track ' + JSON.stringify(s));
+          stage.contentWindow.eval('showCampaignMap()');
+          return waitGameMs(500);
+        })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({cur:currentBgm?currentBgm.src:"",menu:currentBgm===bgmMenu,vol:currentBgm?Number(currentBgm.volume.toFixed(2)):0,scale:bgmVolScale})'));
+          hlog('music menu ' + JSON.stringify(s));
+          if(!/menu\.ogg$/.test(s.cur) || !s.menu) throw new Error('menu track ' + JSON.stringify(s));
+        });
+    },
+    /* Панель достижений с иконками (три выкупленных — приглушены и с галочкой). */
+    achicons: function(){
+      return scenarios.ach()
+        .then(function(){
+          stage.contentWindow.eval('achievements={k1:true,c2:true,w1:true}; renderAchievements()');
+          return waitGameMs(700);
+        })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({imgs:document.querySelectorAll("#achList .ach-ico").length,loaded:Array.from(document.querySelectorAll("#achList .ach-ico")).filter(function(i){return i.complete&&i.naturalWidth>0;}).length,unlocked:document.querySelectorAll("#achList .ach-item.unlocked").length})'));
+          hlog('achicons ' + JSON.stringify(s));
+          if(s.imgs !== 12 || s.loaded < 12) throw new Error('ach icons ' + JSON.stringify(s));
+          if(s.unlocked !== 3) throw new Error('unlocked rows ' + s.unlocked);
+        });
+    },
     /* Фокус с клавиатуры: панель настроек, вкладка «Звук» с золотой обводкой. */
     btnfocus: function(){
       return scenarios.settings()
