@@ -2229,6 +2229,7 @@
           if(!el) throw new Error('no button ' + sel);
           if(st === 'hover') el.classList.add('ui-hover');
           else if(st === 'press') el.classList.add('ui-press');
+          else if(st === 'disabled') el.disabled = true;
           hlog('btnstate ' + st + ' ' + sel);
           return waitGameMs(120);
         });
@@ -2333,9 +2334,16 @@
           if(s.unlocked !== 3) throw new Error('unlocked rows ' + s.unlocked);
         });
     },
+    /* Временная проверка: почему кнопки карты без рамки на 360. */
+    probekit: function(){
+      return scenarios.map().then(function(){
+        var w = stage.contentWindow;
+        var s = JSON.parse(w.eval('JSON.stringify((function(){var b=document.getElementById("cmFight");var cs=getComputedStyle(b);var r=b.getBoundingClientRect();var e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {src:cs.borderImageSource,slice:cs.borderImageSlice,bw:cs.borderTopWidth,bg:cs.backgroundColor,op:cs.opacity,vis:cs.visibility,z:cs.zIndex,pos:cs.position,w:Math.round(r.width),h:Math.round(r.height),top:Math.round(r.top),at:e?e.id+"."+e.className:"null",img:(function(){var i=new Image();i.src="assets/ui-kit/button-normal@2x.png";return i.complete?i.naturalWidth:0;})()};})())'));
+        hlog('probekit ' + JSON.stringify(s));
+      });
+    },
     /* Фокус с клавиатуры: панель настроек, вкладка «Звук» с золотой обводкой. */
-    btnfocus: function(){
-      return scenarios.settings()
+    btnfocus: function(){      return scenarios.settings()
         .then(function(){ return clickWhenVisible('#settingsPanel .set-tabs .tab[data-stab="sound"]', 6000, 'sound tab'); })
         .then(function(){ return waitFor(function(){ return vs('#stabSound'); }, 8000, 'stabSound'); })
         .then(function(){
