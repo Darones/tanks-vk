@@ -1919,7 +1919,7 @@ exitConfirmTitle:'ВЫЙТИ НА КАРТУ?',
 exitConfirmText:'Прогресс текущего боя будет потерян. Сектор можно начать заново с карты.',
 exitConfirmYes:'НА КАРТУ', exitConfirmNo:'ОСТАТЬСЯ В БОЮ',
 mapBtn:'На карту', fightBtn:'В бой',
-s_damage:'Урон +6 за уровень', s_fireRate:'Скорострельность', s_speed:'Скорость',
+s_damage:'Урон +8 за уровень', s_fireRate:'Скорострельность', s_speed:'Скорость',
 s_maxHp:'HP', s_armor:'Броня', s_bulletSpeed:'Скор. снаряда',
 s_pierce:'Пробивание', s_crit:'Крит', s_regen:'Регенерация',
 s_startShield:'Стартовый щит', s_startLives:'Ремкомплект', s_coinBonus:'Доход', s_medkit:'Аптечка',
@@ -2015,7 +2015,7 @@ exitConfirmTitle:'EXIT TO MAP?',
 exitConfirmText:'Current battle progress will be lost. The sector can be restarted from the map.',
 exitConfirmYes:'TO MAP', exitConfirmNo:'STAY',
 mapBtn:'To map', fightBtn:'Into battle',
-s_damage:'Damage +6 per level', s_fireRate:'Fire rate', s_speed:'Speed',
+s_damage:'Damage +8 per level', s_fireRate:'Fire rate', s_speed:'Speed',
 s_maxHp:'HP', s_armor:'Armor', s_bulletSpeed:'Bullet speed',
 s_pierce:'Pierce', s_crit:'Crit', s_regen:'Regen',
 s_startShield:'Starting shield', s_startLives:'Repair kit', s_coinBonus:'Income', s_medkit:'Medkit',
@@ -2864,10 +2864,10 @@ const SECTORS=[
     id:6, name:'Топливный склад', short:'Склад', mapId:'depot', boss:null,
     waves:[
       {count:5,tierMin:2,tierMax:5},
+      {count:5,tierMin:2,tierMax:5},
+      {count:5,tierMin:2,tierMax:5},
       {count:6,tierMin:2,tierMax:5},
-      {count:6,tierMin:2,tierMax:5},
-      {count:7,tierMin:2,tierMax:5},
-      {count:7,tierMin:2,tierMax:5}
+      {count:6,tierMin:2,tierMax:5}
     ],
     crates:[{x:175,y:225},{x:825,y:475}],
     spawns:[{x:525,y:75},{x:75,y:175},{x:925,y:175},{x:525,y:625}],
@@ -2877,11 +2877,11 @@ const SECTORS=[
   {
     id:7, name:'Туманный перевал', short:'Перевал', mapId:'pass', boss:null,
     waves:[
+      {count:4,tierMin:3,tierMax:6},
+      {count:5,tierMin:3,tierMax:6},
       {count:5,tierMin:3,tierMax:6},
       {count:6,tierMin:3,tierMax:6},
-      {count:6,tierMin:3,tierMax:6},
-      {count:7,tierMin:3,tierMax:6},
-      {count:8,tierMin:3,tierMax:6}
+      {count:6,tierMin:3,tierMax:6}
     ],
     crates:[{x:375,y:225},{x:625,y:475}],
     spawns:[{x:525,y:125},{x:75,y:225},{x:925,y:225},{x:525,y:625}],
@@ -2892,11 +2892,11 @@ const SECTORS=[
     id:8, name:'Заброшенный завод', short:'Завод', mapId:'factory', boss:null,
     waves:[
       {count:5,tierMin:3,tierMax:7},
+      {count:5,tierMin:3,tierMax:7},
       {count:6,tierMin:3,tierMax:7},
       {count:6,tierMin:3,tierMax:7},
-      {count:7,tierMin:3,tierMax:7},
-      {count:7,tierMin:3,tierMax:7},
-      {count:8,tierMin:3,tierMax:7}
+      {count:6,tierMin:3,tierMax:7},
+      {count:7,tierMin:3,tierMax:7}
     ],
     crates:[{x:425,y:225},{x:675,y:425}],
     spawns:[{x:525,y:75},{x:75,y:125},{x:925,y:125},{x:525,y:625}],
@@ -2921,11 +2921,11 @@ const SECTORS=[
   {
     id:10, name:'Родной рубеж', short:'Рубеж', mapId:'front', boss:'double',
     waves:[
+      {count:5,tierMin:4,tierMax:9},
+      {count:6,tierMin:4,tierMax:9},
       {count:6,tierMin:4,tierMax:9},
       {count:7,tierMin:4,tierMax:9},
       {count:7,tierMin:4,tierMax:9},
-      {count:8,tierMin:4,tierMax:9},
-      {count:8,tierMin:4,tierMax:9},
       {count:4,boss:true,tierMin:4,tierMax:9}
     ],
     crates:[{x:425,y:225},{x:775,y:475}],
@@ -3097,10 +3097,10 @@ const MAPS={
   ]}
 };
 const SKILLS_TANK=[
-{id:'damage',base:60,mult:1.45},{id:'fireRate',base:50,mult:1.45},
-{id:'speed',base:40,mult:1.45},{id:'maxHp',base:70,mult:1.40},
-{id:'armor',base:100,mult:1.50},{id:'bulletSpeed',base:60,mult:1.40},
-{id:'crit',base:160,mult:1.50},{id:'regen',base:200,mult:1.50},
+{id:'damage',base:55,mult:1.32},{id:'fireRate',base:50,mult:1.45},
+{id:'speed',base:40,mult:1.45},{id:'maxHp',base:65,mult:1.30},
+{id:'armor',base:80,mult:1.35},{id:'bulletSpeed',base:60,mult:1.40},
+{id:'crit',base:160,mult:1.50},{id:'regen',base:120,mult:1.35},
 {id:'pierce',base:300,mult:1.70}
 ];
 const VIP_WEAPONS=[
@@ -3159,14 +3159,14 @@ const ABILITY_IDS=ABILITY_DEFS.map(a=>a.id);
 function getAbilityDef(id){ return ABILITY_DEFS.find(a=>a.id===id)||null; }
 /* ================= МАГАЗИН 2.0 (Э6): один экран =================
    Пять навыков танка с иконками и шкалами, снаряжение и арсенал.
-   Цены и максимумы — из SKILLS_TANK/SKILLS_SUPPLY (баланс не менялся). */
+   Цены и шаги прокачки — из SKILLS_TANK/SKILLS_SUPPLY, шкала — 12 сегментов. */
 const SHOP_BAR_SEGMENTS=12;
 const SHOP_SKILLS=['damage','speed','maxHp','armor','regen'];
 const SHOP_SKILL_ICONS={damage:'stat-damage',speed:'stat-speed',maxHp:'stat-hp',armor:'stat-armor',regen:'stat-regen'};
 const ABILITY_ICONS={dash:'ab-dash',shield:'ab-shield',salvo:'ab-salvo',repair:'ab-repair',mines:'ab-mine'};
 /* Пушки продаются сразу с 1-го сектора: на VK/OK — за голоса (VIP_WEAPONS),
    на Пикабу и локально — за монеты. Никаких требований по прогрессу. */
-const WEAPON_COIN_PRICE={mg:300,sniper:600,flame:900,rocket:1400,laser:2000};
+const WEAPON_COIN_PRICE={mg:400,sniper:900,flame:1200,rocket:2600,laser:4500};
 const gamepadState={
   connected:false, pads:[],
   menuFocus:0, shopItemFocus:0, shopFocusZone:'items',
@@ -3211,7 +3211,7 @@ let shopFromMap=false;
 /* Э11: rewarded-награды. sectorDoubleClaimed — «×2» один раз на экран итога,
    reviveUsedThisRun — «Возродиться» один раз за забег. */
 let lastFinishedSector=0, lastSectorCoinReward=0, sectorDoubleClaimed=false, reviveUsedThisRun=false;
-let level=1, wave=0, waveTotal=10, coins=1000, kills=0;
+let level=1, wave=0, waveTotal=10, coins=1200, kills=0;
 // Кампания v2: сектор, жизни, счётчик смертей и провал сектора.
 let sectorLives=SECTOR_LIVES, sectorDeaths=0, sectorFailed=false, shopHintShown=false;
 let waveDef=null;
@@ -3317,13 +3317,13 @@ function getPlayerPower(){ let p=0; for(const k in skillTree)p+=skillTree[k]||0;
 function getThreatLevel(){ return clamp(Math.round(level+wave*0.4+getPlayerPower()*0.10),1,10); }
 function getStats(){
   return {
-    dmgBonus:(skillTree.damage||0)*6+Math.round((relicBuff.damage||0)*25),
+    dmgBonus:(skillTree.damage||0)*8+Math.round((relicBuff.damage||0)*25),
     fireRateBonus:Math.round(((skillTree.fireRate||0)*1.5+(relicBuff.fireRate||0)*15)),
     speedBonus:Math.round((skillTree.speed||0)*6+(relicBuff.speed||0)*15),
-    hpBonus:(skillTree.maxHp||0)*15+(relicBuff.maxHp||0)*30,
-    armorBonus:Math.round((skillTree.armor||0)*3),
+    hpBonus:(skillTree.maxHp||0)*20+(relicBuff.maxHp||0)*30,
+    armorBonus:Math.round((skillTree.armor||0)*4),
     critBonus:Math.round(((skillTree.crit||0)*5+(relicBuff.crit||0)*10)),
-    regenBonus:((skillTree.regen||0)*0.3+(relicBuff.regen||0)*0.5).toFixed(1),
+    regenBonus:((skillTree.regen||0)*0.6+(relicBuff.regen||0)*0.5).toFixed(1),
     coinBonus:Math.round(((skillTree.coinBonus||0)*15+(relicBuff.coinBonus||0)*25)),
     pierceBonus:(skillTree.pierce||0)+(relicBuff.pierce||0),
     bulletSpdBonus:((skillTree.bulletSpeed||0)*0.3+(relicBuff.bulletSpeed||0)).toFixed(1)
@@ -4066,7 +4066,7 @@ class Tank{
     const boostM=this.effects.boost>0?1.3:1;
     const dashM=this.ab.dash>0?2:1;
     const wM=isInWater(this.x,this.y)?0.5:1; return 1.0*sM*rM*boostM*dashM*wM; }
-  get damage(){ const w=this.weapon; const base=w.damage+(skillTree.damage||0)*6;
+  get damage(){ const w=this.weapon; const base=w.damage+(skillTree.damage||0)*8;
     const furyM=this.effects.fury>0?1.5:1;
     return Math.round(base*(1+relicBuff.damage*0.25)*furyM); }
   get fireDelay(){
@@ -4101,7 +4101,7 @@ class Tank{
     }
     if(isFlame)sfxFlame(); else if(w.id==='rocket')sfxRocket(); else sfxShot(w.tier);
   }
-  takeDamageFromEnemy(dmg){ const armor=Math.min(0.7,(skillTree.armor||0)*0.03); return Math.max(1,Math.round(dmg*(1-armor))); }
+  takeDamageFromEnemy(dmg){ const armor=Math.min(0.7,(skillTree.armor||0)*0.04); return Math.max(1,Math.round(dmg*(1-armor))); }
   update(dt){
     if(!this.alive){
       if(this.respawnTimer>0)this.respawnTimer=Math.max(0,this.respawnTimer-dt/60);
@@ -4116,7 +4116,7 @@ class Tank{
     if(this.fireCooldown>0)this.fireCooldown-=dt;
     if(this.stunTimer>0)this.stunTimer-=dt;
     if(this.burstCooldown>0)this.burstCooldown-=dt;
-    const regenTotal=(skillTree.regen||0)*0.3+relicBuff.regen*0.5;
+    const regenTotal=(skillTree.regen||0)*0.6+relicBuff.regen*0.5;
     if(regenTotal>0&&this.hp<this.maxHp)this.hp=Math.min(this.hp+regenTotal*dt/60,this.maxHp);
     // Танковое управление (Э9): W/S — ход по текущему курсу, A/D — поворот
     // корпуса. Курс больше не задаётся вектором ввода: при реверсе он
@@ -4471,7 +4471,9 @@ function drawAbilityGlyph(c,id,x,y,s,color){
 }
 function getEnemyWeaponId(lv){
   if(getDifficulty()==='easy')return null;
-  if(lv>=6)return Math.random()<0.5?'rocket':'sniper';
+  // Ракеты — только с 8-го сектора; на 6–7 обычные враги со снайперкой/пулемётом.
+  if(lv>=8)return Math.random()<0.5?'rocket':'sniper';
+  if(lv>=6)return Math.random()<0.5?'sniper':'mg';
   if(lv>=4)return Math.random()<0.5?'sniper':'mg';
   if(lv>=2)return Math.random()<0.5?'mg':null;
   return null;
@@ -4522,7 +4524,7 @@ class EnemyTank{
       this.radius=t.radius;
     }
     const lvScale=level<=1?0.75:(level<=2?0.9:1+(level-1)*0.08);
-    if(isBoss){ const bossHp=Math.round((2000+(level-1)*334)*(hpMul||1)); this.hp=this.maxHp=bossHp; }
+    if(isBoss){ const bossHp=Math.round((1600+(level-1)*240)*(hpMul||1)); this.hp=this.maxHp=bossHp; }
     else { this.hp=this.maxHp=Math.round(t.hp*lvScale*hpMul); }
     this.speed=t.speed*(isBoss?0.6:1)*0.945;
     const earlyDmgMult=level<=1?0.75:level<=2?0.9:1.0;
@@ -4535,7 +4537,8 @@ class EnemyTank{
     this.weaponId=wId;
     const w=wId?WEAPONS.find(x=>x.id===wId):null;
     if(w){
-      this.damage=Math.round(w.damage*(isBoss?0.6:0.7)*earlyDmgMult*postLvDmgMult);
+      // Ракета обычного врага: 180×0.55 = 99 (было 126). Босс — 180×0.45 = 81.
+      this.damage=Math.round(w.damage*(isBoss?0.45:0.55)*earlyDmgMult*postLvDmgMult);
       this.shootDelay=Math.max(30,w.fireDelay*(isBoss?1.6:1.3));
       this.bulletSpeed=w.bulletSpeed||3;
     } else { this.bulletSpeed=2.8; this.shootDelay=Math.max(50,110-this.tierIdx*8); }
@@ -4548,7 +4551,7 @@ class EnemyTank{
     if(this.isFlanker){ this.speed*=1.15; this.flankRow=Math.random()<0.5?1:12; }
 
     const spookCount = enemies.filter(e => e && e.isSpook && e.hp > 0).length;
-    this.isSpook = !isBoss && spookCount < 2 && (forceType === 'spook' || (!isForced && wave>=7 && Math.random()<0.10));
+    this.isSpook = !isBoss && spookCount < 1 && (forceType === 'spook' || (!isForced && wave>=7 && Math.random()<0.10));
     if(this.isSpook){
       this.speed*=1.5; this.hp=this.maxHp=Math.max(20,Math.round(this.maxHp*0.5));
       this.weaponId='flame';
@@ -4561,22 +4564,25 @@ class EnemyTank{
       this.isFast=false; this.isFlanker=false;
     }
     const ptCount = enemies.filter(e => e && e.isPT && e.hp > 0).length;
-    this.isPT = !isBoss && !this.isSpook && ptCount < 3 && (forceType === 'pt' || (!isForced && wave>=8 && Math.random()<0.10));
+    this.isPT = !isBoss && !this.isSpook && ptCount < 2 && (forceType === 'pt' || (!isForced && wave>=8 && Math.random()<0.10));
     if(this.isPT){
       this.weaponId='sniper';
       const sw=WEAPONS.find(x=>x.id==='sniper');
       this.bulletSpeed=sw.bulletSpeed||14;
-      this.shootDelay=Math.max(40,Math.round(sw.fireDelay*1.5));
+      // Перезарядка 180 кадров (90×2), было 135.
+      this.shootDelay=Math.max(40,Math.round(sw.fireDelay*2));
       const baseDmg=t.dmg*earlyDmgMult*postLvDmgMult;
-      this.damage=Math.max(6,Math.round(baseDmg*3));
-      // ПТ-САУ выдерживает вдвое больше урона, чем обычный танк того же уровня.
-      this.hp=this.maxHp=Math.max(15,Math.round(t.hp*lvScale*2));
-      this.fireRange=2000; this.isFast=false; this.isFlanker=false;
+      this.damage=Math.max(6,Math.round(baseDmg*2));
+      // ПТ-САУ выдерживает в 1.35 раза больше урона, чем обычный танк того же уровня.
+      this.hp=this.maxHp=Math.max(15,Math.round(t.hp*lvScale*1.35));
+      // Дальность 900, не на всю карту (было 2000).
+      this.fireRange=900; this.isFast=false; this.isFlanker=false;
       this.color='#c8b878'; this.darkColor='#8a7a50';
     }
     const heavyCount = enemies.filter(e => e && e.isHeavy && e.hp > 0).length;
     this.isHeavy = !isBoss && !this.isSpook && !this.isPT && heavyCount < 2 && (forceType === 'heavy' || (wave>=6 && !isForced && Math.random()<0.10));
-    if(this.isHeavy){ this.hp=Math.round(this.hp*2); this.maxHp=this.hp; this.speed*=0.7; this.damage=Math.round(this.damage*2); this.shootDelay=Math.round(this.shootDelay*2.5); }
+    // Тяжёлый: ×1.4 к урону (ракета 99 → 139, потолок обычных врагов ≤140).
+    if(this.isHeavy){ this.hp=Math.round(this.hp*2); this.maxHp=this.hp; this.speed*=0.7; this.damage=Math.round(this.damage*1.4); this.shootDelay=Math.round(this.shootDelay*2.5); }
     this.isArtillery=false;
     this.hasFired=false; this.aimTimer=0; this.targetX=0; this.targetY=0; this.fireRange=0; this.volleyCooldown=300;
     if(!isBoss&&!this.isSpook&&!this.isPT&&!this.isArtillery&&wave===waveTotal-1&&Math.random()<0.5){
@@ -4621,7 +4627,7 @@ class EnemyTank{
       if(d<dC){ dC=d; cl=p; }
     }
     if(!cl){ return; }
-    const weaponRange=this.isPT?2000:600;
+    const weaponRange=this.isPT?900:600;
     if(dC<weaponRange&&hasLineOfFire(this.x,this.y,cl.x,cl.y)){
       canFire=true;
       tX=cl.x; tY=cl.y;
@@ -4716,7 +4722,7 @@ class EnemyTank{
     // Орудие у всех, кроме артиллерии, закреплено в корпусе:
     // отдельного turretAngle нет, выстрел идёт по bodyAngle.
     const dT=targetDistance;
-    const fireRange=this.isPT?2000:600;
+    const fireRange=this.isPT?900:600;
     const mayShootWall=!!cl&&!this.isPT&&!this.isArtillery;
     if((canFire||mayShootWall)&&aligned&&dT<fireRange&&this.shootCooldown<=0){
       const a=this.bodyAngle;
@@ -4741,14 +4747,16 @@ class EnemyTank{
     if(this.hasSecondGun&&canFire&&dT<550&&this.secondGunCooldown<=0){
       const a2=this.bodyAngle+(Math.random()-0.5)*0.3;
       const mz2=this.muzzleOffset();
-      enemyBullets.push(new Bullet(this.x+Math.cos(a2)*mz2,this.y+Math.sin(a2)*mz2,a2,4,Math.round(this.damage*0.4),'enemy',0,0,false,0,700,false));
-      this.secondGunCooldown=22; sfxShot(0);
+      // Вторая пушка: 22 урона и 40 кадров перезарядки (было 43 / 22).
+      enemyBullets.push(new Bullet(this.x+Math.cos(a2)*mz2,this.y+Math.sin(a2)*mz2,a2,4,Math.round(this.damage*0.27),'enemy',0,0,false,0,700,false));
+      this.secondGunCooldown=40; sfxShot(0);
     }
     if(this.isBoss&&canFire&&this.hp<this.maxHp*0.6&&this.volleyCooldown<=0&&dT<700){
       this.volleyCooldown=300;
       for(let k=-2;k<=2;k++){
         const a2=this.bodyAngle+k*0.25;
-        enemyBullets.push(new Bullet(this.x+Math.cos(a2)*(this.radius+6),this.y+Math.sin(a2)*(this.radius+6),a2,4,Math.round(this.damage*0.5),'enemy',0,0,false,0,900));
+        // Залп: 5×36 (было 5×54).
+        enemyBullets.push(new Bullet(this.x+Math.cos(a2)*(this.radius+6),this.y+Math.sin(a2)*(this.radius+6),a2,4,Math.round(this.damage*0.45),'enemy',0,0,false,0,900));
       }
       sfxShot(3);
     }
@@ -5038,7 +5046,7 @@ class TrainBoss{
     this.dir=1;
     this.speed=TRAIN_SPEED;
     this.radius=46; // только для указателя/крупных проверок, хитбокс — прямоугольник
-    this.maxHp=1800+playingSector*150;
+    this.maxHp=1650+playingSector*110;
     this.hp=this.maxHp;
     this.alive=true;
     this.color='#c0553a';
@@ -5095,13 +5103,13 @@ class TrainBoss{
   fireTurret(){
     const a=this.turretAngle;
     const mz=spriteMuzzle('turret',TRAIN_TURRET_HULL,20);
-    enemyBullets.push(new Bullet(this.turretX+Math.cos(a)*mz,this.turretY+Math.sin(a)*mz,a,6,12+playingSector,'enemy',0,1,false,0,700,false));
+    enemyBullets.push(new Bullet(this.turretX+Math.cos(a)*mz,this.turretY+Math.sin(a)*mz,a,6,10+playingSector,'enemy',0,1,false,0,700,false));
     this.turretCd=96; this.aimTimer=0;
     sfxShot(1);
   }
   fireLoco(){
     const a=0;
-    enemyBullets.push(new Bullet(this.x+TRAIN_HALF_LEN-8,TRAIN_LOCO_Y,a,9,14+playingSector,'enemy',0,1,false,0,700,false));
+    enemyBullets.push(new Bullet(this.x+TRAIN_HALF_LEN-8,TRAIN_LOCO_Y,a,9,12+playingSector,'enemy',0,1,false,0,700,false));
     this.locoCd=130;
     sfxShot(2);
   }
@@ -5234,7 +5242,7 @@ class ArtilleryShell{
   impact(){
     if(this.dead)return; this.dead=true; sfxArtilleryImpact();
     for(const p of players){ if(!p||!p.alive)continue; if(dist(this.tx,this.ty,p.x,p.y)<this.splashR+p.radius){ p.takeDamage(this.damage);
-      if(p.alive){ const d=getDifficulty(); const st=d==='easy'?120:d==='hard'?240:180; p.stunTimer=st; } } }
+      if(p.alive){ const d=getDifficulty(); const st=d==='easy'?120:d==='hard'?240:120; p.stunTimer=st; } } }
     for(let i=0;i<60;i++){ const a=Math.random()*Math.PI*2,r=Math.random()*this.splashR;
       particles.push(new Particle(this.tx+Math.cos(a)*r,this.ty+Math.sin(a)*r,5,i%2?'#ff8800':'#ffdd44',1.5,Math.cos(a)*3,Math.sin(a)*3)); }
     for(let i=0;i<20;i++)particles.push(new Particle(this.tx,this.ty,6,'#ff4400',2.0,rand(-4,4),rand(-6,-1)));
@@ -6198,7 +6206,7 @@ function shopBuySkill(s,card){
   }
   coins-=cost; skillTree[s.id]=lvl+1;
   sfxUpgrade(); sfxUi('confirm'); playUpgradeEffect();
-  if(s.id==='maxHp'&&gameRunning)players.forEach(p=>{ if(p&&p.maxHp!=null){ p.maxHp+=15; p.hp=Math.min(p.hp+15,p.maxHp); } });
+  if(s.id==='maxHp'&&gameRunning)players.forEach(p=>{ if(p&&p.maxHp!=null){ p.maxHp+=20; p.hp=Math.min(p.hp+20,p.maxHp); } });
   saveAll(); updateUI();
   if(card)updateShopCard(card,s);
   const seg=UI.shopBars&&UI.shopBars.querySelector('.shop-bar[data-skill="'+s.id+'"] .bar-seg[data-i="'+(lvl)+'"]');
@@ -7270,8 +7278,8 @@ function update(dt){
       }
     } else if(enemies.filter(e=>e.hp>0).length===0&&(!trainBoss||!trainBoss.alive)){
       spawning=false;
-      // Волна отбита: 40 + волна×8. После последней — итог сектора.
-      coins+=40+wave*8; stats.totalCoinsEarned+=40+wave*8;
+      // Волна отбита: 50 + волна×10. После последней — итог сектора.
+      coins+=50+wave*10; stats.totalCoinsEarned+=50+wave*10;
       updateUI();
       if(wave>=waveTotal){ sectorComplete(); return; }
       waveTimer=3;
@@ -7688,7 +7696,7 @@ function sectorComplete(){
   const cratesTotal=Math.max(2,crates.length);
   const cratesDone=cratesOpened>=2;
   const starCount=1+(noDeath?1:0)+(cratesDone?1:0);
-  const sectorReward=300+200*finished;
+  const sectorReward=350+230*finished;
   const starReward=starCount*150;
   lastFinishedSector=finished;
   lastSectorCoinReward=sectorReward+starReward;
@@ -8501,7 +8509,7 @@ function startSector(id){
   const p=new Tank(0,spot.x,spot.y,PLAYER_COLORS[0]);
   players=[p];
   // Аптечка: стартовый запас HP +25 за уровень, не выше максимума.
-  p.maxHp=100+(skillTree.maxHp||0)*15+(relicBuff.maxHp||0)*30+(skillTree.medkit||0)*25;
+  p.maxHp=100+(skillTree.maxHp||0)*20+(relicBuff.maxHp||0)*30+(skillTree.medkit||0)*25;
   p.hp=p.maxHp; p.alive=true; p.invincible=RESPAWN_INVINCIBLE;
   p.x=spot.x; p.y=spot.y; p.spawnX=p.x; p.spawnY=p.y;
   // Стартовый щит снабжения: 5 с за уровень, максимум 2 уровня.
@@ -8527,7 +8535,7 @@ function startSector(id){
   });
   canvas.focus();
 }
-function getStartCoins(){ return 1000; }
+function getStartCoins(){ return 1200; }
 function newCampaign(){
   lastDifficulty=selectedDifficulty; p1Control='kb';
   skillTree={}; [...SKILLS_TANK,...SKILLS_SUPPLY].forEach(s=>{ skillTree[s.id]=0; });
@@ -9346,14 +9354,14 @@ function runSelfTest(){
   sector=1; stars={}; unlockedWeapons={cannon:true}; currentWeaponIds=['cannon','cannon'];
   window.__weaponVotes=false; renderShopArsenal();
   add(weaponUsesVotes()===false,'арсенал: локально цена в монетах');
-  add(weaponCoinPrice('mg')===300&&weaponCoinPrice('sniper')===600&&weaponCoinPrice('flame')===900&&weaponCoinPrice('rocket')===1400&&weaponCoinPrice('laser')===2000,'арсенал: цены в монетах 300/600/900/1400/2000');
+  add(weaponCoinPrice('mg')===400&&weaponCoinPrice('sniper')===900&&weaponCoinPrice('flame')===1200&&weaponCoinPrice('rocket')===2600&&weaponCoinPrice('laser')===4500,'арсенал: цены в монетах 400/900/1200/2600/4500');
   add(weaponVotesPrice('mg')===1&&weaponVotesPrice('sniper')===1&&weaponVotesPrice('flame')===2&&weaponVotesPrice('rocket')===2&&weaponVotesPrice('laser')===3,'арсенал: цены в голосах 1/1/2/2/3');
   add(WEAPONS.every(w=>w.id==='cannon'||!unlockedWeapons[w.id]),'арсенал: с 1-го сектора все пушки ещё не куплены');
   const mgTile=document.querySelector('#shopArsenal .arsenal-btn[data-weapon="mg"]');
-  add(!!mgTile&&mgTile.classList.contains('locked')&&mgTile.textContent.indexOf('300')>=0,'арсенал: у пулемёта цена 300 монет');
+  add(!!mgTile&&mgTile.classList.contains('locked')&&mgTile.textContent.indexOf('400')>=0,'арсенал: у пулемёта цена 400 монет');
   const coinsBeforeWeapon=coins;
   add(buyWeaponCoins('mg',mgTile)===true,'арсенал: покупка за монеты проходит');
-  add(unlockedWeapons.mg===true&&coins===coinsBeforeWeapon-300,'арсенал: пушка открыта, 300 монет списаны');
+  add(unlockedWeapons.mg===true&&coins===coinsBeforeWeapon-400,'арсенал: пушка открыта, 400 монет списаны');
   add(currentWeaponIds[0]==='mg','арсенал: купленная пушка встаёт в слот');
   const coinsAfterWeapon=coins;
   add(buyWeaponCoins('mg',document.querySelector('#shopArsenal .arsenal-btn[data-weapon="mg"]'))===false&&coins===coinsAfterWeapon,'арсенал: повторная покупка не списывает монеты');
@@ -9471,6 +9479,59 @@ function runSelfTest(){
   add(SECTORS[4].boss==='train'&&SECTORS[8].boss==='siege'&&SECTORS[9].boss==='double','боссы: 5 — бронепоезд, 9 — siege, 10 — двойной twin');
   const bossWaveOk=[4,8,9].every(i=>SECTORS[i].waves.some(w=>w.boss));
   add(bossWaveOk,'боссы: в секторах 5, 9, 10 есть боссовая волна');
+  // 9б. Баланс v3: экономика, волны, прокачка, урон и лимиты врагов.
+  add(getStartCoins()===1200,'баланс: стартовая касса 1200 монет');
+  const wc=id=>SECTORS[id-1].waves.map(w=>w.count).join(',');
+  add(wc(6)==='5,5,5,6,6'&&wc(7)==='4,5,5,6,6'&&wc(8)==='5,5,6,6,6,7'&&wc(10)==='5,6,6,7,7,4',
+    'баланс: волны секторов 6/7/8/10 — новые счётчики (10-я боссовая — 4)');
+  const skl=id=>SKILLS_TANK.find(s=>s.id===id);
+  add(skl('damage').base===55&&skl('damage').mult===1.32&&skl('maxHp').base===65&&skl('maxHp').mult===1.30&&
+    skl('armor').base===80&&skl('armor').mult===1.35&&skl('regen').base===120&&skl('regen').mult===1.35,
+    'баланс: цена и рост damage/maxHp/armor/regen');
+  const bakSkillTree={...skillTree};
+  skillTree.damage=0; skillTree.maxHp=0; skillTree.armor=0; skillTree.regen=0;
+  const zeroStats=getStats();
+  skillTree.damage=1; skillTree.maxHp=1; skillTree.armor=1; skillTree.regen=1;
+  const oneStats=getStats();
+  add(oneStats.dmgBonus-zeroStats.dmgBonus===8&&oneStats.hpBonus-zeroStats.hpBonus===20&&
+    oneStats.armorBonus-zeroStats.armorBonus===4&&Math.abs(Number(oneStats.regenBonus)-Number(zeroStats.regenBonus)-0.6)<0.001,
+    'баланс: эффекты +8 урон / +20 HP / +4% броня / +0.6 реген');
+  skillTree={...bakSkillTree};
+  const bakLvl=level, bakEnemiesB=enemies, bakRnd=Math.random, bakDiff=lastDifficulty;
+  lastDifficulty='normal';
+  level=8; enemies=[]; Math.random=()=>0.1;
+  const ptProbe=new EnemyTank(0,0,4,false,1,'pt');
+  const ptHp=Math.round(ENEMY_TIERS[4].hp*(1+(8-1)*0.08)*1.35);
+  add(ptProbe.isPT&&ptProbe.hp===ptHp&&ptProbe.damage===Math.round(ENEMY_TIERS[4].dmg*2)&&ptProbe.shootDelay===180,
+    'баланс: ПТ HP×1.35, урон×2, кд 180, дальность 900 (в update)');
+  enemies=[]; for(let i=0;i<3;i++){ const e=new EnemyTank(0,0,4,false,1,'pt'); enemies.push(e); }
+  add(enemies.filter(e=>e.isPT).length===2,'баланс: ПТ не больше 2 одновременно');
+  enemies=[]; for(let i=0;i<2;i++){ const e=new EnemyTank(0,0,4,false,1,'spook'); enemies.push(e); }
+  add(enemies.filter(e=>e.isSpook).length===1,'баланс: призрак не больше 1 одновременно');
+  level=10; enemies=[]; Math.random=()=>0.1;
+  const heavyProbe=new EnemyTank(0,0,8,false,1,'heavy');
+  add(heavyProbe.isHeavy&&heavyProbe.damage===139&&heavyProbe.damage<=140,'баланс: тяжёлый с ракетой 139 урона (≤140)');
+  Math.random=()=>0.9;
+  const lv6a=getEnemyWeaponId(6), lv7a=getEnemyWeaponId(7), lv8a=getEnemyWeaponId(8);
+  Math.random=()=>0.1;
+  const lv6b=getEnemyWeaponId(6), lv7b=getEnemyWeaponId(7), lv8b=getEnemyWeaponId(8);
+  add(lv6a!=='rocket'&&lv7a!=='rocket'&&lv6b!=='rocket'&&lv7b!=='rocket'&&lv8a==='sniper'&&lv8b==='rocket',
+    'баланс: ракеты только с 8-го сектора (на 6–7 их нет)');
+  level=9; enemies=[]; Math.random=()=>0.1;
+  const bossProbe=new EnemyTank(0,0,9,true,1,null,'siege');
+  const bossHp=1600+(9-1)*240;
+  add(bossProbe.maxHp===bossHp&&bossProbe.damage===81,'баланс: босс HP 1600+(ур-1)×240, ракета 81');
+  const twinBossProbe=new EnemyTank(0,0,9,true,0.62,null,'twin');
+  add(twinBossProbe.maxHp===Math.round(bossHp*0.62),'баланс: twin — 62% общего HP');
+  add(Math.round(bossProbe.damage*0.27)===22&&Math.round(bossProbe.damage*0.45)===36,'баланс: вторая пушка 22, залп 5×36');
+  const bakSectorT=playingSector, bakBulletsT=enemyBullets;
+  playingSector=5; enemyBullets=[];
+  const trainProbe=new TrainBoss(500);
+  trainProbe.fireTurret(); trainProbe.fireLoco();
+  const trainDmg=enemyBullets.map(b=>b.damage);
+  add(trainProbe.maxHp===2200&&trainDmg[0]===15&&trainDmg[1]===17,'баланс: поезд HP 2200 на 5-м, башня 15, паровоз 17');
+  playingSector=bakSectorT; enemyBullets=bakBulletsT;
+  level=bakLvl; enemies=bakEnemiesB; Math.random=bakRnd; lastDifficulty=bakDiff;
   // Корпус босса — ровно 2× обычного врага; хитбокс = половина ширины спрайта.
   const siegeProbe=new EnemyTank(0,0,9,true,1,null,'siege');
   const twinProbe=new EnemyTank(0,0,9,true,0.62,null,'twin');
