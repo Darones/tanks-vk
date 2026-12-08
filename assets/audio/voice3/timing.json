@@ -1,0 +1,65 @@
+[
+  {
+    "scene": "intro",
+    "file": "f-1.ogg",
+    "role": "f-1",
+    "start": 0.0,
+    "dur": 2.186
+  },
+  {
+    "scene": "intro",
+    "file": "m-1.ogg",
+    "role": "m-1",
+    "start": 2.436,
+    "dur": 3.367
+  },
+  {
+    "scene": "intro",
+    "file": "f-2.ogg",
+    "role": "f-2",
+    "start": 6.253,
+    "dur": 2.682
+  },
+  {
+    "scene": "intro",
+    "file": "m-2.ogg",
+    "role": "m-2",
+    "start": 9.385,
+    "dur": 1.329
+  },
+  {
+    "scene": "intro",
+    "file": "f-3.ogg",
+    "role": "f-3",
+    "start": 10.965,
+    "dur": 1.89
+  },
+  {
+    "scene": "finale",
+    "file": "m-3.ogg",
+    "role": "m-3",
+    "start": 0.0,
+    "dur": 1.45
+  },
+  {
+    "scene": "finale",
+    "file": "f-4.ogg",
+    "role": "f-4",
+    "start": 1.7,
+    "dur": 1.899
+  },
+  {
+    "scene": "finale",
+    "file": "m-4.ogg",
+    "role": "m-4",
+    "start": 3.849,
+    "dur": 1.497
+  },
+  {
+    "scene": "finale",
+    "file": "f-5.ogg",
+    "role": "f-5",
+    "start": 5.596,
+    "dur": 1.508
+  }
+]
