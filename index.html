@@ -2969,293 +2969,410 @@ const SECTORS=[
   },
   {
     id:2, name:'Сосновая гать', short:'Гать', mapId:'swamp', boss:null,
-    waves:[
-      {count:3,tierMin:0,tierMax:2},
-      {count:4,tierMin:0,tierMax:2},
-      {count:4,tierMin:0,tierMax:2}
+    // Сектор 2 — болотный маршрут: извилистая колея, пятна жижи, настилы.
+    route:true,
+    start:{x:90,y:350}, exit:{x:2710,y:350},
+    waves:[],
+    crates:[{x:450,y:250},{x:2170,y:495}],
+    spawns:[{x:525,y:75},{x:75,y:325},{x:75,y:625},{x:2725,y:75}],
+    placed:[
+      {x:620,y:350,tier:0},
+      {x:680,y:220,tier:0,patrol:[{x:680,y:220},{x:680,y:480}]},
+      {x:920,y:520,tier:1},
+      {x:1100,y:300,tier:1,patrol:[{x:1050,y:300},{x:1250,y:300}]},
+      {x:1320,y:180,tier:0},
+      {x:1445,y:480,tier:2,patrol:[{x:1450,y:450},{x:1450,y:620}]},
+      {x:1700,y:350,tier:1},
+      {x:1855,y:270,tier:2,patrol:[{x:1755,y:270},{x:1955,y:270}]},
+      {x:2080,y:520,tier:1},
+      {x:2250,y:300,tier:2,patrol:[{x:2200,y:300},{x:2400,y:300}]},
+      {x:2450,y:450,tier:2},
+      {x:2555,y:220,tier:1,patrol:[{x:2505,y:220},{x:2650,y:200}]}
     ],
-    crates:[{x:225,y:175},{x:675,y:175}],
-    spawns:[{x:525,y:75},{x:75,y:325},{x:925,y:325},{x:525,y:625}],
     journal:'Гать вывела к просёлку: за деревьями уже слышен двигатель колонны.',
     star3:{id:'crates',text:'Оба груза'}
   },
   {
     id:3, name:'Мельница на отшибе', short:'Мельница', mapId:'mill', boss:null,
-    waves:[
-      {count:4,tierMin:1,tierMax:3},
-      {count:4,tierMin:1,tierMax:3},
-      {count:5,tierMin:1,tierMax:3},
-      {count:5,tierMin:1,tierMax:3}
+    // Сектор 3 — вытоптанное поле и кольцо мешков с проходами.
+    route:true,
+    start:{x:90,y:350}, exit:{x:2910,y:350},
+    waves:[],
+    crates:[{x:1500,y:350},{x:2700,y:200}],
+    spawns:[{x:525,y:75},{x:75,y:175},{x:75,y:625},{x:2925,y:75}],
+    placed:[
+      {x:600,y:350,tier:1},
+      {x:750,y:220,tier:1,patrol:[{x:750,y:220},{x:750,y:480}]},
+      {x:850,y:500,tier:1},
+      {x:1130,y:300,tier:2,patrol:[{x:1050,y:300},{x:1275,y:320}]},
+      {x:1355,y:620,tier:1},
+      {x:1500,y:180,tier:2},
+      {x:1500,y:520,tier:2,patrol:[{x:1500,y:470},{x:1500,y:620}]},
+      {x:1500,y:480,tier:1},
+      {x:1730,y:300,tier:2,patrol:[{x:1650,y:300},{x:1875,y:320}]},
+      {x:1950,y:520,tier:2},
+      {x:2220,y:250,tier:2,patrol:[{x:2130,y:250},{x:2350,y:250}]},
+      {x:2400,y:450,tier:2},
+      {x:2600,y:350,tier:2}
     ],
-    crates:[{x:275,y:175},{x:775,y:525}],
-    spawns:[{x:525,y:75},{x:75,y:275},{x:925,y:275},{x:525,y:625}],
     journal:'Мельницу обошли тихо. В подвале нашли карту с отмеченным мостом.',
     star3:{id:'crates',text:'Оба груза'}
   },
   {
     id:4, name:'Мост через Каменку', short:'Мост', mapId:'bridge', boss:null,
-    waves:[
-      {count:4,tierMin:1,tierMax:4},
-      {count:5,tierMin:1,tierMax:4},
-      {count:5,tierMin:1,tierMax:4},
-      {count:6,tierMin:1,tierMax:4}
+    // Сектор 4 — настоящая река поперёк маршрута и мост в две клетки.
+    route:true,
+    start:{x:90,y:350}, exit:{x:3510,y:350},
+    waves:[],
+    crates:[{x:500,y:300},{x:2750,y:600}],
+    spawns:[{x:525,y:75},{x:75,y:175},{x:75,y:625},{x:3525,y:75}],
+    placed:[
+      {x:600,y:350,tier:1},
+      {x:800,y:220,tier:1,patrol:[{x:750,y:220},{x:950,y:220}]},
+      {x:1000,y:500,tier:1},
+      {x:1200,y:200,tier:2,patrol:[{x:1100,y:200},{x:1360,y:270}]},
+      {x:1395,y:430,tier:2},
+      {x:1800,y:350,tier:2},
+      {x:2100,y:250,tier:2,patrol:[{x:2000,y:250},{x:2250,y:250}]},
+      {x:2230,y:500,tier:2},
+      {x:2500,y:350,tier:2},
+      {x:2750,y:200,tier:2,patrol:[{x:2650,y:200},{x:2850,y:200}]},
+      {x:3000,y:480,tier:2},
+      {x:3200,y:350,tier:2}
     ],
-    crates:[{x:375,y:225},{x:625,y:475}],
-    spawns:[{x:525,y:75},{x:75,y:175},{x:925,y:175},{x:525,y:675}],
     journal:'Мост за спиной. За Каменкой начинается территория бронепоезда.',
     star3:{id:'crates',text:'Оба груза'}
   },
   {
     id:5, name:'Разъезд-7', short:'Разъезд', mapId:'rails', boss:'train',
-    waves:[
-      {count:5,tierMin:2,tierMax:4},
-      {count:5,tierMin:2,tierMax:4},
-      {count:6,tierMin:2,tierMax:4},
-      {count:6,tierMin:2,tierMax:4},
-      {count:2,boss:true,tierMin:2,tierMax:4}
+    // Сектор 5 — две нитки рельсов на всю длину, в конце пути бронепоезд.
+    route:true,
+    start:{x:90,y:350}, exit:{x:3710,y:350}, bossTriggerX:2780,
+    waves:[],
+    crates:[{x:700,y:200},{x:3000,y:520}],
+    spawns:[{x:500,y:30},{x:75,y:175},{x:75,y:625},{x:3725,y:75}],
+    placed:[
+      {x:505,y:320,tier:2},
+      {x:650,y:420,tier:2,patrol:[{x:550,y:420},{x:750,y:420}]},
+      {x:900,y:280,tier:3,patrol:[{x:850,y:280},{x:1070,y:280}]},
+      {x:1100,y:450,tier:2},
+      {x:1500,y:350,tier:2},
+      {x:1630,y:200,tier:3,patrol:[{x:1600,y:200},{x:1805,y:220}]},
+      {x:1895,y:480,tier:3},
+      {x:2200,y:300,tier:3,patrol:[{x:2100,y:300},{x:2350,y:300}]},
+      {x:2450,y:420,tier:3},
+      {x:2700,y:250,tier:4,patrol:[{x:2600,y:250},{x:2800,y:250}]},
+      {x:2900,y:350,tier:4},
+      {x:3080,y:500,tier:4},
+      {x:3400,y:300,tier:4}
     ],
-    crates:[{x:275,y:225},{x:775,y:425}],
-    spawns:[{x:525,y:75},{x:75,y:175},{x:925,y:175},{x:525,y:625}],
     journal:'Бронепоезд горит за разъездом. Дорога на юг открыта — пока.',
     star3:{id:'crates',text:'Оба груза'}
   },
   {
     id:6, name:'Топливный склад', short:'Склад', mapId:'depot', boss:null,
-    waves:[
-      {count:5,tierMin:2,tierMax:5},
-      {count:5,tierMin:2,tierMax:5},
-      {count:5,tierMin:2,tierMax:5},
-      {count:6,tierMin:2,tierMax:5},
-      {count:6,tierMin:2,tierMax:5}
+    // Сектор 6 — бетонная площадка, цистерны, бочки и лужи масла.
+    route:true,
+    start:{x:90,y:350}, exit:{x:3510,y:350},
+    waves:[],
+    crates:[{x:600,y:250},{x:2580,y:495}],
+    spawns:[{x:575,y:75},{x:75,y:175},{x:75,y:625},{x:3525,y:75}],
+    placed:[
+      {x:500,y:350,tier:2},
+      {x:720,y:200,tier:2,patrol:[{x:625,y:220},{x:850,y:200}]},
+      {x:900,y:500,tier:2},
+      {x:1180,y:300,tier:3},
+      {x:1400,y:450,tier:3,patrol:[{x:1350,y:450},{x:1550,y:450}]},
+      {x:1700,y:200,tier:3},
+      {x:1800,y:520,tier:3},
+      {x:2100,y:350,tier:3},
+      {x:2280,y:250,tier:3,patrol:[{x:2250,y:250},{x:2425,y:230}]},
+      {x:2480,y:500,tier:3},
+      {x:2705,y:320,tier:4},
+      {x:3000,y:450,tier:4,patrol:[{x:2970,y:450},{x:3145,y:430}]},
+      {x:3200,y:350,tier:4}
     ],
-    crates:[{x:175,y:225},{x:825,y:475}],
-    spawns:[{x:525,y:75},{x:75,y:175},{x:925,y:175},{x:525,y:625}],
     journal:'Склад рванул так, что зарево видно с перевала.',
     star3:{id:'crates',text:'Оба груза'}
   },
   {
     id:7, name:'Туманный перевал', short:'Перевал', mapId:'pass', boss:null,
-    waves:[
-      {count:4,tierMin:3,tierMax:6},
-      {count:5,tierMin:3,tierMax:6},
-      {count:5,tierMin:3,tierMax:6},
-      {count:6,tierMin:3,tierMax:6},
-      {count:6,tierMin:3,tierMax:6}
+    // Сектор 7 — скалы с узкими проходами, туман и непроходимые обрывы.
+    route:true,
+    start:{x:90,y:350}, exit:{x:3710,y:350},
+    waves:[],
+    crates:[{x:500,y:300},{x:2900,y:495}],
+    spawns:[{x:525,y:75},{x:75,y:175},{x:75,y:625},{x:3770,y:100}],
+    placed:[
+      {x:550,y:350,tier:3},
+      {x:700,y:250,tier:3,patrol:[{x:650,y:250},{x:850,y:250}]},
+      {x:850,y:500,tier:3},
+      {x:1120,y:300,tier:3},
+      {x:1280,y:450,tier:4,patrol:[{x:1250,y:450},{x:1450,y:450}]},
+      {x:1600,y:350,tier:4},
+      {x:1800,y:250,tier:4},
+      {x:2100,y:500,tier:4,patrol:[{x:2020,y:500},{x:2175,y:520}]},
+      {x:2330,y:300,tier:4},
+      {x:2700,y:400,tier:4},
+      {x:3000,y:250,tier:5,patrol:[{x:2950,y:250},{x:3150,y:250}]},
+      {x:3300,y:350,tier:5}
     ],
-    crates:[{x:375,y:225},{x:625,y:475}],
-    spawns:[{x:525,y:125},{x:75,y:225},{x:925,y:225},{x:525,y:625}],
     journal:'В тумане встретили своих разведчиков — они дали координаты завода.',
     star3:{id:'crates',text:'Оба груза'}
   },
   {
     id:8, name:'Заброшенный завод', short:'Завод', mapId:'factory', boss:null,
-    waves:[
-      {count:5,tierMin:3,tierMax:7},
-      {count:5,tierMin:3,tierMax:7},
-      {count:6,tierMin:3,tierMax:7},
-      {count:6,tierMin:3,tierMax:7},
-      {count:6,tierMin:3,tierMax:7},
-      {count:7,tierMin:3,tierMax:7}
+    // Сектор 8 — бетонный лабиринт, конвейер, ящики и обломки.
+    route:true,
+    start:{x:90,y:350}, exit:{x:3710,y:350},
+    waves:[],
+    crates:[{x:700,y:350},{x:2900,y:300}],
+    spawns:[{x:500,y:30},{x:75,y:175},{x:75,y:625},{x:3725,y:75}],
+    placed:[
+      {x:520,y:350,tier:3},
+      {x:650,y:200,tier:3},
+      {x:725,y:475,tier:3,patrol:[{x:725,y:480},{x:950,y:500}]},
+      {x:1100,y:300,tier:4},
+      {x:1270,y:450,tier:4},
+      {x:1520,y:350,tier:4},
+      {x:1650,y:200,tier:4,patrol:[{x:1600,y:200},{x:1800,y:200}]},
+      {x:1920,y:500,tier:4},
+      {x:2070,y:300,tier:4},
+      {x:2330,y:350,tier:4},
+      {x:2520,y:200,tier:5,patrol:[{x:2445,y:180},{x:2650,y:200}]},
+      {x:2780,y:500,tier:5},
+      {x:3000,y:300,tier:5},
+      {x:3300,y:400,tier:5}
     ],
-    crates:[{x:425,y:225},{x:675,y:425}],
-    spawns:[{x:525,y:75},{x:75,y:125},{x:925,y:125},{x:525,y:625}],
     journal:'На заводе нашли топливо и снаряды. Осталось пройти минное поле.',
     star3:{id:'crates',text:'Оба груза'}
   },
   {
     id:9, name:'Минное поле', short:'Минное поле', mapId:'mines', boss:'siege',
-    waves:[
-      {count:6,tierMin:4,tierMax:8},
-      {count:6,tierMin:4,tierMax:8},
-      {count:7,tierMin:4,tierMax:8},
-      {count:7,tierMin:4,tierMax:8},
-      {count:8,tierMin:4,tierMax:8},
-      {count:6,boss:true,tierMin:4,tierMax:8}
+    // Сектор 9 — воронки, колючка и мины на земле; у выхода ждёт siege.
+    route:true,
+    start:{x:90,y:350}, exit:{x:3910,y:350}, bossTriggerX:3150,
+    bossAt:[{x:3600,y:350}],
+    waves:[],
+    crates:[{x:650,y:300},{x:3000,y:450}],
+    spawns:[{x:525,y:75},{x:75,y:175},{x:75,y:625},{x:3925,y:75}],
+    placed:[
+      {x:550,y:300,tier:4},
+      {x:700,y:450,tier:4},
+      {x:1000,y:350,tier:4,patrol:[{x:950,y:350},{x:1100,y:350}]},
+      {x:1200,y:200,tier:4},
+      {x:1450,y:500,tier:5},
+      {x:1650,y:300,tier:5,patrol:[{x:1600,y:300},{x:1750,y:300}]},
+      {x:1900,y:350,tier:5},
+      {x:2100,y:500,tier:5},
+      {x:2400,y:250,tier:5},
+      {x:2600,y:400,tier:5,patrol:[{x:2550,y:400},{x:2680,y:400}]},
+      {x:2900,y:300,tier:5},
+      {x:3100,y:500,tier:5},
+      {x:3350,y:350,tier:5},
+      {x:3550,y:450,tier:5}
     ],
-    crates:[{x:425,y:225},{x:675,y:475}],
-    spawns:[{x:525,y:75},{x:75,y:125},{x:925,y:125},{x:525,y:625}],
+    hazards:[
+      {x:450,y:380},{x:850,y:250},{x:950,y:550},{x:1250,y:400},
+      {x:1350,y:550},{x:1550,y:250},{x:1800,y:550},{x:1950,y:250},
+      {x:2220,y:400},{x:2350,y:250},{x:2530,y:350},{x:2750,y:500},
+      {x:2950,y:200},{x:3150,y:400},{x:3400,y:250},{x:3600,y:500}
+    ],
     journal:'Минное поле позади. Впереди — свои, совсем близко.',
     star3:{id:'crates',text:'Оба груза'}
   },
   {
     id:10, name:'Родной рубеж', short:'Рубеж', mapId:'front', boss:'double',
-    waves:[
-      {count:5,tierMin:4,tierMax:9},
-      {count:6,tierMin:4,tierMax:9},
-      {count:6,tierMin:4,tierMax:9},
-      {count:7,tierMin:4,tierMax:9},
-      {count:7,tierMin:4,tierMax:9},
-      {count:4,boss:true,tierMin:4,tierMax:9}
+    // Сектор 10 — брустверы, вышка и финальная арена с двойным боссом.
+    route:true,
+    start:{x:90,y:350}, exit:{x:4110,y:350}, bossTriggerX:3300,
+    bossAt:[{x:3820,y:300},{x:3820,y:400}],
+    waves:[],
+    crates:[{x:700,y:300},{x:3300,y:450}],
+    spawns:[{x:525,y:75},{x:75,y:175},{x:75,y:625},{x:4125,y:75}],
+    placed:[
+      {x:530,y:350,tier:4},
+      {x:695,y:230,tier:4,patrol:[{x:645,y:230},{x:870,y:250}]},
+      {x:950,y:500,tier:4},
+      {x:1105,y:320,tier:4},
+      {x:1350,y:450,tier:5,patrol:[{x:1275,y:470},{x:1430,y:450}]},
+      {x:1595,y:230,tier:5},
+      {x:1800,y:350,tier:5},
+      {x:2075,y:520,tier:5,patrol:[{x:1930,y:500},{x:2155,y:520}]},
+      {x:2320,y:300,tier:5},
+      {x:2480,y:450,tier:5},
+      {x:2750,y:350,tier:5},
+      {x:2930,y:250,tier:6,patrol:[{x:2920,y:250},{x:3075,y:230}]},
+      {x:3220,y:500,tier:6},
+      {x:3450,y:350,tier:6},
+      {x:3650,y:450,tier:6}
     ],
-    crates:[{x:425,y:225},{x:775,y:475}],
-    spawns:[{x:525,y:75},{x:75,y:175},{x:925,y:175},{x:525,y:625}],
     journal:'Рубеж пройден. Свои. Кампания окончена — осталось вернуться за звёздами.',
     star3:{id:'crates',text:'Оба груза'}
   }
 ];
 const MAPS={
-  hangar:{name:'Брошенный ангар',sparse:true,tiledGround:true,bushStyle:true,grid:[
+  hangar:{name:'Брошенный ангар',sparse:true,tiledGround:true,bushStyle:true,decor:{seed:11,grass:120,stones:36,stains:22,ruts:[{y:350,amp:10,wl:900,phase:0,from:120,to:2300}]},grid:[
     '................................................',
-    '........T.............T.................T.......',
-    '...T...........T.................T..............',
-    '.....T............T......T..........T...........',
-    '............T................T.............T....',
-    '..T...........................CC................',
+    '........T.............T.......T.........T.......',
+    '...T...........T.................T..........T...',
+    '.....T..T.........T......T..........T...........',
+    '........T...T................T...T.........T....',
+    '..T...........T...............CC................',
     '......CC.S.......CC...........CC................',
     '......CC.S.......CC.......SS.............CC.....',
     '....T................T.........T.......T.CC.....',
-    '................................................',
+    '..........T.................T...............T...',
     '......T.................T.................T.....',
     '..............T.................T...............',
-    '..........T........T........T........T.......T..',
-    '................................................'
+    '..........T........T....T...T........T.......T..',
+    '................................................',
   ]},
-  swamp:{name:'Сосновая гать',grid:[
-    'TT...T..TT..........',
-    'TT.....TTT..........',
-    '.T....TT..T.........',
-    '.T.B....T...........',
-    '.....B...TT.........',
-    'TT...T..........TT..',
-    'T.T..BB........T....',
-    'TT..BB.........T....',
-    '.T...BB.....T.......',
-    'T...TT.........TT...',
-    'TT.........BB.......',
-    '.T........BB....T...',
-    'T......T............',
-    '.T....T.......TT....'
+  swamp:{name:'Сосновая гать',sparse:true,tiledGround:true,bushStyle:true,logMix:0.45,decks:[{c:6,r:4,w:6,h:1},{c:12,r:9,w:7,h:1},{c:25,r:9,w:8,h:1},{c:33,r:3,w:7,h:1},{c:41,r:8,w:6,h:1}],decor:{seed:22,grass:180,stones:32,stains:30,mud:50,ruts:[{y:350,amp:70,wl:620,phase:0.7,from:90,to:2700}],tint:'rgba(70,88,58,0.10)'},grid:[
+    '........................................................',
+    '.................T.....T.TT..T...........T.T............',
+    '.T...........T.......WWWWW...............T......WWWW....',
+    '.T.T...WWWW..........WWWWW.T..TT..WWWWWW..T.....WWWW....',
+    '.......WWWW.TT..........B..T..T...WWWWWWT...............',
+    '............T...WWWT.......T.WW....T....BB.T......T.....',
+    '..........BB..........................WW................',
+    '........................................................',
+    '..................B..............B......................',
+    '.........WWWT......T.......T.......T......WTWWW...T.....',
+    '.............WWWWW.......TWWWWWW..........WWWWW..T.WWW..',
+    '....T........WWWWW..T.....WWWWWWT......TT..........T....',
+    '...............T...T...T......T.T...............T.....T.',
+    '........................................................',
   ]},
-  mill:{name:'Мельница на отшибе',grid:[
-    '..BB..........BB....',
-    '.....BBBB..BBBB.....',
-    '...BB..........BB...',
-    '..BB............BB..',
-    '..B..............B..',
-    '..B..............B..',
-    '....................',
-    '....................',
-    '..B..............B..',
-    '..B..............B..',
-    '..BB............BB..',
-    '...BB..........BB...',
-    '.....BBBB..BBBB.....',
-    '..BB..........BB....'
+  mill:{name:'Мельница на отшибе',sparse:true,tiledGround:true,bushStyle:true,decor:{seed:33,grass:170,stones:30,stains:24,ruts:[{y:350,amp:26,wl:1100,phase:1.2,from:90,to:2900}]},grid:[
+    '............................................................',
+    '....CCC.....................T............T...BT.............',
+    '....CCBB......K........T........T...................K....T..',
+    '......BB.T......T.........AAA...AAA.TT.......T......T.......',
+    '....K.....T.B...BT......AAAAA...AAAAA.......................',
+    '...K.T.....T...........AAA.........AAA...B.B......K.........',
+    '.......T................A...........A.......................',
+    '............T...........A...........A.......T...............',
+    '........................A...........A.....T.................',
+    '.............T...TB....AAA.........AAA.................T....',
+    '..K.....................AAAAA...AAAAA.....T.........K.......',
+    '..........................AAA...AAA..T....T..TTT......T.....',
+    '.....T...B.......K.K..................................K.....',
+    '............................................................',
   ]},
-  bridge:{name:'Мост через Каменку',grid:[
-    '....................',
-    '..BB............BB..',
-    '..BB............BB..',
-    '....................',
-    '....BB........BB....',
-    '....................',
-    'WWWWWWWWW..WWWWWWWWW',
-    'WWWWWWWWW..WWWWWWWWW',
-    '....CC........CC....',
-    '....CC........CC....',
-    '....................',
-    '..B..............B..',
-    '....................',
-    '....................'
+  bridge:{name:'Мост через Каменку',sparse:true,tiledGround:true,bushStyle:true,waterSolid:true,bridge:{c0:34,c1:37,r0:6,r1:7},decor:{seed:44,grass:170,stones:50,stains:22,ruts:[{y:350,amp:5,wl:1400,phase:0,from:90,to:3500}]},grid:[
+    '..................................WWWW..................................',
+    '.............T....................WWWWT....................T.........T..',
+    '...............T.........BBBBB..T.WWWW........T...T..CC.......T.........',
+    '......T..................BBBBB.BBTWWWWT.......C.B.......................',
+    '........................TBBBBB.BB.WWWW.T.......................CCT......',
+    '..................................WWWW..................................',
+    '........................................................................',
+    '................................T.......................................',
+    '.................................TWWWWT.................................',
+    '.........................CCCCC.BB.WWWW.T..........................BC....',
+    '.........................CCCCC.BB.WWWWT......C.B..........CB............',
+    '......T.....T..........T.CCCCC...TWWWW.......T..........................',
+    '................................T....................T..................',
+    '.................................T....T.................................',
   ]},
-  rails:{name:'Разъезд-7',tiledGround:true,track:{y:358,gauge:76,sleeper:50},grid:[
-    '...TT.......TT......',
-    '..TT..........TT....',
-    '..SSSS....BB..CCCC..',
-    '....................',
-    '....................',
-    '....................',
-    '....................',
-    '....................',
-    '..SSSS....SS........',
-    '....BB....BB........',
-    '..SSSS....CCCC......',
-    '..C..............C..',
-    '..BB..........BB....',
-    '...CC..........CC...'
+  rails:{name:'Разъезд-7',sparse:true,tiledGround:true,bushStyle:true,track:{y:358,gauge:76,sleeper:50},decor:{seed:55,grass:120,stones:40,stains:26,ruts:[{y:430,amp:8,wl:900,phase:0.3,from:90,to:3700}]},grid:[
+    '............................................................................',
+    '........SSSS...SSSSS.............SSSSSS.............SSSSS...................',
+    '........SSSS...SSSSS....CCCC.....SSSSSS....CCCC.....SSSSS.....SSSS...T......',
+    '...............SSSSS....CCCC.....SSSSSS....CCCC.....SSSSS.....SSSS..........',
+    '........CCCC.......B....................K..................B................',
+    '...K....CCCC........K............................K...........T..............',
+    '............................................................................',
+    '............................................................................',
+    '....................................T................................B......',
+    '..........T............................................K....................',
+    '...............CCCCC....SSSS.....SSSSSS....CCCC.....CCCCC.....SSSS..........',
+    '...............CCCCC....SSSS.....SSSSSS....CCCC.....CCCCC.....SSSS..........',
+    '...............CCCCC.............SSS................CCCCC...................',
+    '............................................................................',
   ]},
-  depot:{name:'Топливный склад',grid:[
-    '..BB............BB..',
-    '....................',
-    '..BB................',
-    '....................',
-    '.....SSS...SSS......',
-    '.....SSS...SSS......',
-    '.....SSS...SSS......',
-    '....................',
-    '....................',
-    '......CCCCCC........',
-    '......CCCCCC........',
-    '....................',
-    '..BB..........BB....',
-    '..BB..........BB....'
+  depot:{name:'Топливный склад',sparse:true,tiledGround:true,bushStyle:true,pad:{c:6,r:1,w:60,h:12},decor:{seed:66,grass:60,stones:26,stains:18,oil:36,ruts:[{y:420,amp:12,wl:800,phase:0.6,from:90,to:3500}]},grid:[
+    '........................................................................',
+    '...T......R.......K.........SSS...................SSS..........TT.......',
+    '.RT.......SSS..T..SSS.......SSS........SSS........SSS.......SSS.........',
+    '..........SSS.....SSS..........R.......SSS...R.......R......SSS.........',
+    '.............R.......R....................R...K..R.............RK.......',
+    '......SSSSS..SSSSSSSSS..SSSSSSSSS..SSSSSSSSS..SSSSSSSSS..SSSSSSSSS......',
+    '...............R.............R..........................................',
+    '........................................................................',
+    '.......R.R...............................R..............................',
+    '........R.SSS......SSS.................SSS................R..SSS........',
+    '..........SSS......SSS......SSS........SSS........SSS........SSS........',
+    '.............R........R...T.SSS...........R.T.T...SSS.......T...R.....T.',
+    '....................T..........R.....................R..T....T..........',
+    '........................................................................',
   ]},
-  pass:{name:'Туманный перевал',grid:[
-    '.CCC...........CCC..',
-    '..CC............CC..',
-    '.CC..............CC.',
-    '..CC....CC......CC..',
-    '..CC...............C',
-    '.CC...............C.',
-    '....................',
-    '...CC....CC....CC...',
-    '....................',
-    '..C..............C..',
-    '.CC..............CC.',
-    '..CCC..........CCC..',
-    '..CC..........CC....',
-    'CCC.............CCC.'
+  pass:{name:'Туманный перевал',sparse:true,tiledGround:true,bushStyle:true,fog:true,decor:{seed:77,grass:90,stones:52,stains:18,ruts:[{y:350,amp:14,wl:900,phase:1.0,from:90,to:3700}],tint:'rgba(150,168,176,0.08)'},grid:[
+    '............................................................................',
+    '...CCCCCCC...CCCCCC....CCCCCCCC.....CCCCCCC....CCCCCCCC....CCCCCCC...CCCCCC.',
+    '...CCCCCCC...CCCCCC....CCCCCCCC.....CCCCCCC....CCCCCCCC....CCCCCCC...CCCCCC.',
+    '...CCCCCCC...CCCCCC....CCCCCCCC.....CCCCCCC....CCCCCCCC....CCCCCCC...CCCCCC.',
+    '.....................C...........CC............C.................CC..C......',
+    '.........C...........C...........CC.........C..C....CC...C..................',
+    '................CC...C..............................CC......................',
+    '............................................................T...............',
+    '...........T..............CC........T....CCC...............TCC.T............',
+    '.C........................T................C........................C.......',
+    '...C...CCCCCCCCC...CCCCCCCC....CCCCCCCCC....CCCCCCCC.C..CCCCCCCCC...CCCCCCC.',
+    '.......CCCCCCCCC...CCCCCCCC....CCCCCCCCC....CCCCCCCC....CCCCCCCCC...CCCCCCC.',
+    '.......CCCCCCCCC...CCCCCCCC....CCCCC........CCCCCCCC....CCCCCCCCC...CCCCCCC.',
+    '............................................................................',
   ]},
-  factory:{name:'Заброшенный завод',grid:[
-    '....................',
-    '....CC.....CC...CC..',
-    '....CC.....CC...CC..',
-    '..CC...CC.C...CC....',
-    '.....CC....CC.......',
-    '..CC...........CC...',
-    '....................',
-    '..CCCC....SSSS......',
-    '....................',
-    '....CC....CC....CC..',
-    '....CC....CC....CC..',
-    '..CC..........CC....',
-    '....................',
-    '..CC..........CC....'
+  factory:{name:'Заброшенный завод',sparse:true,tiledGround:true,bushStyle:true,conveyor:{c:10,r:4,w:52,h:1},decor:{seed:88,grass:60,stones:34,stains:24,oil:20,ruts:[{y:350,amp:10,wl:1000,phase:0.2,from:90,to:3700}],tint:'rgba(90,80,60,0.06)'},grid:[
+    '............................................................................',
+    '.......CCCCCCCCCC..B.CCCCCCCCCCCC....CCCCCCCCCC....CCCCCCCCCCCCCCCCCCCC..T..',
+    '.......CCCCCCCCCC....CCCCCCCCCCCC....CCCCCCCCCC....CCCCCCCCCCCCCCCCCCCC.....',
+    '..................CC..........T..........CC................CC...............',
+    '.......CCC........CC.......CCC...........CC....CCC.........CC..K..BCCC......',
+    '..K....CCC..S...S...S...S..CCC..S...S...S...S..CCC.................CCC......',
+    '.......CCC.................CCC.T...............CCC.................CCC......',
+    '............................................................................',
+    '.........K.....CCC.................CCC.........B........CCC.................',
+    '.....K.....CC..CCCT.S.B.S...S...S..CCC..S...CC..S.......CCC.................',
+    '..............KCCC...........T..K..CCC..T...............CCC.................',
+    '.......CCCCCCCCCCCC....CCCCCCCCC....CCCCCCCCCCCCB...CCCCCCCCCC....K..B...K..',
+    '.......CCCCCCCCCCCC....CCCCCCCCC........CCCCCCCC....CCCCCCCCCC..............',
+    '............................................................................',
   ]},
-  mines:{name:'Минное поле',grid:[
-    '....C.....C.....C...',
-    '....TTTTT...C.......',
-    '..C...........C.....',
-    '.......C.....C..TT..',
-    '...C........C...C...',
-    '............TTTTT..C',
-    '....C........C......',
-    '.........C......C...',
-    '..C....C.....C......',
-    '......C...........C.',
-    '...C.......C..TTTT..',
-    '.........C......C...',
-    '....C.........C.....',
-    '........C...........'
+  mines:{name:'Минное поле',sparse:true,tiledGround:true,bushStyle:true,decor:{seed:99,grass:90,stones:50,stains:30,craters:30,ruts:[{y:350,amp:24,wl:700,phase:0.9,from:90,to:3900}],tint:'rgba(110,80,55,0.07)'},grid:[
+    '................................................................................',
+    '..........T.CCCC..TT.................AAAAA..B.......T.....CCCC..................',
+    '.........N..CCCC..........B..........AAAAA................CCCC..................',
+    '..............C...TC............................................................',
+    '....B.......NNNNNN...NNNNNN..CNNNN..............NNNNNN...NNNNNN...NNNN..........',
+    '....T...............................T..........................N................',
+    '.........C.........................................B............................',
+    '..................................N....N........................................',
+    '..........T................................B..........B............B............',
+    '................................................................................',
+    '............NNNNNN..BNNNNNN...NNNN.....N........NNNNNN...NNNNNNBN.NNNN..........',
+    '.....T...............C......N...............................B...................',
+    '........................CCCCC..................AAAAA....C.........CCCC..........',
+    '........................CCCCC..................AAAAA..............CCCC..........',
   ]},
-  front:{name:'Родной рубеж',grid:[
-    '....................',
-    '....BBBB....BBBB....',
-    '..BB............BB..',
-    '..BB.....BB.....BB..',
-    '..B..............B..',
-    '.B................B.',
-    '....................',
-    '....................',
-    '.B................B.',
-    '.BB..............BB.',
-    '..BB............BB..',
-    '...BB..........BB...',
-    '.....BBBB..BBBB.....',
-    '....................'
+  front:{name:'Родной рубеж',sparse:true,tiledGround:true,bushStyle:true,decor:{seed:101,grass:130,stones:42,stains:28,ruts:[{y:350,amp:20,wl:800,phase:0.4,from:90,to:4100}]},grid:[
+    '....................................................................................',
+    '..............B.................K.............................CCC..........B........',
+    '...........................T..................................CSC....B..............',
+    '...................T........................B...K.............CCC....AAA...AAA......',
+    '...............AA...AA....K.......AA...AA.............AA...AA.....AAAAAA...AAAAAA...',
+    '............AAAA.....AAAA.....AAAAA.....AAAAA.T....AAAA..K..AAAA.A..................',
+    '...........AAA.K.......AAA...AAA...........AAA....AAA.........AAAA..................',
+    '...................T................................................................',
+    '...........AAA.........AAA...AAA...........AAA....AAA.........AAAA..................',
+    '..T......K..AAAA.....AAAA.....AAAAA.....AAAAA...K..AAAA.....AAAA.A..................',
+    '...............AA...AA............AA...AA.............AA...AA.T.....................',
+    '............B.................B...................................T..AAA...AAA......',
+    '..............K........K...............................................B.........K..',
+    '....................................................................................',
   ]}
-};
-const SKILLS_TANK=[
+};const SKILLS_TANK=[
 {id:'damage',base:55,mult:1.32},{id:'fireRate',base:50,mult:1.45},
 {id:'speed',base:40,mult:1.45},{id:'maxHp',base:65,mult:1.30},
 {id:'armor',base:80,mult:1.35},{id:'bulletSpeed',base:60,mult:1.40},
@@ -3375,6 +3492,9 @@ let sectorLives=SECTOR_LIVES, sectorDeaths=0, sectorFailed=false, shopHintShown=
 let waveDef=null;
 let relicPicked=false, ngPlusOffer=false;
 let tiles=[], brickHp=[], concreteHp=[];
+// cellArt — исходный символ карты для клетки: по нему рисуем разные пропсы
+// (куст/бревно/мешок/бочка/ящик/колючка), не добавляя новых типов TILE.
+let cellArt=null, waterSolid=false;
 let mapVersion=0; // ++ при loadMap — повод перерисовать кэш статики карты
 let enemies=[], bullets=[], enemyBullets=[], particles=[], floaters=[], powerups=[], laserBeams=[], damageNumbers=[];
 let wrecks=[]; // Э10: остовы уничтоженных врагов (не враги: не стреляют, не дают монет)
@@ -3382,6 +3502,8 @@ let wrecks=[]; // Э10: остовы уничтоженных врагов (не
 let trainBoss=null;
 let crates=[], cratesOpened=0;
 let mines=[];
+// Мины-ловушки сектора 9 и босс маршрута (5/9/10): отдельно от способности «мины».
+let groundMines=[], routeBossSpawned=false, routeBossCleared=false;
 let abilityCd=[0,0];
 // ?crates=N — только для кадров/отладки: считает N грузов собранными в секторе.
 const FORCE_CRATES=Math.max(0,Math.min(2,Math.round(Number(new URLSearchParams(location.search).get('crates'))||0)));
@@ -3495,34 +3617,46 @@ function loadMap(mapId){
   const def=MAPS[mapId];
   if(!def||!Array.isArray(def.grid)){ log('loadMap: неизвестная карта', mapId); return false; }
   // Размер мира — из самой карты: 48×14 = 2400×700 у длинного сектора 1,
-  // 20×14 = 1000×700 у остальных. Все системы читают W/H/COLS/ROWS.
+  // 56…84×14 = 2800…4200×700 у маршрутов 2-10. Все системы читают W/H/COLS/ROWS.
   const cols=def.grid[0].length||COLS, rows=def.grid.length||ROWS;
   COLS=cols; ROWS=rows; W=COLS*TILE_SIZE; H=ROWS*TILE_SIZE;
+  // Глубокая вода (река на 4-м) непроходима для танков, но мост остаётся сушей.
+  waterSolid=!!def.waterSolid;
   const baseBrick=2;
   tiles=Array.from({length:ROWS},()=>Array(COLS).fill(TILE.EMPTY));
+  cellArt=Array.from({length:ROWS},()=>Array(COLS).fill('.'));
   brickHp=Array.from({length:ROWS},()=>Array(COLS).fill(0));
   concreteHp=Array.from({length:ROWS},()=>Array(COLS).fill(0));
   for(let j=0;j<ROWS;j++){
     const row=def.grid[j]||'';
     for(let i=0;i<COLS;i++){
       const ch=row[i]||'.';
+      cellArt[j][i]=ch;
       if(ch==='B'){ tiles[j][i]=TILE.BRICK; brickHp[j][i]=baseBrick; }
-      else if(ch==='S'){ tiles[j][i]=TILE.STEEL; }
+      else if(ch==='S'||ch==='A'||ch==='R'||ch==='K'){ tiles[j][i]=TILE.STEEL; }
       else if(ch==='W'){ tiles[j][i]=TILE.WATER; }
-      else if(ch==='T'){ tiles[j][i]=TILE.TREE; }
+      else if(ch==='T'||ch==='N'){ tiles[j][i]=TILE.TREE; }
       else if(ch==='C'){ tiles[j][i]=TILE.CONCRETE; concreteHp[j][i]=5; }
     }
   }
   mapVersion++;
   return true;
 }
-function isMapCharPassable(ch){ return ch==='.'||ch==='W'||ch==='T'; }
+// Проходимость по символу карты: мешки/цистерны/бочки/ящики — укрытия,
+// T и N (куст/колючка) — только антураж, вода непроходима при waterSolid.
+function mapCharBlocks(ch,def){
+  if(ch==='B'||ch==='S'||ch==='C'||ch==='A'||ch==='R'||ch==='K')return true;
+  if(ch==='W')return !!(def&&def.waterSolid);
+  return false;
+}
+function isMapCharPassable(ch,def){ return !mapCharBlocks(ch,def); }
 function validateMaps(){
   const errors=[];
   for(const id in MAPS){
     const def=MAPS[id], grid=def.grid;
     if(!Array.isArray(grid)||grid.length<1){ errors.push(id+': нет сетки'); continue; }
     const rows=grid.length, cols=(typeof grid[0]==='string')?grid[0].length:0;
+    const routeMap=SECTORS.some(s=>s.mapId===id&&s.route);
     const centerCells=[[Math.floor(cols/2)-1,Math.floor(rows/2)],[Math.floor(cols/2),Math.floor(rows/2)],
       [Math.floor(cols/2)-1,Math.floor(rows/2)-1],[Math.floor(cols/2),Math.floor(rows/2)-1],
       [Math.floor(cols/2)-1,Math.floor(rows/2)+1],[Math.floor(cols/2),Math.floor(rows/2)+1]];
@@ -3533,20 +3667,24 @@ function validateMaps(){
     if(!shapeOk)continue;
     for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
       const ch=grid[j][i];
-      if('BSWTC.'.indexOf(ch)<0){ errors.push(id+': неизвестный символ "'+ch+'" в '+i+','+j); }
+      if('BSWTCARKN.'.indexOf(ch)<0){ errors.push(id+': неизвестный символ "'+ch+'" в '+i+','+j); }
       if(ch!=='.')cover++;
     }
-    // Обычные карты держат плотность укрытий 15–22%. Длинный обучающий
-    // маршрут разреженный: кусты/камни точечные, а не ковёр.
+    // Обычные карты держат плотность укрытий 15–22%. Длинные маршруты
+    // разреженные: кусты/камни точечные, а не ковёр.
     if(!def.sparse){
       const pct=Math.round(cover/(rows*cols)*1000)/10;
       if(pct<15||pct>22)errors.push(id+': плотность укрытий '+pct+'% (нужно 15-22%)');
     }
     // Низ 2×2 в центре держим свободным: запасная площадка для респавна.
-    for(const [i,j] of [[Math.floor(cols/2)-1,rows-2],[Math.floor(cols/2),rows-2],[Math.floor(cols/2)-1,rows-1],[Math.floor(cols/2),rows-1]]){
-      if(!isMapCharPassable(grid[j][i]))errors.push(id+': низ 2×2 занят '+i+','+j);
+    // У маршрутов центр может быть занят рекой или скалой — там респавн ищет
+    // любую свободную клетку (findRespawnPoint), поэтому правило не нужно.
+    if(!routeMap){
+      for(const [i,j] of [[Math.floor(cols/2)-1,rows-2],[Math.floor(cols/2),rows-2],[Math.floor(cols/2)-1,rows-1],[Math.floor(cols/2),rows-1]]){
+        if(mapCharBlocks(grid[j][i],def))errors.push(id+': низ 2×2 занят '+i+','+j);
+      }
     }
-    const start=centerCells.find(([i,j])=>isMapCharPassable(grid[j][i]));
+    const start=centerCells.find(([i,j])=>isMapCharPassable(grid[j][i],def));
     if(!start){ errors.push(id+': центр карты полностью закрыт'); continue; }
     const seen=new Set([start[0]+','+start[1]]);
     const queue=[start];
@@ -3555,14 +3693,14 @@ function validateMaps(){
       for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){
         const ni=i+di,nj=j+dj;
         if(ni<0||ni>=cols||nj<0||nj>=rows)continue;
-        if(!isMapCharPassable(grid[nj][ni]))continue;
+        if(!isMapCharPassable(grid[nj][ni],def))continue;
         const k=ni+','+nj;
         if(seen.has(k))continue;
         seen.add(k); queue.push([ni,nj]);
       }
     }
     for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
-      if(isMapCharPassable(grid[j][i])&&!seen.has(i+','+j))errors.push(id+': замкнутый карман '+i+','+j);
+      if(isMapCharPassable(grid[j][i],def)&&!seen.has(i+','+j))errors.push(id+': замкнутый карман '+i+','+j);
     }
     let edgeTop=false,edgeBottom=false,edgeLeft=false,edgeRight=false;
     for(let i=0;i<cols;i++){
@@ -3584,13 +3722,13 @@ function validateMaps(){
       if(sec.spawns.length<3||sec.spawns.length>4)errors.push('сектор '+sec.id+': точек спавна '+sec.spawns.length+', нужно 3-4');
       for(const p of sec.crates){
         const i=Math.floor(p.x/TILE_SIZE),j=Math.floor(p.y/TILE_SIZE);
-        if(i<0||i>=cols||j<0||j>=rows||!isMapCharPassable(grid[j][i]))errors.push('сектор '+sec.id+': груз вне прохода '+i+','+j);
+        if(i<0||i>=cols||j<0||j>=rows||!isMapCharPassable(grid[j][i],def))errors.push('сектор '+sec.id+': груз вне прохода '+i+','+j);
         else if(grid[j][i]==='W')errors.push('сектор '+sec.id+': груз в воде '+i+','+j);
         else if(!seen.has(i+','+j))errors.push('сектор '+sec.id+': груз отрезан '+i+','+j);
       }
       for(const p of sec.spawns){
         const i=Math.floor(p.x/TILE_SIZE),j=Math.floor(p.y/TILE_SIZE);
-        if(i<0||i>=cols||j<0||j>=rows||!isMapCharPassable(grid[j][i]))errors.push('сектор '+sec.id+': спавн вне прохода '+i+','+j);
+        if(i<0||i>=cols||j<0||j>=rows||!isMapCharPassable(grid[j][i],def))errors.push('сектор '+sec.id+': спавн вне прохода '+i+','+j);
         else if(!seen.has(i+','+j))errors.push('сектор '+sec.id+': спавн отрезан '+i+','+j);
       }
       if(sec.route){
@@ -3598,17 +3736,25 @@ function validateMaps(){
           const p=sec[key];
           if(!p){ errors.push('сектор '+sec.id+': нет '+key); continue; }
           const i=Math.floor(p.x/TILE_SIZE),j=Math.floor(p.y/TILE_SIZE);
-          if(i<0||i>=cols||j<0||j>=rows||!isMapCharPassable(grid[j][i]))errors.push('сектор '+sec.id+': '+key+' вне прохода '+i+','+j);
+          if(i<0||i>=cols||j<0||j>=rows||!isMapCharPassable(grid[j][i],def))errors.push('сектор '+sec.id+': '+key+' вне прохода '+i+','+j);
           else if(!seen.has(i+','+j))errors.push('сектор '+sec.id+': '+key+' отрезан '+i+','+j);
         }
-        if(!Array.isArray(sec.placed)||sec.placed.length<6||sec.placed.length>8)errors.push('сектор '+sec.id+': расставлено врагов '+((sec.placed&&sec.placed.length)||0)+', нужно 6-8');
+        if(!Array.isArray(sec.placed)||sec.placed.length<6||sec.placed.length>16)errors.push('сектор '+sec.id+': расставлено врагов '+((sec.placed&&sec.placed.length)||0)+', нужно 6-16');
         for(const e of (sec.placed||[])){
           const i=Math.floor(e.x/TILE_SIZE),j=Math.floor(e.y/TILE_SIZE);
-          if(i<0||i>=cols||j<0||j>=rows||!isMapCharPassable(grid[j][i]))errors.push('сектор '+sec.id+': враг вне прохода '+i+','+j);
+          if(i<0||i>=cols||j<0||j>=rows||!isMapCharPassable(grid[j][i],def))errors.push('сектор '+sec.id+': враг вне прохода '+i+','+j);
           for(const w of (e.patrol||[])){
             const wi=Math.floor(w.x/TILE_SIZE),wj=Math.floor(w.y/TILE_SIZE);
-            if(wi<0||wi>=cols||wj<0||wj>=rows||!isMapCharPassable(grid[wj][wi]))errors.push('сектор '+sec.id+': точка патруля вне прохода '+wi+','+wj);
+            if(wi<0||wi>=cols||wj<0||wj>=rows||!isMapCharPassable(grid[wj][wi],def))errors.push('сектор '+sec.id+': точка патруля вне прохода '+wi+','+wj);
           }
+        }
+        for(const h of (sec.hazards||[])){
+          const i=Math.floor(h.x/TILE_SIZE),j=Math.floor(h.y/TILE_SIZE);
+          if(i<0||i>=cols||j<0||j>=rows||!isMapCharPassable(grid[j][i],def))errors.push('сектор '+sec.id+': мина вне прохода '+i+','+j);
+        }
+        for(const b of (sec.bossAt||[])){
+          const i=Math.floor(b.x/TILE_SIZE),j=Math.floor(b.y/TILE_SIZE);
+          if(i<0||i>=cols||j<0||j>=rows||!isMapCharPassable(grid[j][i],def))errors.push('сектор '+sec.id+': босс вне прохода '+i+','+j);
         }
       }
     }
@@ -3627,7 +3773,7 @@ function collidesWithTiles(x,y,r){
   const mj=Math.max(0,Math.floor((y-r)/TILE_SIZE)),mb=Math.min(ROWS-1,Math.floor((y+r)/TILE_SIZE));
   for(let j=mj;j<=mb;j++)for(let i=mi;i<=ma;i++){
     const tt=tiles[j][i];
-    if(tt===TILE.BRICK||tt===TILE.STEEL||tt===TILE.CONCRETE){
+    if(tt===TILE.BRICK||tt===TILE.STEEL||tt===TILE.CONCRETE||(tt===TILE.WATER&&waterSolid)){
       if(circleRect(x,y,r,i*TILE_SIZE,j*TILE_SIZE,TILE_SIZE,TILE_SIZE))return true;
     }
   }
@@ -3684,7 +3830,7 @@ function findPath(sx,sy,tx,ty){
       const ni=ci+di,nj=cj+dj;
       if(ni<0||ni>=COLS||nj<0||nj>=ROWS)continue;
       const tt=tiles[nj][ni];
-      if(tt===TILE.BRICK||tt===TILE.STEEL||tt===TILE.CONCRETE)continue;
+      if(tt===TILE.BRICK||tt===TILE.STEEL||tt===TILE.CONCRETE||(tt===TILE.WATER&&waterSolid))continue;
       const k=ni+','+nj; if(v.has(k))continue; v.add(k); p[k]=ci+','+cj; q.push([ni,nj]);
     }
   }
@@ -4525,6 +4671,40 @@ function fireSalvo(p){
   }
   if(w.id==='flame')sfxFlame(); else if(w.id==='rocket')sfxRocket(); else sfxShot(w.tier||0);
 }
+class HazardMine{
+  // Мина на земле (сектор 9): маленькая, видимая, взрывается под гусеницей.
+  constructor(x,y){ this.x=x; this.y=y; this.life=1; this.arm=0.35; }
+  update(dt){
+    if(this.life<=0)return;
+    if(this.arm>0){ this.arm=Math.max(0,this.arm-dt/60); return; }
+    for(const p of players){
+      if(!p||!p.alive)continue;
+      if(dist(this.x,this.y,p.x,p.y)<18+p.radius*0.35){ this.explode(p); return; }
+    }
+  }
+  explode(p){
+    if(this.life<=0)return;
+    this.life=0;
+    if(p&&p.alive)p.takeDamage(15);
+    for(let k=0;k<16;k++)particles.push(new Particle(this.x,this.y,4,k%2?'#ffaa33':'#8a6a2b',0.7));
+    spawnVfx('explosion',this.x,this.y,{scale:0.55});
+    mobileVibrate(20); sfxExplosion();
+  }
+  draw(){
+    if(this.life<=0)return;
+    const blink=this.arm>0||Math.floor(Date.now()/220)%2===0;
+    ctx.save(); ctx.translate(this.x,this.y);
+    ctx.fillStyle='rgba(43,47,38,0.28)';
+    ctx.beginPath(); ctx.ellipse(2,2,10,6,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#3E433A'; ctx.beginPath(); ctx.arc(0,0,7,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='#6E7366'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.strokeStyle='#8A6A2B'; ctx.lineWidth=1;
+    for(let k=0;k<3;k++){ const a=k*Math.PI*2/3; ctx.beginPath(); ctx.moveTo(Math.cos(a)*4,Math.sin(a)*4); ctx.lineTo(Math.cos(a)*9,Math.sin(a)*9); ctx.stroke(); }
+    ctx.fillStyle=blink?'#ff5533':'#7a2a1a';
+    ctx.beginPath(); ctx.arc(0,0,2.6,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+}
 class AbilityMine{
   constructor(x,y){ this.x=x; this.y=y; this.life=1500; this.arm=0.25; }
   update(dt){
@@ -5271,11 +5451,16 @@ const TRAIN_TURRET_Y=TRAIN_BODY_TOP+34;
 const TRAIN_LOCO_Y=TRAIN_BODY_TOP+40;
 
 class TrainBoss{
-  constructor(x){
+  constructor(x,minX,maxX){
     this.x=x!==undefined?x:320;
     this.y=TRAIN_RAIL_Y;
     this.dir=1;
     this.speed=TRAIN_SPEED;
+    // Патруль в пределах мира конкретной карты (на длинном разъезде правый край
+    // далеко за старым TRAIN_MAX_X=790): не выезжаем за рельсы.
+    this.minX=(minX!==undefined)?minX:TRAIN_MIN_X;
+    this.maxX=Math.max(this.minX+1,(maxX!==undefined)?maxX:W-TRAIN_HALF_LEN);
+    this.x=clamp(this.x,this.minX,this.maxX);
     this.radius=46; // только для указателя/крупных проверок, хитбокс — прямоугольник
     this.maxHp=1650+playingSector*110;
     this.hp=this.maxHp;
@@ -5291,8 +5476,8 @@ class TrainBoss{
   update(dt){
     if(!this.alive)return;
     this.x+=this.dir*this.speed*dt;
-    if(this.x>=TRAIN_MAX_X){ this.x=TRAIN_MAX_X; this.dir=-1; }
-    else if(this.x<=TRAIN_MIN_X){ this.x=TRAIN_MIN_X; this.dir=1; }
+    if(this.x>=this.maxX){ this.x=this.maxX; this.dir=-1; }
+    else if(this.x<=this.minX){ this.x=this.minX; this.dir=1; }
     // Вагон с башней закреплён за корпусом: при развороте не переезжает.
     this.turretX=this.x-TRAIN_CAR_OFFSET;
     this.turretY=TRAIN_TURRET_Y;
@@ -6011,7 +6196,7 @@ function arenaBgCanvas(){
    в 2× разрешении. Целые стены запекаются, повреждённые и разрушенные
    перерисовываются по ячейке: сравнение 280 ячеек за кадр дешевле, чем
    пересборка всей карты. */
-const MAP_CACHE={c:null,ctx:null,version:-1,bgReady:false,pat:null,baked:null,arenaSig:'',propSig:''};
+const MAP_CACHE={c:null,ctx:null,version:-1,bgReady:false,pat:null,baked:null,arenaSig:'',propSig:'',ground:null};
 const BAKED_NONE=0, BAKED_BRICK=1, BAKED_STEEL=2, BAKED_CONCRETE=3, BAKED_TREE=4;
 function bakedStageOf(i,j){
   const t=tiles[j][i];
@@ -6021,8 +6206,14 @@ function bakedStageOf(i,j){
   if(t===TILE.CONCRETE)return concreteHp[j][i]>=5?BAKED_CONCRETE:BAKED_NONE;
   return BAKED_NONE;
 }
-// Фон под клеткой: кусок арт-фона или песочная текстура (как до Э12).
+// Фон под клеткой берём с чистой «земли» (base + настилы + декор), иначе
+// пропс/разрушенная стена оставляли бы светлый квадрат без подложки.
 function paintCellBg(g,i,j){
+  const gr=MAP_CACHE.ground;
+  if(gr){
+    g.drawImage(gr,i*TILE_SIZE,j*TILE_SIZE,TILE_SIZE,TILE_SIZE,i*TILE_SIZE,j*TILE_SIZE,TILE_SIZE,TILE_SIZE);
+    return;
+  }
   const arena=ARENA_BG.c;
   if(arena){
     g.drawImage(arena,i*TILE_SIZE,j*TILE_SIZE,TILE_SIZE,TILE_SIZE,i*TILE_SIZE,j*TILE_SIZE,TILE_SIZE,TILE_SIZE);
@@ -6045,20 +6236,228 @@ function paintBushTile(g,i,j){
   g.beginPath(); g.moveTo(cx,cy+r*0.2); g.lineTo(cx-r*0.9,cy+r*0.9); g.moveTo(cx,cy+r*0.2); g.lineTo(cx+r*0.85,cy+r*0.95); g.stroke();
   g.restore();
 }
+/* ================= ОДЕЖДА КАРТЫ: НАСТИЛЫ И ФОНОВЫЙ ДЕКОР =================
+   Всё это рисуется один раз в кэш статики под танками: не мешает проезду,
+   не участвует в коллизиях и не мигает между кадрами. Данные — в MAPS[]. */
+function paintPlanks(g,x,y,w,h,seed){
+  const rnd=tileRng(seed||7);
+  g.save();
+  g.fillStyle='rgba(43,47,38,0.20)'; g.fillRect(x+2,y+3,w,h);
+  g.fillStyle='#6B5238'; g.fillRect(x,y,w,h);
+  let k=0;
+  for(let px=x;px<x+w;px+=12){
+    g.fillStyle=(k++%2)?'#8A6B47':'#7C5E3D';
+    g.fillRect(px+1,y+2,10,h-4);
+    g.fillStyle='rgba(43,47,38,0.18)';
+    for(let gy=y+5;gy<y+h-4;gy+=9){
+      const gx=px+2+((rnd()*7)|0);
+      g.fillRect(gx,gy,4+(rnd()*4|0),1);
+    }
+    g.fillStyle='rgba(43,47,38,0.42)';
+    g.fillRect(px,y+3,1,3); g.fillRect(px,y+h-6,1,3);
+  }
+  // Продольные балки по краям и лёгкий блик сверху.
+  g.fillStyle='#58432C'; g.fillRect(x,y,w,4); g.fillRect(x,y+h-4,w,4);
+  g.fillStyle='rgba(245,239,224,0.16)'; g.fillRect(x,y+4,w,1);
+  g.restore();
+}
+function paintBridge(g,b,seed){
+  const x=b.c0*TILE_SIZE, y=b.r0*TILE_SIZE;
+  const w=(b.c1-b.c0+1)*TILE_SIZE, h=(b.r1-b.r0+1)*TILE_SIZE;
+  paintPlanks(g,x-3,y-3,w+6,h+6,seed);
+  // Перила: стойки каждые 25 px и две жерди по краям моста.
+  g.save();
+  for(const ry of [y+2,y+h-12]){
+    g.fillStyle='#4A3826'; g.fillRect(x-4,ry+5,w+8,3);
+    g.fillStyle='#8A6B47'; g.fillRect(x-4,ry+4,w+8,2);
+  }
+  for(let px=x+4;px<x+w;px+=25){
+    g.fillStyle='rgba(43,47,38,0.35)'; g.fillRect(px+2,y+2,4,10);
+    g.fillStyle='#5C4630'; g.fillRect(px,y,4,10);
+    g.fillStyle='#5C4630'; g.fillRect(px,y+h-10,4,10);
+  }
+  // Въездные доски-упоры, чтобы мост читался как отдельная постройка.
+  g.fillStyle='#4A3826'; g.fillRect(x-6,y+12,4,h-24); g.fillRect(x+w+2,y+12,4,h-24);
+  g.restore();
+}
+function paintConcretePad(g,pad){
+  const x=pad.c*TILE_SIZE, y=pad.r*TILE_SIZE, w=pad.w*TILE_SIZE, h=pad.h*TILE_SIZE;
+  g.save();
+  g.fillStyle='rgba(112,110,100,0.30)'; g.fillRect(x,y,w,h);
+  g.strokeStyle='rgba(70,66,56,0.22)'; g.lineWidth=2;
+  for(let px=x;px<=x+w;px+=100){ g.beginPath(); g.moveTo(px,y); g.lineTo(px,y+h); g.stroke(); }
+  for(let py=y;py<=y+h;py+=100){ g.beginPath(); g.moveTo(x,py); g.lineTo(x+w,py); g.stroke(); }
+  // Сколы и стыки.
+  for(let k=0;k<24;k++){
+    const hx=x+((tileHash(k,3)%(w-20))|0), hy=y+((tileHash(k,7)%(h-20))|0);
+    g.fillStyle='rgba(43,47,38,0.14)'; g.fillRect(hx,hy,6+(k%5),1);
+  }
+  g.restore();
+}
+function paintConveyor(g,cv){
+  const x=cv.c*TILE_SIZE, y=cv.r*TILE_SIZE, w=cv.w*TILE_SIZE, h=cv.h*TILE_SIZE;
+  g.save();
+  g.fillStyle='rgba(43,47,38,0.24)'; g.fillRect(x+3,y+4,w,h);
+  g.fillStyle='#5E5B52'; g.fillRect(x,y,w,h);
+  g.fillStyle='#7C786C'; g.fillRect(x,y+3,w,h-6);
+  for(let px=x+6;px<x+w;px+=22){
+    g.fillStyle='#4C4941'; g.fillRect(px,y+4,5,h-8);
+    g.fillStyle='#A8A294'; g.fillRect(px+1,y+5,1,h-10);
+  }
+  g.fillStyle='#3B362D'; g.fillRect(x,y,w,2); g.fillRect(x,y+h-2,w,2);
+  g.restore();
+}
+function paintMapOverlays(g,def){
+  if(!def)return;
+  if(def.pad)paintConcretePad(g,def.pad);
+  if(def.decks)for(let k=0;k<def.decks.length;k++){
+    const d=def.decks[k];
+    paintPlanks(g,d.c*TILE_SIZE-2,d.r*TILE_SIZE+2,d.w*TILE_SIZE+4,d.h*TILE_SIZE-4,900+k);
+  }
+  if(def.bridge)paintBridge(g,def.bridge,def.decor?def.decor.seed:4);
+  if(def.conveyor)paintConveyor(g,def.conveyor);
+}
+function decorGround(g,x,y){
+  const i=Math.floor(x/TILE_SIZE), j=Math.floor(y/TILE_SIZE);
+  if(!cellArt||!cellArt[j]||cellArt[j][i]===undefined)return false;
+  const ch=cellArt[j][i];
+  return ch==='.'||ch==='T'||ch==='N';
+}
+function paintGrassTuft(g,x,y,h){
+  g.save();
+  // Сухая трава: низкое пятно + 2–3 кустика, чтобы поле не выглядело пустым.
+  if((h%3)===0){
+    g.fillStyle='rgba(133,124,80,0.10)';
+    g.beginPath(); g.ellipse(x,y,15,8,0,0,Math.PI*2); g.fill();
+  }
+  g.lineCap='round';
+  for(let c=0;c<3;c++){
+    const cx=x+(((h>>(c*5))&15)-7)*0.6, cy=y+(((h>>(c*5+3))&7)-3)*0.6;
+    g.strokeStyle=(h+c)%2?'rgba(150,138,88,0.78)':'rgba(118,122,72,0.72)';
+    g.lineWidth=1.15;
+    for(let k=0;k<5;k++){
+      const a=-Math.PI/2+(k-2)*0.26+(h%7)*0.03;
+      const len=7+((h>>(k*2+c))&7);
+      g.beginPath(); g.moveTo(cx,cy); g.lineTo(cx+Math.cos(a)*len,cy+Math.sin(a)*len); g.stroke();
+    }
+  }
+  g.restore();
+}
+function paintStone(g,x,y,h){
+  const r=2.6+((h>>4)&3)*0.9;
+  g.save();
+  g.fillStyle='rgba(43,47,38,0.22)';
+  g.beginPath(); g.ellipse(x+1,y+1.5,r*1.1,r*0.65,0,0,Math.PI*2); g.fill();
+  g.fillStyle=(h&1)?'#9A9588':'#8A8578';
+  g.beginPath(); g.ellipse(x,y,r,r*0.8,((h>>5)&7)*0.3,0,Math.PI*2); g.fill();
+  g.fillStyle='rgba(245,239,224,0.30)';
+  g.beginPath(); g.ellipse(x-r*0.3,y-r*0.3,r*0.42,r*0.26,0,0,Math.PI*2); g.fill();
+  // Пара мелких камешков рядом.
+  if((h%2)===0){
+    const sx=x+5+((h>>7)&3), sy=y+3+((h>>9)&3);
+    g.fillStyle='rgba(43,47,38,0.18)';
+    g.beginPath(); g.ellipse(sx+0.5,sy+0.8,2.2,1.4,0,0,Math.PI*2); g.fill();
+    g.fillStyle='#8F8A7C'; g.beginPath(); g.ellipse(sx,sy,2,1.4,0,0,Math.PI*2); g.fill();
+  }
+  g.restore();
+}
+function paintStain(g,x,y,r,h,oil){
+  g.save();
+  const grad=g.createRadialGradient(x,y,1,x,y,r);
+  if(oil){ grad.addColorStop(0,'rgba(26,26,22,0.42)'); grad.addColorStop(0.7,'rgba(34,32,26,0.25)'); grad.addColorStop(1,'rgba(34,32,26,0)'); }
+  else { grad.addColorStop(0,'rgba(74,66,48,0.32)'); grad.addColorStop(0.7,'rgba(74,66,48,0.16)'); grad.addColorStop(1,'rgba(74,66,48,0)'); }
+  g.fillStyle=grad;
+  g.beginPath(); g.ellipse(x,y,r,r*(0.55+((h>>6)&3)*0.08),((h>>3)&7)*0.2,0,Math.PI*2); g.fill();
+  if(oil){ g.fillStyle='rgba(90,120,120,0.16)'; g.beginPath(); g.ellipse(x-r*0.2,y-r*0.12,r*0.3,r*0.12,0,0,Math.PI*2); g.fill(); }
+  g.restore();
+}
+function paintCrater(g,x,y,h){
+  const r=16+((h>>4)&7)*3;
+  g.save();
+  g.fillStyle='rgba(52,44,32,0.20)';
+  g.beginPath(); g.ellipse(x,y,r*1.16,r*0.8,0,0,Math.PI*2); g.fill();
+  g.fillStyle='rgba(58,50,36,0.36)';
+  g.beginPath(); g.ellipse(x,y,r,r*0.68,0,0,Math.PI*2); g.fill();
+  g.fillStyle='rgba(38,32,24,0.34)';
+  g.beginPath(); g.ellipse(x,y,r*0.66,r*0.44,0,0,Math.PI*2); g.fill();
+  g.strokeStyle='rgba(120,104,76,0.34)'; g.lineWidth=2;
+  for(let k=0;k<7;k++){
+    const a=k*Math.PI*2/7+((h>>(k%8))&7)*0.08;
+    g.beginPath();
+    g.moveTo(x+Math.cos(a)*r*0.7,y+Math.sin(a)*r*0.5);
+    g.lineTo(x+Math.cos(a)*r*1.35,y+Math.sin(a)*r*0.9);
+    g.stroke();
+  }
+  g.restore();
+}
+function paintRuts(g,rut){
+  if(!rut)return;
+  const y0=rut.y||350, amp=rut.amp||0, wl=rut.wl||900, ph=rut.phase||0;
+  const x0=Math.max(0,rut.from||0), x1=Math.min(W,rut.to||W);
+  g.save();
+  for(const off of [-11,11]){
+    for(let x=x0;x<x1;x+=13){
+      const a=Math.sin((x+ph*120)/wl)*amp;
+      const b=Math.sin((x+13+ph*120)/wl)*amp;
+      if(!decorGround(g,x,y0+a)||!decorGround(g,x+13,y0+b))continue;
+      g.strokeStyle='rgba(88,76,54,0.30)'; g.lineWidth=3;
+      g.beginPath(); g.moveTo(x,y0+a+off); g.lineTo(x+10,y0+b+off); g.stroke();
+      g.strokeStyle='rgba(232,220,192,0.14)'; g.lineWidth=1;
+      g.beginPath(); g.moveTo(x,y0+a+off-1.5); g.lineTo(x+10,y0+b+off-1.5); g.stroke();
+    }
+  }
+  // Пыльная середина колеи.
+  for(let x=x0;x<x1;x+=19){
+    const a=Math.sin((x+ph*120)/wl)*amp;
+    if(!decorGround(g,x,y0+a))continue;
+    g.fillStyle='rgba(214,199,164,0.13)';
+    g.fillRect(x,y0+a-8,15,16);
+  }
+  g.restore();
+}
+function paintMapDecor(g,def){
+  const d=def&&def.decor;
+  if(!d)return;
+  const rnd=tileRng((d.seed||7)*7919+13);
+  if(d.tint){ g.fillStyle=d.tint; g.fillRect(0,0,W,H); }
+  if(d.ruts)for(const r of d.ruts)paintRuts(g,r);
+  const scatter=(n,fn)=>{
+    for(let k=0;k<n;k++){
+      const x=rnd()*W, y=rnd()*H;
+      if(!decorGround(g,x,y))continue;
+      fn(x,y,tileHash(k,d.seed||1));
+    }
+  };
+  scatter(d.grass||0,(x,y,h)=>paintGrassTuft(g,x,y,h));
+  scatter(d.stones||0,(x,y,h)=>paintStone(g,x,y,h));
+  scatter(d.stains||0,(x,y,h)=>paintStain(g,x,y,10+((h>>5)&7)*2,h,false));
+  scatter(d.mud||0,(x,y,h)=>paintStain(g,x,y,14+((h>>5)&7)*3,h,false));
+  scatter(d.oil||0,(x,y,h)=>paintStain(g,x,y,12+((h>>5)&7)*3,h,true));
+  scatter(d.craters||0,(x,y,h)=>paintCrater(g,x,y,h));
+}
 function bakeMapCell(g,i,j){
   g.save(); g.scale(TILE_RES,TILE_RES);
   paintCellBg(g,i,j);
   const st=bakedStageOf(i,j), x=i*TILE_SIZE, y=j*TILE_SIZE;
+  const ch=(cellArt&&cellArt[j]&&cellArt[j][i])||'';
   if(st===BAKED_STEEL){
-    if(!paintProp(g,steelSpriteName(i,j),x,y,i,j))g.drawImage(TILE_ART.steel,x,y,TILE_SIZE,TILE_SIZE);
+    // S — сталь, A — мешки с песком, R — бочка/цистерна, K — ящик.
+    const name=ch==='A'?'sandbags':ch==='R'?'barrel':ch==='K'?'crate':steelSpriteName(i,j);
+    if(!paintProp(g,name,x,y,i,j))g.drawImage(TILE_ART.steel,x,y,TILE_SIZE,TILE_SIZE);
   } else if(st===BAKED_BRICK){
     if(!paintProp(g,'brick',x,y,i,j))g.drawImage(TILE_ART.brick[0],x,y,TILE_SIZE,TILE_SIZE);
   } else if(st===BAKED_CONCRETE){
     if(!paintProp(g,'concrete',x,y,i,j))g.drawImage(TILE_ART.concrete[0],x,y,TILE_SIZE,TILE_SIZE);
   } else if(st===BAKED_TREE){
     const sec=SECTORS[playingSector-1], mdef=sec&&MAPS[sec.mapId];
-    if(mdef&&mdef.bushStyle)paintBushTile(g,i,j);
-    else if(!paintProp(g,'log',x,y,i,j))g.drawImage(TILE_ART.tree[((i*7+j*13)%2+2)%2],x,y,TILE_SIZE,TILE_SIZE);
+    if(ch==='N'){
+      if(!paintProp(g,'wire',x,y,i,j))paintBushTile(g,i,j);
+    } else {
+      // Куст по умолчанию; в гати часть «деревьев» — поваленные брёвна.
+      const asLog=(!mdef||!mdef.bushStyle)||(mdef.logMix&&((tileHash(i,j)%100)/100)<mdef.logMix);
+      if(asLog){ if(!paintProp(g,'log',x,y,i,j))g.drawImage(TILE_ART.tree[((i*7+j*13)%2+2)%2],x,y,TILE_SIZE,TILE_SIZE); }
+      else paintBushTile(g,i,j);
+    }
   }
   g.restore();
 }
@@ -6074,13 +6473,15 @@ function ensureMapCache(){
     MAP_CACHE.c=document.createElement('canvas');
     MAP_CACHE.c.width=W*TILE_RES; MAP_CACHE.c.height=H*TILE_RES;
     MAP_CACHE.ctx=MAP_CACHE.c.getContext('2d');
+    MAP_CACHE.ground=document.createElement('canvas');
     MAP_CACHE.baked=new Uint8Array(ROWS*COLS);
     MAP_CACHE.version=-1;
   } else if(MAP_CACHE.c.width!==W*TILE_RES||MAP_CACHE.c.height!==H*TILE_RES){
-    // Мир сменил размер (сектор 1 длинный, остальные 1000×700): кэш
+    // Мир сменил размер (у маршрутов 2800–4200 px): кэш и «чистая земля»
     // пересоздаём, иначе блит читает пустоту за старыми границами.
     MAP_CACHE.c.width=W*TILE_RES; MAP_CACHE.c.height=H*TILE_RES;
     MAP_CACHE.ctx=MAP_CACHE.c.getContext('2d');
+    MAP_CACHE.ground=document.createElement('canvas');
     MAP_CACHE.baked=new Uint8Array(ROWS*COLS);
     MAP_CACHE.version=-1; MAP_CACHE.arenaSig=''; MAP_CACHE.propSig='';
   }
@@ -6088,18 +6489,30 @@ function ensureMapCache(){
     const g=MAP_CACHE.ctx;
     g.setTransform(1,0,0,1,0,0);
     g.clearRect(0,0,MAP_CACHE.c.width,MAP_CACHE.c.height);
-    g.save(); g.scale(TILE_RES,TILE_RES);
+    // Отдельный слой «чистой земли»: с него потом берём подложку для пропсов
+    // и разрушенных клеток, чтобы не оставлять светлых квадратов. 1× — фону
+    // хватает, а память на длинных картах не удваиваем.
+    const ground=MAP_CACHE.ground;
+    ground.width=W; ground.height=H;
+    const gg=ground.getContext('2d');
+    gg.setTransform(1,0,0,1,0,0); gg.clearRect(0,0,ground.width,ground.height);
+    gg.save();
     if(arena){
-      g.imageSmoothingEnabled=true;
-      g.drawImage(arena,0,0,W,H,0,0,W,H);
+      gg.imageSmoothingEnabled=true;
+      gg.drawImage(arena,0,0,W,H,0,0,W,H);
     } else {
-      g.fillStyle='#E8DCC0'; g.fillRect(0,0,W,H);
+      gg.fillStyle='#E8DCC0'; gg.fillRect(0,0,W,H);
       if(bgOk){
-        if(!MAP_CACHE.pat)MAP_CACHE.pat=g.createPattern(bg,'repeat');
-        if(MAP_CACHE.pat){ g.fillStyle=MAP_CACHE.pat; g.fillRect(0,0,W,H); }
+        if(!MAP_CACHE.pat)MAP_CACHE.pat=gg.createPattern(bg,'repeat');
+        if(MAP_CACHE.pat){ gg.fillStyle=MAP_CACHE.pat; gg.fillRect(0,0,W,H); }
       }
     }
-    g.restore();
+    // Настилы/мост/бетонная площадка/конвейер + фоновая «одежда»: трава,
+    // камни, пятна, воронки, следы гусениц. Всё под танками и без коллизий.
+    const curSec=SECTORS[playingSector-1], curDef=curSec&&MAPS[curSec.mapId];
+    if(curDef){ paintMapOverlays(gg,curDef); paintMapDecor(gg,curDef); }
+    gg.restore();
+    g.drawImage(ground,0,0,W,H,0,0,W*TILE_RES,H*TILE_RES);
     MAP_CACHE.baked.fill(255); // всё «устарело»
     for(let j=0;j<ROWS;j++)for(let i=0;i<COLS;i++){
       // Пустые ячейки уже залиты фоном — их перерисовка не нужна.
@@ -6131,6 +6544,48 @@ function visibleTileRange(){
 // Рельсы сектора 5 рисуются процедурно по тайлам: две нитки с колеёй 76 px,
 // шпалы каждые 50 px. Арена-05 с «гигантской» колеей больше не грузится
 // (tiledGround), поэтому старые рельсы не дублируются.
+// Туман перевала: бесшовная плитка мягких клубов, два слоя с разным дрейфом.
+// Живёт только на карте с def.fog (сектор 7), остальных не касается.
+const FOG_ART={c:null,pat:null};
+function fogSprite(){
+  if(FOG_ART.c)return FOG_ART.pat;
+  const S=512, c=document.createElement('canvas'); c.width=c.height=S;
+  const g=c.getContext('2d'), rnd=tileRng(771);
+  for(let k=0;k<22;k++){
+    const x=rnd()*S, y=rnd()*S, r=40+rnd()*80;
+    for(const ox of [-S,0,S])for(const oy of [-S,0,S]){
+      const grad=g.createRadialGradient(x+ox,y+oy,2,x+ox,y+oy,r);
+      grad.addColorStop(0,'rgba(228,234,234,0.55)');
+      grad.addColorStop(0.55,'rgba(214,224,224,0.30)');
+      grad.addColorStop(1,'rgba(214,224,224,0)');
+      g.fillStyle=grad; g.fillRect(x+ox-r,y+oy-r,r*2,r*2);
+    }
+  }
+  FOG_ART.c=c; FOG_ART.pat=g.createPattern(c,'repeat');
+  return FOG_ART.pat;
+}
+function drawMapFog(){
+  const sec=SECTORS[playingSector-1], def=sec&&MAPS[sec.mapId];
+  if(!def||!def.fog)return;
+  const pat=fogSprite(); if(!pat)return;
+  const vw=viewW(), vh=viewH();
+  const x0=camX-vw/2, y0=camY-vh/2;
+  const t=Date.now()*0.006;
+  ctx.save();
+  // Общая дымка: чуть холоднее и светлее песка.
+  ctx.fillStyle='rgba(206,218,220,0.12)';
+  ctx.fillRect(x0,y0,vw,vh);
+  ctx.fillStyle=pat;
+  ctx.globalAlpha=0.42;
+  const dx=t%512, dy=(t*0.35)%512;
+  ctx.translate(-dx,-dy);
+  ctx.fillRect(x0+dx-512,y0+dy-512,vw+1024,vh+1024);
+  ctx.globalAlpha=0.26;
+  const dx2=(t*0.55+190)%512, dy2=(t*0.22+70)%512;
+  ctx.translate(dx-dx2,dy-dy2);
+  ctx.fillRect(x0+dx2-512,y0+dy2-512,vw+1024,vh+1024);
+  ctx.restore();
+}
 function drawRailsProcedural(){
   const sec=SECTORS[playingSector-1];
   const def=sec&&MAPS[sec.mapId];
@@ -6140,7 +6595,8 @@ function drawRailsProcedural(){
   const vw=viewW(), vh=viewH();
   const x0=Math.max(0,camX-vw/2), x1=Math.min(W,camX+vw/2);
   if(x1<=x0)return;
-  const top=y-86, bandH=172;
+  // Балластная призма: 124 px — шире шпал, но не «стена» на пол-экрана.
+  const top=y-62, bandH=124;
   ctx.save();
   // Балласт: рваные края по 25-пиксельным сегментам, чтобы не было
   // «наклеенной» полосы и шва между текстурой и землёй.
@@ -6160,13 +6616,15 @@ function drawRailsProcedural(){
       ctx.fillRect(px,py,2,2);
     }
   }
-  // Шпалы 50 px: поперечные доски (вертикальные на экране), длиной под обе нитки.
+  // Шпалы через 50 px: доски выступают за нитки на 8–10 px.
   for(let sx=Math.floor(x0/sleeper)*sleeper;sx<x1;sx+=sleeper){
     const cx=sx+sleeper/2;
-    ctx.fillStyle='rgba(43,47,38,.22)'; ctx.fillRect(cx-4,y-54,11,112);
-    ctx.fillStyle='#5C4A36'; ctx.fillRect(cx-5,y-56,10,112);
-    ctx.fillStyle='#7A6449'; ctx.fillRect(cx-4,y-54,7,108);
-    ctx.fillStyle='rgba(43,47,38,.28)'; ctx.fillRect(cx+2,y-54,2,108);
+    ctx.fillStyle='rgba(43,47,38,.22)'; ctx.fillRect(cx-4,y-48,10,97);
+    ctx.fillStyle='#5C4A36'; ctx.fillRect(cx-5,y-50,11,96);
+    ctx.fillStyle='#7A6449'; ctx.fillRect(cx-4,y-48,7,92);
+    ctx.fillStyle='rgba(43,47,38,.28)'; ctx.fillRect(cx+2,y-48,2,92);
+    // Крепёж на головке рельса.
+    ctx.fillStyle='#39342B'; ctx.fillRect(cx+4,y-gauge/2-4,3,8); ctx.fillRect(cx+4,y+gauge/2-4,3,8);
   }
   // Две нитки: тёмная подошва, светлая головка.
   for(const ry of [y-gauge/2,y+gauge/2]){
@@ -7674,7 +8132,13 @@ function update(dt){
   if(activeSec&&activeSec.route){
     // Длинный маршрут: волн нет, есть расставленные враги и выход справа.
     const p=players[0];
-    if(p&&p.alive&&activeSec.exit&&p.x>=activeSec.exit.x+32){ sectorComplete(); return; }
+    if(p&&p.alive&&activeSec.exit){
+      if(activeSec.boss&&!routeBossSpawned&&p.x>=(activeSec.bossTriggerX||activeSec.exit.x-900))spawnRouteBoss(activeSec);
+      if(routeBossSpawned&&!routeBossCleared&&!routeBossAlive())routeBossCleared=true;
+      // Выход закрыт, пока жив босс (поезд/осада/двойка).
+      const exitOpen=!activeSec.boss||routeBossCleared;
+      if(exitOpen&&p.x>=activeSec.exit.x+32){ sectorComplete(); return; }
+    }
   } else if(!spawning){
     // Пауза между волнами 3 с; первая волна стартует сразу после интро.
     waveTimer-=dt/60;
@@ -7709,6 +8173,8 @@ function update(dt){
   for(const c of crates)c.update(dt);
   for(const m of mines)m.update(dt);
   mines=mines.filter(m=>m.life>0);
+  for(const m of groundMines)m.update(dt);
+  groundMines=groundMines.filter(m=>m.life>0);
   for(const p of particles)p.update(dt);
   particles=particles.filter(p=>p.life>0);
   updateVfx(dt);
@@ -7756,12 +8222,14 @@ function drawWorld(){
     }
   }
   drawRailsProcedural();
+  drawMapFog();
   drawRouteExit();
 
   for(const w of wrecks)w.draw();
   for(const p of powerups)p.draw();
   for(const c of crates)c.draw();
   for(const m of mines)m.draw();
+  for(const m of groundMines)m.draw();
   if(trainBoss)trainBoss.draw();
   for(const p of players)p.draw();
   for(const e of enemies)e.draw();
@@ -8463,7 +8931,10 @@ function sectorCurrent(id){ return id===sector; }
 function sectorLocked(id){ return !sectorDone(id)&&!sectorCurrent(id); }
 function sectorEnemyTiers(sec){
   const set=new Set();
-  for(const w of sec.waves)for(let ti=w.tierMin;ti<=w.tierMax;ti++)if(TIER_LABEL[ti])set.add(ti);
+  const waves=Array.isArray(sec.waves)?sec.waves:[];
+  for(const w of waves)for(let ti=w.tierMin;ti<=w.tierMax;ti++)if(TIER_LABEL[ti])set.add(ti);
+  // Маршрут без волн: тиры берём из расставленных врагов.
+  for(const e of (sec.placed||[]))if(TIER_LABEL[e.tier])set.add(e.tier);
   return set;
 }
 // Новые враги сектора: тиры, которых не было в предыдущих секторах (+ босс).
@@ -8687,7 +9158,9 @@ function openSectorCard(id){
   const bossText=sec.boss&&!locked?(' · '+(BOSS_LABEL[sec.boss]||'босс')):'';
   if(UI.cmCardMeta){
     UI.cmCardMeta.style.display=unknown?'none':'block';
-    UI.cmCardMeta.textContent=unknown?'':('Волн: '+sec.waves.length+bossText+' · Звёзд: '+n+'/3');
+    UI.cmCardMeta.textContent=unknown?'':((sec.route
+      ? 'Врагов: '+(sec.placed?sec.placed.length:0)
+      : 'Волн: '+sec.waves.length)+bossText+' · Звёзд: '+n+'/3');
   }
   const nw=unknown?[]:sectorNewEnemies(id);
   if(UI.cmCardNew){
@@ -8911,6 +9384,39 @@ function spawnEnemy(){
   return true;
 }
 /* ---------------- Сектор: старт, кампания, забег+ ---------------- */
+// Босс маршрута: поезд на разъезде, siege на минном поле, два twin на рубеже.
+// Спавнится один раз, когда игрок подъезжает к концу маршрута; выход
+// открывается только после победы над ним.
+function routeBossAlive(){
+  if(trainBoss&&trainBoss.alive)return true;
+  return enemies.some(e=>e&&e.isBoss&&e.hp>0);
+}
+function spawnRouteBoss(sec){
+  if(!sec||routeBossSpawned)return false;
+  routeBossSpawned=true; routeBossCleared=false;
+  const bt=clamp(6+Math.floor(playingSector/3),6,9);
+  if(sec.boss==='train'){
+    // Состав выезжает из-за правого края и патрулирует последнюю треть пути.
+    trainBoss=new TrainBoss(W-560,W*0.55,W-TRAIN_HALF_LEN);
+  } else if(sec.boss==='double'){
+    const pts=sec.bossAt||[{x:W-380,y:H/2-50},{x:W-380,y:H/2+50}];
+    for(const b of pts){
+      const e=new EnemyTank(b.x,b.y,bt,true,0.62,null,'twin');
+      e.spawnTime=0; e.spawnTotal=0;
+      enemies.push(e); maybeShowEnemyIntro(e);
+    }
+  } else {
+    const b=(sec.bossAt&&sec.bossAt[0])||{x:W-420,y:H/2};
+    const e=new EnemyTank(b.x,b.y,bt,true,1,null,'siege');
+    e.spawnTime=0; e.spawnTotal=0;
+    enemies.push(e); maybeShowEnemyIntro(e);
+  }
+  save.seenEnemies.boss=true;
+  UI.bossWarning.style.display='block';
+  setTimeout(()=>{ UI.bossWarning.style.display='none'; },3000);
+  sfxBoss();
+  return true;
+}
 function startSector(id){
   const sid=clamp(Math.round(Number(id)||1),1,10);
   const sec=SECTORS[sid-1];
@@ -8919,7 +9425,8 @@ function startSector(id){
   playingSector=sid; level=sid;
   // Способности: бесплатные догоняют прогресс; кулдауны и мины — с чистого листа.
   grantFreeAbilities();
-  abilityCd=[0,0]; mines=[];
+  abilityCd=[0,0]; mines=[]; groundMines=[];
+  routeBossSpawned=false; routeBossCleared=false;
   // Кампания начата: сохраняем флаг, чтобы «Продолжить» было доступно и в секторе 1.
   save.tutorialDone=true;
   wave=0; waveTotal=sec.waves.length; waveDef=null;
@@ -8971,6 +9478,8 @@ function startSector(id){
       else if(diff==='hard'){ e.hp=Math.round(e.hp*1.4); e.maxHp=e.hp; e.speed*=1.15; }
       enemies.push(e);
     }
+    // Мины на земле — только у сектора, где они прописаны в данных.
+    for(const h of (sec.hazards||[]))groundMines.push(new HazardMine(h.x,h.y));
   }
   hideGameOver();
   UI.shopPanel.style.display='none'; UI.levelComplete.style.display='none'; UI.bossWarning.style.display='none';
@@ -9721,7 +10230,49 @@ function runSelfTest(){
   const tipSecond=showControlTip(false);
   add(tipFirst===true&&tipSecond===false&&UI.controlTip.classList.contains('show'),'сектор 1: плашка управления показывается один раз');
   hideControlTip(); save.seenControlTip=bakTip;
-  loadMap('front'); // возвращаем 20×14 для остальных проверок
+  // 1б-маршруты 2–10: длина 2800–4200, 10–16 врагов, патрули, старт/выход.
+  const routeIssues=[];
+  for(let id=2;id<=10;id++){
+    const s=SECTORS[id-1], def=MAPS[s.mapId];
+    const cols=def.grid[0].length, rows=def.grid.length, wpx=cols*TILE_SIZE;
+    const n=(s.placed&&s.placed.length)||0;
+    if(!s.route||!Array.isArray(s.waves)||s.waves.length!==0)routeIssues.push(id+': режим');
+    if(wpx<2800||wpx>4200||rows!==14)routeIssues.push(id+': ширина '+wpx);
+    if(!s.start||!s.exit||s.exit.x<=s.start.x)routeIssues.push(id+': старт/выход');
+    if(n<10||n>16)routeIssues.push(id+': врагов '+n);
+    if(!s.placed||s.placed.filter(e=>Array.isArray(e.patrol)&&e.patrol.length>=2).length<3)routeIssues.push(id+': патрули');
+    if(s.boss==='train'){ if(!(s.bossTriggerX>s.start.x&&s.bossTriggerX<s.exit.x))routeIssues.push(id+': триггер поезда'); }
+    else if(s.boss){
+      if(!Array.isArray(s.bossAt)||!s.bossAt.length)routeIssues.push(id+': точка босса');
+      if(!(s.bossTriggerX>s.start.x&&s.bossTriggerX<s.exit.x))routeIssues.push(id+': триггер босса');
+    }
+  }
+  add(routeIssues.length===0,'маршруты 2–10: ширина 2800–4200, 10–16 врагов, патрули, боссы'+(routeIssues.length?' — '+routeIssues.join('; '):''));
+  // Сектор 4: глубокая вода блокирует, мост в две клетки — нет.
+  loadMap('bridge');
+  const riverBlocked=collidesWithTiles(35*TILE_SIZE+25,2*TILE_SIZE+25,16);
+  const bridgeOpen=!collidesWithTiles(35*TILE_SIZE+25,6*TILE_SIZE+25,16);
+  add(waterSolid===true&&riverBlocked&&bridgeOpen,'мост: река блокирует проезд, настил 2 клетки пропускает');
+  // Сектор 5: рельсы на всю длину, колея 76, полоса поезда свободна.
+  loadMap('rails');
+  const railsGrid2=MAPS.rails.grid, railsTrack2=MAPS.rails.track;
+  const railLaneFree=railsGrid2[6].split('').every(ch=>ch==='.')&&railsGrid2[7].split('').every(ch=>ch==='.');
+  const railProbe=new TrainBoss(500,TRAIN_HALF_LEN,W-TRAIN_HALF_LEN);
+  railProbe.update(1);
+  add(railLaneFree&&railsTrack2&&railsTrack2.gauge===76&&railProbe.y===358&&railProbe.maxX>3000,
+    'рельсы: колея 76 на всю длину, путь свободен, поезд ходит по всей карте');
+  // Сектор 9: мины на земле взрываются от гусеницы и снимают 15 HP.
+  loadMap('mines');
+  const bakMinePlayers=players, bakMineMines=groundMines, bakMineArmor=skillTree.armor;
+  const mineProbe=new Tank(0,600,350,'#fff'); mineProbe.invincible=0;
+  players=[mineProbe]; skillTree.armor=0; groundMines=[];
+  const mineHp0=mineProbe.hp;
+  const hmProbe=new HazardMine(600,350); groundMines.push(hmProbe);
+  for(let i=0;i<40&&hmProbe.life>0;i++)hmProbe.update(1);
+  const mineDmg=mineHp0-mineProbe.hp;
+  add(hmProbe.life===0&&mineDmg>=10&&mineDmg<=15,'мины: наезд взрывает и снимает 15 урона (сняло '+mineDmg+')');
+  players=bakMinePlayers; groundMines=bakMineMines; skillTree.armor=bakMineArmor;
+  loadMap('front'); // возвращаем широкую карту для остальных проверок
 
   // 1в. Данные Э3: грузы, достижения, снабжение.
   let crateProblems=0;
@@ -9944,7 +10495,7 @@ function runSelfTest(){
   renderCampaignMap();
   openSectorCard(4);
   add(UI.cmCard.classList.contains('show')&&UI.cmCardAction.textContent==='В бой','карточка сектора 4: кнопка «В бой»');
-  add(UI.cmCardMeta.textContent.indexOf('Волн: 4')===0,'карточка сектора 4: 4 волны');
+  add(UI.cmCardMeta.textContent.indexOf('Врагов: '+SECTORS[3].placed.length)===0,'карточка сектора 4: '+SECTORS[3].placed.length+' врагов');
   add(UI.cmCardCond.querySelectorAll('li').length===3,'карточка: три условия звёзд');
   closeSectorCard();
   add(sectorNewEnemies(5).some(x=>x.indexOf('Бронепоезд')>=0),'карточка: в секторе 5 новый босс «Бронепоезд»');
@@ -9981,15 +10532,15 @@ function runSelfTest(){
   sector=bakSector; stars=bakStars; save.journal=bakJournal;
   renderCampaignMap();
 
-  // 9. Боссы Э8: типы по секторам, боссовые волны, бронепоезд на колее.
+  // 9. Боссы Э8: типы по секторам, босс маршрута, бронепоезд на колее.
   add(SECTORS[4].boss==='train'&&SECTORS[8].boss==='siege'&&SECTORS[9].boss==='double','боссы: 5 — бронепоезд, 9 — siege, 10 — двойной twin');
-  const bossWaveOk=[4,8,9].every(i=>SECTORS[i].waves.some(w=>w.boss));
-  add(bossWaveOk,'боссы: в секторах 5, 9, 10 есть боссовая волна');
-  // 9б. Баланс v3: экономика, волны, прокачка, урон и лимиты врагов.
+  add([4,8,9].every(i=>SECTORS[i].route&&SECTORS[i].bossTriggerX<SECTORS[i].exit.x&&(SECTORS[i].boss==='train'||SECTORS[i].bossAt.length>0)),
+    'боссы: у 5/9/10 есть триггер у выхода и точка появления');
+  // 9б. Баланс v3: экономика, враги, прокачка, урон и лимиты врагов.
   add(getStartCoins()===1200,'баланс: стартовая касса 1200 монет');
-  const wc=id=>SECTORS[id-1].waves.map(w=>w.count).join(',');
-  add(wc(6)==='5,5,5,6,6'&&wc(7)==='4,5,5,6,6'&&wc(8)==='5,5,6,6,6,7'&&wc(10)==='5,6,6,7,7,4',
-    'баланс: волны секторов 6/7/8/10 — новые счётчики (10-я боссовая — 4)');
+  const ec=id=>SECTORS[id-1].placed.length;
+  add([6,7,8,10].every(id=>ec(id)>=10&&ec(id)<=16),
+    'баланс: маршруты 6/7/8/10 — '+[6,7,8,10].map(ec).join('/')+' врагов (10–16)');
   const skl=id=>SKILLS_TANK.find(s=>s.id===id);
   add(skl('damage').base===55&&skl('damage').mult===1.32&&skl('maxHp').base===65&&skl('maxHp').mult===1.30&&
     skl('armor').base===80&&skl('armor').mult===1.35&&skl('regen').base===120&&skl('regen').mult===1.35,

@@ -1342,6 +1342,25 @@
     battle3: function(){
       return startBattle().then(function(){ return waitGameMs(3000); });
     },
+    // Универсальный кадр маршрута 2–10:
+    // ?screen=route&sector=4&px=1800&py=350&boss=1 — сектор, точка игрока, босс.
+    route: function(){
+      var sectorNo = Math.max(1, Math.min(10, parseInt(q.get('sector') || '2', 10) || 2));
+      var px = parseFloat(q.get('px') || '');
+      var py = parseFloat(q.get('py') || '');
+      return startBattleAt(sectorNo, {})
+        .then(function(){
+          if(q.get('boss') === '1'){
+            stage.contentWindow.eval('routeBossSpawned=false; routeBossCleared=false; spawnRouteBoss(SECTORS[' + (sectorNo - 1) + ']);');
+            hlog('route boss spawned for sector ' + sectorNo);
+          }
+          if(isFinite(px) && isFinite(py)){
+            stage.contentWindow.eval('var _p=players[0]; _p.x=' + px + '; _p.y=' + py + '; _p.bodyAngle=0; _p.alive=true; _p.invincible=9999; camSnap=true; updateUI();');
+            hlog('route player at ' + px + ',' + py);
+          }
+          return waitGameMs(400);
+        });
+    },
     // HUD Рё Р±РѕР№ С‡РµСЂРµР· 12 СЃРµРєСѓРЅРґ РёРіСЂРѕРІРѕРіРѕ РІСЂРµРјРµРЅРё.
     hud12: function(){
       return startBattle().then(function(){ return waitGameMs(12000); });
