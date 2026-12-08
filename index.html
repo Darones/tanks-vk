@@ -8666,32 +8666,199 @@ function sectorComplete(){
   saveAll(); updateContinueBtn();
 }
 /* ---------------- Вставки: кат-сцены на статичных кадрах ----------------
-   Один кадр + полоса субтитров снизу, без звука. Показываются один раз:
-   вступление — на чистом старте, финал — после 10-го сектора. Флаги
-   save.seenIntro/seenFinale, тумблер «Показывать вставки» (save.showScenes).
-   Нет файла кадра — сцены просто нет, экран не ломается. */
-const SCENE_LINES={
+   Кадр + полоса субтитров снизу. Субтитры идут по таймингам озвучки из
+   assets/audio/voice3/timing.json: каждая реплика встаёт на свой start и
+   держится dur + 0,15 с. Голос — intro-full/finale-full.mp3, музыка сцены —
+   intro.ogg/battle.ogg на 0,45 музыкальной громкости (fade-in 0,8 с,
+   у финала fade-out последние 1,5 с). Скип гасит оба звука за 0,2 с.
+   Нет файла голоса/ошибка загрузки — прежние слоты по 2,6 с, без падения.
+   Показываются один раз: вступление — на чистом старте, финал — после
+   10-го сектора. Флаги save.seenIntro/seenFinale, тумблер save.showScenes. */
+const SCENE_DIALOGUE={
   intro:[
-    'Рубеж, это Сокол. Ответь.',
-    'Ты в тылу. Машина угнана, топлива на десять переходов.',
-    'Дорога одна — на восток, через их посты.',
-    'Дойдёшь — встретим. Конец связи.'
+    {role:'f-1',text:'Сокол, я Рубеж. Слышу тебя.',start:0.000,dur:2.186},
+    {role:'m-1',text:'Я в тылу. Машина угнана, топлива на десять переходов.',start:2.436,dur:3.367},
+    {role:'f-2',text:'Дорога одна — на восток, через их посты.',start:6.253,dur:2.682},
+    {role:'m-2',text:'Понял. Дойду.',start:9.385,dur:1.329},
+    {role:'f-3',text:'Мы встретим. Конец связи.',start:10.965,dur:1.890}
   ],
   finale:[
-    'Рубеж, это Сокол. Я на месте.',
-    'Свои. Наконец-то свои.',
-    'Десять переходов позади.',
-    'Отдыхай. Ты дошёл.'
+    {role:'m-3',text:'Рубеж, я на месте.',start:0.000,dur:1.450},
+    {role:'f-4',text:'Слышу тебя. Свои рядом.',start:1.700,dur:1.899},
+    {role:'m-4',text:'Десять переходов позади.',start:3.849,dur:1.497},
+    {role:'f-5',text:'Отдыхай. Ты дошёл.',start:5.596,dur:1.508}
   ]
 };
+const SCENE_LINES={
+  intro:SCENE_DIALOGUE.intro.map(l=>l.text),
+  finale:SCENE_DIALOGUE.finale.map(l=>l.text)
+};
 const SCENE_ART={intro:'assets/art/scene-intro.jpg',finale:'assets/art/scene-finale.jpg'};
-const SCENE_LINE_MS=2600;   // слот реплики, мс
-const SCENE_FADE_MS=350;    // растворение между репликами
-const SCENE_TAIL_MS=600;    // после последней реплики до закрытия
-const SCENE_DURATION_MS=4*SCENE_LINE_MS+SCENE_TAIL_MS; // 11,0 с
+const SCENE_VOICE_SRC={intro:'assets/audio/voice3/intro-full.mp3',finale:'assets/audio/voice3/finale-full.mp3'};
+const SCENE_MUSIC_SRC={intro:'assets/music/intro.ogg',finale:'assets/music/battle.ogg'};
+/* Длительности цельных дорожек (report.json): сцена не короче голоса. */
+const SCENE_VOICE_DUR={intro:12.855,finale:7.104};
+const SCENE_LINE_MS=2600;      // резервный слот, если голоса нет
+const SCENE_TAIL_MS=600;       // после последней реплики до закрытия
+const SCENE_SUB_HOLD_MS=150;   // субтитр держится dur + 0,15 с
+const SCENE_MUSIC_MIX=0.45;    // музыка сцены от музыкальной громкости
+const SCENE_VOICE_MIX=0.9;     // голос от общей громкости
+const SCENE_FADE_IN_MS=800;    // музыка сцены входит плавно
+const SCENE_STOP_MS=200;       // скип/закрытие: оба звука гаснут за 0,2 с
+const SCENE_MUSIC_OUT_MS=1500; // финал: музыка уходит последние 1,5 с
 const sceneArtCache={};
 let sceneOpen=null;
 let progressLoaded=false;   // сейв (локальный/облачный) уже разложен по глобалам
+/* Субтитры: план сцены. Голос длиннее последней реплики — сцена тянется по
+   нему; иначе по концу последнего субтитра. Плюс 0,6 с тишины на закрытие. */
+function scenePlan(kind){
+  const rows=SCENE_DIALOGUE[kind]||[];
+  const lines=rows.map(r=>({text:r.text,start:Math.round(r.start*1000),dur:Math.round(r.dur*1000)}));
+  const last=lines.length?lines[lines.length-1].start+lines[lines.length-1].dur:0;
+  const voice=Math.round((SCENE_VOICE_DUR[kind]||0)*1000);
+  return {lines,total:Math.max(voice,last)+SCENE_TAIL_MS};
+}
+function sceneFallbackPlan(kind){
+  const rows=SCENE_DIALOGUE[kind]||[];
+  const lines=rows.map((r,i)=>({text:r.text,start:i*SCENE_LINE_MS,dur:SCENE_LINE_MS}));
+  return {lines,total:lines.length*SCENE_LINE_MS+SCENE_TAIL_MS};
+}
+/* ---- Звук сцены: один Audio на файл, повторный показ его переиспользует ---- */
+const _sceneAudio={};          // src → Audio
+let _sceneAudioMade=0;
+const _sceneFades=new Set();
+const _sceneEls=new Set();
+function sceneAudioGet(src){
+  let a=_sceneAudio[src];
+  if(!a){
+    a=new Audio(src);
+    a.preload='auto';
+    _sceneAudio[src]=a;
+    _sceneAudioMade++;
+  }
+  return a;
+}
+function sceneNow(){ return (window.performance&&performance.now)?performance.now():Date.now(); }
+function sceneClamp01(v){ v=Number(v); return isFinite(v)?Math.max(0,Math.min(1,v)):0; }
+function sceneMaster(){ return (soundMuted||adPlaying||platformPaused)?0:sceneClamp01(volMaster); }
+function sceneVoiceVolume(){ return sceneClamp01(sceneMaster()*SCENE_VOICE_MIX); }
+function sceneMusicVolume(kind){
+  if(!musicEnabled)return 0;
+  const ch=kind==='finale'?volMusicBattle:volMusicMenu;
+  return sceneClamp01(Number(ch)*sceneClamp01(volMusic)*SCENE_MUSIC_MIX*sceneMaster());
+}
+function sceneFadeTo(el,to,ms,onDone){
+  if(!el){ if(onDone)onDone(); return; }
+  const from=sceneClamp01(el.volume), target=sceneClamp01(to);
+  if(!(ms>0)){ el.volume=target; if(onDone)onDone(); return; }
+  const t0=sceneNow();
+  const timer=setInterval(()=>{
+    const k=Math.min(1,(sceneNow()-t0)/ms);
+    el.volume=sceneClamp01(from+(target-from)*k);
+    if(k>=1){ clearInterval(timer); _sceneFades.delete(timer); if(onDone)onDone(); }
+  },33);
+  _sceneFades.add(timer);
+}
+/* Мгновенно убрать звук сцены (переход на карту, повторный показ). */
+function sceneHaltAll(){
+  for(const t of _sceneFades)clearInterval(t);
+  _sceneFades.clear();
+  for(const el of _sceneEls){
+    try{ el.pause(); }catch(e){}
+    try{ el.currentTime=0; }catch(e){}
+    el.volume=0;
+  }
+  _sceneEls.clear();
+}
+/* Фоновая музыка замолкает на время сцены и возвращается как была после. */
+function scenePauseBgm(st){
+  const bgm=currentBgm;
+  if(!bgm)return;
+  st.bgmHold={track:bgm,scale:bgmVolScale,wasPlaying:!bgm.paused};
+  stopBgmFade();
+  pauseAllBgm();
+}
+function sceneResumeBgm(st){
+  const h=st&&st.bgmHold;
+  st.bgmHold=null;
+  if(!h||!h.wasPlaying||h.track!==currentBgm)return;
+  bgmVolScale=h.scale;
+  if(!musicEnabled||soundMuted||adPlaying)return;
+  try{ const pr=h.track.play(); if(pr&&pr.catch)pr.catch(()=>{}); }catch(e){}
+  h.track.volume=musicTargetVolume(h.track,h.scale);
+}
+function sceneAudioStart(st,kind,total){
+  sceneHaltAll();
+  const voice=sceneAudioGet(SCENE_VOICE_SRC[kind]);
+  const music=sceneAudioGet(SCENE_MUSIC_SRC[kind]);
+  st.voice=voice; st.music=music; st.audioOut=0;
+  try{ voice.pause(); voice.currentTime=0; }catch(e){}
+  try{ music.pause(); music.currentTime=0; }catch(e){}
+  voice.volume=0; music.volume=0;
+  _sceneEls.add(voice); _sceneEls.add(music);
+  const vv=sceneVoiceVolume(), mv=sceneMusicVolume(kind);
+  st.voiceTarget=vv; st.musicTarget=mv;
+  if(vv>0.001){
+    voice.volume=vv;
+    try{ const pr=voice.play(); if(pr&&pr.catch)pr.catch(()=>{}); }catch(e){}
+  }
+  if(mv>0.001){
+    try{ const pr=music.play(); if(pr&&pr.catch)pr.catch(()=>{}); }catch(e){}
+    sceneFadeTo(music,mv,SCENE_FADE_IN_MS);
+  }
+  // Финал: музыка уходит в последние 1,5 с сцены.
+  if(kind==='finale'&&total>SCENE_MUSIC_OUT_MS){
+    st.audioOut=setTimeout(()=>{
+      if(sceneOpen===st)sceneFadeTo(music,0,SCENE_MUSIC_OUT_MS);
+    },total-SCENE_MUSIC_OUT_MS);
+  }
+}
+function sceneAudioStop(st,ms){
+  if(!st)return;
+  if(st.audioOut){ clearTimeout(st.audioOut); st.audioOut=0; }
+  const els=[st.voice,st.music].filter(Boolean);
+  st.voice=null; st.music=null;
+  const fade=Math.max(0,Number(ms)||0);
+  els.forEach(el=>{
+    const done=()=>{
+      try{ el.pause(); }catch(e){}
+      try{ el.currentTime=0; }catch(e){}
+      el.volume=0; _sceneEls.delete(el);
+    };
+    if(fade>0)sceneFadeTo(el,0,fade,done); else done();
+  });
+}
+function scheduleSceneSubtitles(st,plan){
+  plan.lines.forEach((ln,i)=>{
+    const next=plan.lines[i+1];
+    const holdEnd=ln.start+ln.dur+SCENE_SUB_HOLD_MS;
+    const hideAt=next?Math.min(holdEnd,next.start-30):holdEnd;
+    st.tmrs.push(setTimeout(()=>{
+      if(sceneOpen!==st)return;
+      UI.sceneSub.textContent=ln.text;
+      void UI.sceneSub.offsetWidth;
+      UI.sceneSub.classList.add('on');
+    },ln.start));
+    st.tmrs.push(setTimeout(()=>{
+      if(sceneOpen!==st)return;
+      UI.sceneSub.classList.remove('on');
+    },Math.max(ln.start+1,hideAt)));
+  });
+}
+/* Голос не загрузился: прежнее поведение — слоты по 2,6 с, без звука. */
+function sceneApplyFallback(st,kind){
+  if(!st||st.fallback||sceneOpen!==st)return;
+  st.fallback=true;
+  if(st.voiceEl){ st.voiceEl.onerror=null; st.voiceEl=null; }
+  st.tmrs.forEach(t=>clearTimeout(t));
+  st.tmrs=[];
+  sceneAudioStop(st,SCENE_STOP_MS);
+  const plan=sceneFallbackPlan(kind);
+  st.plan=plan;
+  if(UI.sceneOverlay)UI.sceneOverlay.style.setProperty('--scene-dur',(plan.total/1000)+'s');
+  scheduleSceneSubtitles(st,plan);
+  st.tmrs.push(setTimeout(()=>{ if(sceneOpen===st)closeScene(false); },plan.total));
+}
 function sceneArtReady(kind,cb){
   const src=SCENE_ART[kind];
   if(!src||!UI.sceneOverlay){ cb(false); return; }
@@ -8730,40 +8897,39 @@ function showScene(kind,onDone){
   if(!lines||!UI.sceneOverlay||!UI.sceneImg){ done(); return; }
   sceneArtReady(kind,ok=>{
     if(!ok){ done(); return; }
+    if(sceneOpen){ done(); return; }
     const tmrs=[];
     const wasPaused=gamePaused;
     gamePaused=true;            // бой за кадром стоит, пока идёт вставка
     if(kind==='intro')save.seenIntro=true; else save.seenFinale=true;
     saveAll();
-    const total=lines.length*SCENE_LINE_MS+SCENE_TAIL_MS;
-    const st={kind,tmrs,wasPaused,onDone:done,closed:false};
+    /* Голос уже упал раньше — сразу резервный план без звука. */
+    const voiceEl=sceneAudioGet(SCENE_VOICE_SRC[kind]);
+    const audioOk=!voiceEl.error;
+    const plan=audioOk?scenePlan(kind):sceneFallbackPlan(kind);
+    const st={kind,tmrs,wasPaused,onDone:done,closed:false,fallback:!audioOk,
+      plan,voice:null,music:null,voiceEl:null,audioOut:0,bgmHold:null};
     sceneOpen=st;
     UI.sceneImg.src=SCENE_ART[kind];
     UI.sceneSub.textContent='';
     UI.sceneSub.classList.remove('on');
-    UI.sceneOverlay.style.setProperty('--scene-dur',(total/1000)+'s');
+    UI.sceneOverlay.style.setProperty('--scene-dur',(plan.total/1000)+'s');
     UI.sceneOverlay.classList.add('show');
     UI.sceneOverlay.setAttribute('aria-hidden','false');
     // перезапуск анимации камеры после повторного показа
     UI.sceneImg.style.animation='none';
     void UI.sceneImg.offsetWidth;
     UI.sceneImg.style.animation='';
-    lines.forEach((text,i)=>{
-      const tIn=i*SCENE_LINE_MS;
-      if(i>0)tmrs.push(setTimeout(()=>{
-        if(sceneOpen===st)UI.sceneSub.classList.remove('on');
-      },Math.max(0,tIn-SCENE_FADE_MS)));
-      tmrs.push(setTimeout(()=>{
-        if(sceneOpen!==st)return;
-        UI.sceneSub.textContent=text;
-        void UI.sceneSub.offsetWidth;
-        UI.sceneSub.classList.add('on');
-      },tIn));
-    });
-    tmrs.push(setTimeout(()=>{
-      if(sceneOpen===st)UI.sceneSub.classList.remove('on');
-    },total-450));
-    tmrs.push(setTimeout(()=>closeScene(false),total));
+    scheduleSceneSubtitles(st,plan);
+    tmrs.push(setTimeout(()=>{ if(sceneOpen===st)closeScene(false); },plan.total));
+    if(audioOk){
+      st.voiceEl=voiceEl;
+      scenePauseBgm(st);
+      sceneAudioStart(st,kind,plan.total);
+      // Ошибка загрузки/декодирования посреди сцены — перейти на слоты 2,6 с.
+      voiceEl.onerror=()=>sceneApplyFallback(st,kind);
+      if(voiceEl.error)sceneApplyFallback(st,kind);
+    }
     try{ UI.sceneSkip.focus({preventScroll:true}); }catch(e){}
   });
 }
@@ -8772,6 +8938,9 @@ function closeScene(skipped){
   const st=sceneOpen;
   sceneOpen=null;
   st.tmrs.forEach(t=>clearTimeout(t));
+  if(st.voiceEl){ st.voiceEl.onerror=null; st.voiceEl=null; }
+  // Скип: 0,2 с на затухание; естественный конец — звук уже отработал.
+  sceneAudioStop(st, skipped?SCENE_STOP_MS:0);
   if(UI.sceneSub){
     UI.sceneSub.classList.remove('on');
     UI.sceneSub.textContent='';
@@ -8781,6 +8950,7 @@ function closeScene(skipped){
     UI.sceneOverlay.setAttribute('aria-hidden','true');
   }
   gamePaused=st.wasPaused;
+  sceneResumeBgm(st);
   try{ Stats.track('scene_'+st.kind,{skipped:!!skipped}); }catch(e){}
   armModalCloseGuard('scene');
   st.onDone();
@@ -9098,6 +9268,7 @@ function initMapBackground(){
   probe('assets/art/victory-bg.jpg','assets/art/map-bg.jpg',src=>apply(vicEl,src,VICTORY_BG_OVERLAY));
 }
 function showCampaignMap(){
+  sceneHaltAll();   // звук вставки не должен дотянуться до карты
   gameRunning=false; gamePaused=false; levelCompleteOpen=false; shopOpen=false; shopFromMap=false;
   gameplayStop();
   keys={}; mouseFireHeld=false;
@@ -10843,17 +11014,55 @@ function runSelfTest(){
     artilleryShells=bakShellsR;
   }
 
-  // 12. Вставки (кат-сцены на статичных кадрах): флаги сейва, тумблер, тайминг.
+  // 12. Вставки (кат-сцены с озвучкой): флаги сейва, тумблер, тайминги, звук.
   const sceneM=migrateSave({v:2,seenIntro:true,settings:{showScenes:false}});
   add(sceneM.seenIntro===true&&sceneM.seenFinale===false,'вставки: флаги сейва v2 читаются');
   add(sceneM.settings.showScenes===false,'вставки: тумблер «Показывать вставки» сохраняется');
   const sceneDef=migrateSave({});
   add(sceneDef.seenIntro===false&&sceneDef.seenFinale===false&&sceneDef.settings.showScenes===true,'вставки: дефолты — не показаны, тумблер включён');
   add(same(sceneM,migrateSave(sceneM)),'вставки: миграция идемпотентна');
-  add(SCENE_LINES.intro.length===4&&SCENE_LINES.finale.length===4,'вставки: по 4 реплики');
-  add(SCENE_DURATION_MS===11000,'вставки: сцена 11,0 с (4×2,6 + 0,6)');
+  add(SCENE_LINES.intro.length===5&&SCENE_LINES.finale.length===4,'вставки: 5 реплик вступления и 4 финала');
+  const _planIntro=scenePlan('intro'),_planFinale=scenePlan('finale');
+  add(_planIntro.total===13455&&_planFinale.total===7704,
+    'вставки: сцена = max(голос, последний субтитр) + 0,6 с (13,455 / 7,704 с)');
+  add(_planIntro.lines.length===5&&_planIntro.lines[0].start===0&&_planIntro.lines[1].start===2436&&
+      _planIntro.lines[4].start===10965&&_planFinale.lines[3].start===5596,
+    'вставки: субтитры стартуют по timing.json');
+  add(_planIntro.lines[4].dur===1890&&_planFinale.lines[3].dur===1508,
+    'вставки: длительности реплик из timing.json');
+  add(_planIntro.lines.every((l,i,a)=>i===0||l.start>=a[i-1].start+a[i-1].dur+SCENE_SUB_HOLD_MS-1),
+    'вставки: реплики не накладываются (зазор больше 0,15 с)');
   add(SCENE_LINES.intro[0].indexOf('Сокол')>=0&&SCENE_LINES.finale[3].indexOf('дошёл')>=0,'вставки: тексты реплик на месте');
-  add(!/\.(mp3|wav|ogg)/i.test(SCENE_ART.intro+SCENE_ART.finale),'вставки: без озвучки, только кадры');
+  add(/voice3\/intro-full\.mp3$/.test(SCENE_VOICE_SRC.intro)&&/voice3\/finale-full\.mp3$/.test(SCENE_VOICE_SRC.finale),
+    'вставки: голос — intro-full.mp3 / finale-full.mp3');
+  add(/music\/intro\.ogg$/.test(SCENE_MUSIC_SRC.intro)&&/music\/battle\.ogg$/.test(SCENE_MUSIC_SRC.finale),
+    'вставки: музыка сцены — intro.ogg / battle.ogg');
+  const _madeBefore=_sceneAudioMade;
+  const _voiceA=sceneAudioGet(SCENE_VOICE_SRC.intro), _voiceB=sceneAudioGet(SCENE_VOICE_SRC.intro);
+  add(_voiceA===_voiceB&&_sceneAudioMade===_madeBefore+1&&_voiceA instanceof Audio,
+    'вставки: аудио-трек сцены создаётся, повторный показ не плодит Audio');
+  const _fbPlan=sceneFallbackPlan('intro');
+  add(_fbPlan.lines.length===5&&_fbPlan.lines[1].start===2600&&_fbPlan.total===13600,
+    'вставки: без голоса — резервные слоты по 2,6 с');
+  {
+    const v=sceneAudioGet(SCENE_VOICE_SRC.finale), m=sceneAudioGet(SCENE_MUSIC_SRC.finale);
+    v.volume=0.7; m.volume=0.5;
+    const st={voice:v,music:m,audioOut:0};
+    sceneAudioStop(st,0);
+    add(v.paused&&m.paused&&v.volume===0&&m.volume===0,'вставки: скип гасит голос и музыку');
+  }
+  {
+    const bakM=volMaster,bakMusic=musicEnabled,bakMuted=soundMuted,bakAd=adPlaying,bakPaused=platformPaused;
+    try{
+      volMaster=1; musicEnabled=false; soundMuted=false; adPlaying=false; platformPaused=false;
+      add(Math.abs(sceneVoiceVolume()-0.9)<1e-9&&sceneMusicVolume('finale')===0,
+        'вставки: музыка выключена — голос есть, музыки сцены нет');
+      volMaster=0;
+      add(sceneVoiceVolume()===0&&sceneMusicVolume('intro')===0,'вставки: общая громкость 0 — тишина');
+    } finally {
+      volMaster=bakM; musicEnabled=bakMusic; soundMuted=bakMuted; adPlaying=bakAd; platformPaused=bakPaused;
+    }
+  }
 
   // 14. Музыка, VFX, иконки достижений, портреты, тени препятствий (Э14).
   add(/assets\/music\/menu\.ogg$/.test(bgmMenu.src),'музыка: меню и карта — menu.ogg');
@@ -10867,8 +11076,9 @@ function runSelfTest(){
   add(!document.querySelector('audio[src*=".mp3"],source[src*=".mp3"]')&&
       Array.from(document.querySelectorAll('script[src]')).every(s=>!/battleTheme|b423b42/.test(s.src)),
     'музыка: в разметке нет audio/source со старыми mp3');
-  const _mp3Res=performance.getEntriesByType('resource').filter(r=>/\.mp3(\?|$)/i.test(r.name)).length;
-  add(_mp3Res===0,'музыка: сетевых запросов mp3 — '+_mp3Res);
+  const _mp3Res=performance.getEntriesByType('resource')
+    .filter(r=>/\.mp3(\?|$)/i.test(r.name)&&!/\/audio\/voice3\//.test(r.name)).length;
+  add(_mp3Res===0,'музыка: запросов старых mp3 нет — '+_mp3Res);
   {
     const bakCur=currentBgm,bakMusic=musicEnabled,bakMuted=soundMuted,bakAd=adPlaying,bakScale=bgmVolScale;
     try{
@@ -11011,6 +11221,15 @@ function runSelfTest(){
    поэтому проверка возвращает Promise и пишет итог по завершении. */
 function finaleSelftest(lines){
   const add=(ok,label)=>lines.push((ok?'OK ':'FAIL ')+label);
+  /* Тайминги субтитров сверяем с самим timing.json (один fetch, не блокирует
+     проверку: к моменту done() файл уже пришёл). */
+  let timingRows=null;
+  try{
+    fetch('assets/audio/voice3/timing.json',{cache:'no-store'})
+      .then(r=>r.ok?r.json():null)
+      .then(j=>{ if(Array.isArray(j))timingRows=j; })
+      .catch(()=>{});
+  }catch(e){}
   const bak={
     sector, stars:JSON.parse(JSON.stringify(stars)), journal:save.journal,
     ngPlus, relicsRun:relicsRun.slice(), relicBuff:JSON.parse(JSON.stringify(relicBuff)),
@@ -11029,6 +11248,19 @@ function finaleSelftest(lines){
         reviveUsedThisRun=bak.revive; save.seenFinale=bak.seenFinale;
         levelCompleteOpen=bak.levelOpen;
       }catch(e){ add(false,'карточка/финал: восстановление состояния — '+((e&&e.message)||e)); }
+      try{
+        const embedded=[];
+        for(const k of ['intro','finale'])SCENE_DIALOGUE[k].forEach(l=>embedded.push({scene:k,role:l.role,start:l.start,dur:l.dur}));
+        if(timingRows&&timingRows.length){
+          const norm=timingRows.map(r=>({scene:r.scene,role:r.role,start:Number(r.start),dur:Number(r.dur)}));
+          add(JSON.stringify(embedded)===JSON.stringify(norm),
+            'вставки: тайминги субтитров совпадают с timing.json ('+norm.length+' реплик)');
+        }else{
+          const sum=embedded.reduce((n,r)=>n+r.dur,0);
+          add(embedded.length===9&&Math.abs(sum-17.808)<0.01,
+            'вставки: вшитые тайминги целы (9 реплик, 17,808 с; timing.json не прочитан)');
+        }
+      }catch(e){ add(false,'вставки: сверка timing.json — '+((e&&e.message)||e)); }
       resolve(selftestWrite(lines));
     };
     try{
