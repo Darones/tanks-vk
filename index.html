@@ -2294,6 +2294,11 @@ let volMusic = 0.8;
 const MUSIC_MENU_SRC = 'assets/music/menu.ogg';
 const MUSIC_BATTLE_SRC = ['assets/music/battle.ogg','assets/music/battle-2.ogg','assets/music/battle-3.ogg'];
 const BGM_CROSSFADE_MS = 400;
+const MENU_BGM_SCALE = 0.55;      // welcome/меню: спокойная тема тише обычного
+const WELCOME_FADE_MS = 600;      // первый запуск menu.ogg на жесте
+const SCENE_DUCK_SCALE = 0.10;    // музыка под вставкой — 10% музыкальной громкости
+const SCENE_DUCK_MS = 400;        // уход музыки под сцену
+const SCENE_UNDUCK_MS = 500;      // возврат после сцены
 let bgmMenu = new Audio(MUSIC_MENU_SRC); bgmMenu.loop = true; bgmMenu.preload = 'auto';
 let bgmBattle = MUSIC_BATTLE_SRC.map(src => { const a = new Audio(src); a.loop = true; a.preload = 'auto'; return a; });
 const ALL_BGM = [bgmMenu, ...bgmBattle];
@@ -2306,26 +2311,47 @@ function battleTrackForSector(n){
   return bgmBattle[i];
 }
 /* Кроссфейд 0.4 с при смене трека. Уровень канала — volMusicMenu/volMusicBattle,
-   общий множитель — volMusic из настроек; scale=0.6 для экрана итога/победы. */
+   общий множитель — volMusic из настроек, плюс общая громкость volMaster.
+   scale=0.6 для экрана итога/победы, 0.55 для welcome, 0.10 под вставкой. */
 function musicTargetVolume(track, scale){
   if(!track) return 0;
+  if(!musicEnabled || soundMuted || adPlaying || platformPaused) return 0;
   const ch = isMenuBgm(track) ? volMusicMenu : volMusicBattle;
   const global = clamp(Number(volMusic),0,1);
+  const master = clamp(Number(volMaster),0,1);
   const f = (scale === undefined) ? bgmVolScale : scale;
-  return clamp(ch * global * f, 0, 1);
+  return clamp(ch * global * f * master, 0, 1);
 }
 function stopBgmFade(){ if(bgmFadeTimer){ clearInterval(bgmFadeTimer); bgmFadeTimer = null; } }
+// Плавно ведём громкость одной дорожки (duck/unduck), не трогая currentTime.
+function bgmFadeVolume(track, target, ms){
+  if(!track) return;
+  stopBgmFade();
+  const from = clamp(Number(track.volume) || 0, 0, 1);
+  target = clamp(Number(target) || 0, 0, 1);
+  if(!(ms > 0)){ track.volume = target; return; }
+  const t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+  bgmFadeTimer = setInterval(()=>{
+    const now = (window.performance && performance.now) ? performance.now() : Date.now();
+    const k = Math.min(1, (now - t0) / ms);
+    track.volume = clamp(from + (target - from) * k, 0, 1);
+    if(k >= 1){ track.volume = target; stopBgmFade(); }
+  }, 33);
+}
 function pauseAllBgm(){ stopBgmFade(); for(const t of ALL_BGM) t.pause(); }
 function stopAllBgm(){ stopBgmFade(); for(const t of ALL_BGM){ t.pause(); try{ t.currentTime = 0; }catch(e){} t.volume = 0; } currentBgm = null; }
 function playBgm(track, opts){
   if(!track) return;
   const scale = (opts && opts.scale !== undefined) ? opts.scale : 1;
+  const fadeMs = (opts && opts.fadeMs !== undefined) ? Math.max(0, Number(opts.fadeMs)||0) : BGM_CROSSFADE_MS;
   if(!musicEnabled || soundMuted || adPlaying){ bgmVolScale = scale; return; }
   if(track === currentBgm){
     bgmVolScale = scale;
     if(track.paused){ try{ const pr = track.play(); if(pr && pr.catch) pr.catch(()=>{}); }catch(e){} }
     // Идёт кроссфейд — он сам подхватит новый уровень; иначе меняем сразу.
-    if(!bgmFadeTimer) track.volume = musicTargetVolume(track, scale);
+    if(opts && opts.fadeMs !== undefined && !track.paused){
+      bgmFadeVolume(track, musicTargetVolume(track, scale), fadeMs);
+    } else if(!bgmFadeTimer) track.volume = musicTargetVolume(track, scale);
     return;
   }
   const prev = currentBgm;
@@ -2338,10 +2364,15 @@ function playBgm(track, opts){
   try{ track.currentTime = 0; }catch(e){}
   track.volume = 0;
   try{ const pr = track.play(); if(pr && pr.catch) pr.catch(()=>{}); }catch(e){}
+  if(fadeMs <= 0){
+    if(prev && prev !== track){ prev.pause(); try{ prev.currentTime = 0; }catch(e){} prev.volume = 0; }
+    track.volume = musicTargetVolume(track, scale);
+    return;
+  }
   const t0 = (window.performance && performance.now) ? performance.now() : Date.now();
   bgmFadeTimer = setInterval(()=>{
     const now = (window.performance && performance.now) ? performance.now() : Date.now();
-    const k = Math.min(1,(now - t0) / BGM_CROSSFADE_MS);
+    const k = Math.min(1,(now - t0) / fadeMs);
     // Уровень пересчитываем каждый тик: ползунок громкости может двигаться.
     const target = musicTargetVolume(track, bgmVolScale);
     if(prev && prev !== track){
@@ -2355,6 +2386,15 @@ function playBgm(track, opts){
 function refreshMusicVolume(){
   if(!currentBgm || bgmFadeTimer) return;
   currentBgm.volume = musicTargetVolume(currentBgm, bgmVolScale);
+}
+/* Welcome: браузеры не дают автоплей. Тему menu.ogg запускаем один раз на
+   первом жесте (pointerdown/keydown/touchstart), с fade-in 0.6 с. Если игрок
+   ничего не нажал — currentBgm остаётся пустым, ошибок нет. */
+function startWelcomeMusic(){
+  if(currentBgm) return;
+  if(!musicEnabled || soundMuted) return;
+  initAudio();
+  playBgm(bgmMenu, {scale: MENU_BGM_SCALE, fadeMs: WELCOME_FADE_MS});
 }
 function initAudio(){ try{
   if(!audioCtx){ audioCtx=new (window.AudioContext||window.webkitAudioContext)();
@@ -8668,9 +8708,10 @@ function sectorComplete(){
 /* ---------------- Вставки: кат-сцены на статичных кадрах ----------------
    Кадр + полоса субтитров снизу. Субтитры идут по таймингам озвучки из
    assets/audio/voice3/timing.json: каждая реплика встаёт на свой start и
-   держится dur + 0,15 с. Голос — intro-full/finale-full.mp3, музыка сцены —
-   intro.ogg/battle.ogg на 0,45 музыкальной громкости (fade-in 0,8 с,
-   у финала fade-out последние 1,5 с). Скип гасит оба звука за 0,2 с.
+   держится dur + 0,15 с. Голос — intro-full/finale-full.mp3, фоновая музыка
+   не перезапускается: intro продолжает menu.ogg, finale — battle.ogg, обе
+   приглушаются до 10% музыкальной громкости (duck 0,4 с, возврат 0,5 с).
+   Скип гасит голос за 0,2 с, музыка возвращается к прежнему уровню.
    Нет файла голоса/ошибка загрузки — прежние слоты по 2,6 с, без падения.
    Показываются один раз: вступление — на чистом старте, финал — после
    10-го сектора. Флаги save.seenIntro/seenFinale, тумблер save.showScenes. */
@@ -8695,17 +8736,13 @@ const SCENE_LINES={
 };
 const SCENE_ART={intro:'assets/art/scene-intro.jpg',finale:'assets/art/scene-finale.jpg'};
 const SCENE_VOICE_SRC={intro:'assets/audio/voice3/intro-full.mp3',finale:'assets/audio/voice3/finale-full.mp3'};
-const SCENE_MUSIC_SRC={intro:'assets/music/intro.ogg',finale:'assets/music/battle.ogg'};
 /* Длительности цельных дорожек (report.json): сцена не короче голоса. */
 const SCENE_VOICE_DUR={intro:12.855,finale:7.104};
 const SCENE_LINE_MS=2600;      // резервный слот, если голоса нет
 const SCENE_TAIL_MS=600;       // после последней реплики до закрытия
 const SCENE_SUB_HOLD_MS=150;   // субтитр держится dur + 0,15 с
-const SCENE_MUSIC_MIX=0.45;    // музыка сцены от музыкальной громкости
 const SCENE_VOICE_MIX=0.9;     // голос от общей громкости
-const SCENE_FADE_IN_MS=800;    // музыка сцены входит плавно
-const SCENE_STOP_MS=200;       // скип/закрытие: оба звука гаснут за 0,2 с
-const SCENE_MUSIC_OUT_MS=1500; // финал: музыка уходит последние 1,5 с
+const SCENE_STOP_MS=200;       // скип/закрытие: голос гаснет за 0,2 с
 const sceneArtCache={};
 let sceneOpen=null;
 let progressLoaded=false;   // сейв (локальный/облачный) уже разложен по глобалам
@@ -8743,9 +8780,9 @@ function sceneClamp01(v){ v=Number(v); return isFinite(v)?Math.max(0,Math.min(1,
 function sceneMaster(){ return (soundMuted||adPlaying||platformPaused)?0:sceneClamp01(volMaster); }
 function sceneVoiceVolume(){ return sceneClamp01(sceneMaster()*SCENE_VOICE_MIX); }
 function sceneMusicVolume(kind){
-  if(!musicEnabled)return 0;
-  const ch=kind==='finale'?volMusicBattle:volMusicMenu;
-  return sceneClamp01(Number(ch)*sceneClamp01(volMusic)*SCENE_MUSIC_MIX*sceneMaster());
+  if(!musicEnabled||soundMuted||adPlaying||platformPaused)return 0;
+  const track=kind==='finale'?bgmBattle[0]:bgmMenu;
+  return musicTargetVolume(track,SCENE_DUCK_SCALE);
 }
 function sceneFadeTo(el,to,ms,onDone){
   if(!el){ if(onDone)onDone(); return; }
@@ -8770,47 +8807,42 @@ function sceneHaltAll(){
   }
   _sceneEls.clear();
 }
-/* Фоновая музыка замолкает на время сцены и возвращается как была после. */
-function scenePauseBgm(st){
+/* Фоновая музыка не умолкает на время сцены: приглушаем текущую дорожку
+   до 10% (duck) и после закрытия возвращаем прежний уровень. currentTime
+   не трогаем — дорожка не начинается заново. */
+function sceneDuckBgm(st,toScale,ms){
   const bgm=currentBgm;
-  if(!bgm)return;
-  st.bgmHold={track:bgm,scale:bgmVolScale,wasPlaying:!bgm.paused};
-  stopBgmFade();
-  pauseAllBgm();
+  if(!bgm||!st)return;
+  st.bgmDuck={track:bgm,prevScale:bgmVolScale};
+  bgmVolScale=toScale;
+  if(!musicEnabled||soundMuted||adPlaying||platformPaused){ bgm.volume=0; return; }
+  if(bgm.paused){ try{ const pr=bgm.play(); if(pr&&pr.catch)pr.catch(()=>{}); }catch(e){} }
+  bgmFadeVolume(bgm,musicTargetVolume(bgm,toScale),ms);
 }
-function sceneResumeBgm(st){
-  const h=st&&st.bgmHold;
-  st.bgmHold=null;
-  if(!h||!h.wasPlaying||h.track!==currentBgm)return;
-  bgmVolScale=h.scale;
-  if(!musicEnabled||soundMuted||adPlaying)return;
-  try{ const pr=h.track.play(); if(pr&&pr.catch)pr.catch(()=>{}); }catch(e){}
-  h.track.volume=musicTargetVolume(h.track,h.scale);
+function sceneRestoreBgm(st,ms){
+  const h=st&&st.bgmDuck;
+  if(st)st.bgmDuck=null;
+  if(!h)return;
+  bgmVolScale=h.prevScale;
+  if(h.track!==currentBgm)return;
+  if(!musicEnabled||soundMuted||adPlaying||platformPaused)return;
+  if(h.track.paused){ try{ const pr=h.track.play(); if(pr&&pr.catch)pr.catch(()=>{}); }catch(e){} }
+  bgmFadeVolume(h.track,musicTargetVolume(h.track,h.prevScale),ms);
 }
 function sceneAudioStart(st,kind,total){
   sceneHaltAll();
   const voice=sceneAudioGet(SCENE_VOICE_SRC[kind]);
-  const music=sceneAudioGet(SCENE_MUSIC_SRC[kind]);
-  st.voice=voice; st.music=music; st.audioOut=0;
+  st.voice=voice; st.music=null; st.audioOut=0;
   try{ voice.pause(); voice.currentTime=0; }catch(e){}
-  try{ music.pause(); music.currentTime=0; }catch(e){}
-  voice.volume=0; music.volume=0;
-  _sceneEls.add(voice); _sceneEls.add(music);
-  const vv=sceneVoiceVolume(), mv=sceneMusicVolume(kind);
-  st.voiceTarget=vv; st.musicTarget=mv;
+  voice.volume=0;
+  _sceneEls.add(voice);
+  /* Музыку сцены отдельным Audio не заводим: intro продолжает menu.ogg,
+     finale — battle.ogg, обе приглушены до 10% через sceneDuckBgm/playBgm. */
+  const vv=sceneVoiceVolume();
+  st.voiceTarget=vv;
   if(vv>0.001){
     voice.volume=vv;
     try{ const pr=voice.play(); if(pr&&pr.catch)pr.catch(()=>{}); }catch(e){}
-  }
-  if(mv>0.001){
-    try{ const pr=music.play(); if(pr&&pr.catch)pr.catch(()=>{}); }catch(e){}
-    sceneFadeTo(music,mv,SCENE_FADE_IN_MS);
-  }
-  // Финал: музыка уходит в последние 1,5 с сцены.
-  if(kind==='finale'&&total>SCENE_MUSIC_OUT_MS){
-    st.audioOut=setTimeout(()=>{
-      if(sceneOpen===st)sceneFadeTo(music,0,SCENE_MUSIC_OUT_MS);
-    },total-SCENE_MUSIC_OUT_MS);
   }
 }
 function sceneAudioStop(st,ms){
@@ -8908,7 +8940,7 @@ function showScene(kind,onDone){
     const audioOk=!voiceEl.error;
     const plan=audioOk?scenePlan(kind):sceneFallbackPlan(kind);
     const st={kind,tmrs,wasPaused,onDone:done,closed:false,fallback:!audioOk,
-      plan,voice:null,music:null,voiceEl:null,audioOut:0,bgmHold:null};
+      plan,voice:null,music:null,voiceEl:null,audioOut:0,bgmDuck:null};
     sceneOpen=st;
     UI.sceneImg.src=SCENE_ART[kind];
     UI.sceneSub.textContent='';
@@ -8924,7 +8956,14 @@ function showScene(kind,onDone){
     tmrs.push(setTimeout(()=>{ if(sceneOpen===st)closeScene(false); },plan.total));
     if(audioOk){
       st.voiceEl=voiceEl;
-      scenePauseBgm(st);
+      if(kind==='finale'){
+        // Финал: под сценой — battle.ogg на 10%, голос поверх.
+        st.bgmDuck={track:bgmBattle[0],prevScale:bgmVolScale};
+        playBgm(bgmBattle[0],{scale:SCENE_DUCK_SCALE,fadeMs:SCENE_DUCK_MS});
+      } else {
+        // Вступление: menu.ogg продолжает играть, просто уходит до 10%.
+        sceneDuckBgm(st,SCENE_DUCK_SCALE,SCENE_DUCK_MS);
+      }
       sceneAudioStart(st,kind,plan.total);
       // Ошибка загрузки/декодирования посреди сцены — перейти на слоты 2,6 с.
       voiceEl.onerror=()=>sceneApplyFallback(st,kind);
@@ -8950,7 +8989,7 @@ function closeScene(skipped){
     UI.sceneOverlay.setAttribute('aria-hidden','true');
   }
   gamePaused=st.wasPaused;
-  sceneResumeBgm(st);
+  sceneRestoreBgm(st,SCENE_UNDUCK_MS);
   try{ Stats.track('scene_'+st.kind,{skipped:!!skipped}); }catch(e){}
   armModalCloseGuard('scene');
   st.onDone();
@@ -9283,7 +9322,7 @@ function showCampaignMap(){
   setBattleChromeVisible(false);
   if(UI.campaignMap)UI.campaignMap.style.display='flex';
   renderCampaignMap();
-  playBgm(bgmMenu);
+  playBgm(bgmMenu, {fadeMs: SCENE_UNDUCK_MS});
   updateContinueBtn(); updateRecordBox(); updateProgressGates(); updateMetaCoinsDisplay();
   mapFocus=Math.max(0,Math.min(9,sector-1));
   gamepadState.mapFocus=mapFocus;
@@ -10253,6 +10292,7 @@ function bindUI(){
   document.getElementById('popupMasterVol').addEventListener('input', (e) => {
     volMaster = parseInt(e.target.value, 10) / 100;
     updateMasterGain();
+    refreshMusicVolume();
     saveAll();
   });
   // Кнопка меню в бою: пауза-подтверждение выхода.
@@ -10277,7 +10317,7 @@ const btn = document.getElementById('musicBtn');
     tab.addEventListener('click',()=>switchSettingsTab(tab.dataset.stab));
   });
   UI.volMasterSlider.addEventListener('input',()=>{ volMaster=parseInt(UI.volMasterSlider.value,10)/100;
-    UI.volMasterLabel.textContent=Math.round(volMaster*100)+'%'; updateMasterGain(); saveAll(); });
+    UI.volMasterLabel.textContent=Math.round(volMaster*100)+'%'; updateMasterGain(); refreshMusicVolume(); saveAll(); });
   UI.volStreakSlider.addEventListener('input',()=>{ volStreak=parseInt(UI.volStreakSlider.value,10)/100;
     UI.volStreakLabel.textContent=Math.round(volStreak*100)+'%'; saveAll(); });
 
@@ -10289,6 +10329,9 @@ const btn = document.getElementById('musicBtn');
           else if(currentBgm){
               currentBgm.volume = musicTargetVolume(currentBgm, bgmVolScale);
               currentBgm.play().catch(()=>{});
+          } else if(UI.welcomeScreen && UI.welcomeScreen.style.display !== 'none'){
+              // Музыка была выключена на первом жесте — включаем тему welcome.
+              startWelcomeMusic();
           }
           saveAll();
       });
@@ -11035,8 +11078,7 @@ function runSelfTest(){
   add(SCENE_LINES.intro[0].indexOf('Сокол')>=0&&SCENE_LINES.finale[3].indexOf('дошёл')>=0,'вставки: тексты реплик на месте');
   add(/voice3\/intro-full\.mp3$/.test(SCENE_VOICE_SRC.intro)&&/voice3\/finale-full\.mp3$/.test(SCENE_VOICE_SRC.finale),
     'вставки: голос — intro-full.mp3 / finale-full.mp3');
-  add(/music\/intro\.ogg$/.test(SCENE_MUSIC_SRC.intro)&&/music\/battle\.ogg$/.test(SCENE_MUSIC_SRC.finale),
-    'вставки: музыка сцены — intro.ogg / battle.ogg');
+  add(typeof SCENE_MUSIC_SRC==='undefined','вставки: отдельной музыки сцены нет — intro.ogg не запускается');
   const _madeBefore=_sceneAudioMade;
   const _voiceA=sceneAudioGet(SCENE_VOICE_SRC.intro), _voiceB=sceneAudioGet(SCENE_VOICE_SRC.intro);
   add(_voiceA===_voiceB&&_sceneAudioMade===_madeBefore+1&&_voiceA instanceof Audio,
@@ -11045,11 +11087,11 @@ function runSelfTest(){
   add(_fbPlan.lines.length===5&&_fbPlan.lines[1].start===2600&&_fbPlan.total===13600,
     'вставки: без голоса — резервные слоты по 2,6 с');
   {
-    const v=sceneAudioGet(SCENE_VOICE_SRC.finale), m=sceneAudioGet(SCENE_MUSIC_SRC.finale);
-    v.volume=0.7; m.volume=0.5;
-    const st={voice:v,music:m,audioOut:0};
+    const v=sceneAudioGet(SCENE_VOICE_SRC.finale);
+    v.volume=0.7;
+    const st={voice:v,music:null,audioOut:0};
     sceneAudioStop(st,0);
-    add(v.paused&&m.paused&&v.volume===0&&m.volume===0,'вставки: скип гасит голос и музыку');
+    add(v.paused&&v.volume===0,'вставки: скип гасит голос');
   }
   {
     const bakM=volMaster,bakMusic=musicEnabled,bakMuted=soundMuted,bakAd=adPlaying,bakPaused=platformPaused;
@@ -11065,6 +11107,7 @@ function runSelfTest(){
   }
 
   // 14. Музыка, VFX, иконки достижений, портреты, тени препятствий (Э14).
+  add(currentBgm===null,'музыка: до жеста на welcome тишина');
   add(/assets\/music\/menu\.ogg$/.test(bgmMenu.src),'музыка: меню и карта — menu.ogg');
   add(bgmBattle.length===3&&/battle\.ogg$/.test(bgmBattle[0].src)&&/battle-2\.ogg$/.test(bgmBattle[1].src)&&/battle-3\.ogg$/.test(bgmBattle[2].src),
     'музыка: три боевых трека battle/battle-2/battle-3');
@@ -11080,18 +11123,52 @@ function runSelfTest(){
     .filter(r=>/\.mp3(\?|$)/i.test(r.name)&&!/\/audio\/voice3\//.test(r.name)).length;
   add(_mp3Res===0,'музыка: запросов старых mp3 нет — '+_mp3Res);
   {
-    const bakCur=currentBgm,bakMusic=musicEnabled,bakMuted=soundMuted,bakAd=adPlaying,bakScale=bgmVolScale;
+    const bakCur=currentBgm,bakMusic=musicEnabled,bakMuted=soundMuted,bakAd=adPlaying,bakScale=bgmVolScale,bakMaster=volMaster,bakMenu=volMusicMenu,bakVol=volMusic,bakPaused=platformPaused;
     try{
-      musicEnabled=true; soundMuted=false; adPlaying=false; currentBgm=null; bgmVolScale=1;
-      playBgm(bgmMenu);
-      add(currentBgm===bgmMenu,'музыка: в меню включается menu.ogg');
+      musicEnabled=true; soundMuted=false; adPlaying=false; platformPaused=false;
+      volMaster=1; volMusic=1; volMusicMenu=1;
+      stopAllBgm(); currentBgm=null; bgmVolScale=1;
+      startWelcomeMusic();
+      add(currentBgm===bgmMenu&&bgmVolScale===MENU_BGM_SCALE,
+        'музыка: первый жест запускает menu.ogg на 0,55');
+      // Вступление: menu.ogg продолжает играть, но тише — 10% музыкальной громкости.
+      const st={voice:null,music:null,audioOut:0,bgmDuck:null};
+      sceneDuckBgm(st,SCENE_DUCK_SCALE,0);
+      const _full=musicTargetVolume(bgmMenu,1);
+      add(st.bgmDuck&&st.bgmDuck.track===bgmMenu&&bgmMenu.volume>0&&
+          Math.abs(bgmMenu.volume-_full*SCENE_DUCK_SCALE)<1e-6,
+        'музыка: во вступлении menu.ogg на 10% музыкальной громкости');
+      add(!_sceneAudio['assets/music/intro.ogg'],'музыка: intro.ogg в сцене не запускается');
+      sceneAudioStart(st,'intro',13000);
+      add(st.music===null,'музыка: сцена intro не заводит вторую дорожку');
+      sceneAudioStop(st,0);
+      sceneRestoreBgm(st,0);
+      add(currentBgm===bgmMenu&&bgmVolScale===MENU_BGM_SCALE&&
+          Math.abs(bgmMenu.volume-musicTargetVolume(bgmMenu,MENU_BGM_SCALE))<1e-6,
+        'музыка: после вступления та же дорожка возвращается к 0,55');
+      // Финал: battle.ogg под сценой на 10%, после — прежний уровень.
+      const st2={voice:null,music:null,audioOut:0,bgmDuck:{track:bgmBattle[0],prevScale:bgmVolScale}};
+      playBgm(bgmBattle[0],{scale:SCENE_DUCK_SCALE,fadeMs:0});
+      add(currentBgm===bgmBattle[0]&&
+          Math.abs(bgmBattle[0].volume-musicTargetVolume(bgmBattle[0],SCENE_DUCK_SCALE))<1e-6,
+        'музыка: в финале battle.ogg под сценой на 10%');
+      sceneRestoreBgm(st2,0);
+      add(currentBgm===bgmBattle[0]&&bgmVolScale===MENU_BGM_SCALE,
+        'музыка: после финала — нормальный уровень');
+      // Бой: сектор 2 — battle-2.ogg.
       playBgm(battleTrackForSector(2));
-      add(currentBgm===bgmBattle[1],'музыка: сектор 2 переключает на battle-2.ogg');
+      add(currentBgm===bgmBattle[1],'музыка: в бою — боевой трек battle-2.ogg');
       const _menuFull=musicTargetVolume(bgmMenu,1),_menuQuiet=musicTargetVolume(bgmMenu,0.6);
       add(_menuQuiet>0&&Math.abs(_menuQuiet-_menuFull*0.6)<1e-6,'музыка: экран итога — menu.ogg на 0,6 громкости');
+      // Настройки: музыка выключена / общая громкость 0 — тишина.
+      musicEnabled=false;
+      add(musicTargetVolume(bgmMenu,1)===0,'музыка: выключена — тишина');
+      musicEnabled=true; volMaster=0;
+      add(musicTargetVolume(bgmMenu,1)===0,'музыка: общая громкость 0 — тишина');
     } finally {
       stopAllBgm();
       currentBgm=bakCur; musicEnabled=bakMusic; soundMuted=bakMuted; adPlaying=bakAd; bgmVolScale=bakScale;
+      volMaster=bakMaster; volMusicMenu=bakMenu; volMusic=bakVol; platformPaused=bakPaused;
     }
   }
   // Иконки достижений.
@@ -11234,7 +11311,8 @@ function finaleSelftest(lines){
     sector, stars:JSON.parse(JSON.stringify(stars)), journal:save.journal,
     ngPlus, relicsRun:relicsRun.slice(), relicBuff:JSON.parse(JSON.stringify(relicBuff)),
     revive:reviveUsedThisRun, seenFinale:save.seenFinale,
-    levelDisplay:UI.levelComplete?UI.levelComplete.style.display:'none', levelOpen:levelCompleteOpen
+    levelDisplay:UI.levelComplete?UI.levelComplete.style.display:'none', levelOpen:levelCompleteOpen,
+    bgm:currentBgm, bgmScale:bgmVolScale, bgmWasPaused:currentBgm?currentBgm.paused:true
   };
   return new Promise(resolve=>{
     const done=()=>{
@@ -11247,6 +11325,14 @@ function finaleSelftest(lines){
         ngPlus=bak.ngPlus; relicsRun=bak.relicsRun; relicBuff=bak.relicBuff;
         reviveUsedThisRun=bak.revive; save.seenFinale=bak.seenFinale;
         levelCompleteOpen=bak.levelOpen;
+        // Музыка карточки/финала не должна оставаться после selftest:
+        // возвращаем дорожку и уровень, которые были до проверки.
+        stopAllBgm();
+        currentBgm=bak.bgm; bgmVolScale=bak.bgmScale;
+        if(currentBgm && !bak.bgmWasPaused){
+          currentBgm.volume=musicTargetVolume(currentBgm,bgmVolScale);
+          try{ const pr=currentBgm.play(); if(pr&&pr.catch)pr.catch(()=>{}); }catch(e){}
+        }
       }catch(e){ add(false,'карточка/финал: восстановление состояния — '+((e&&e.message)||e)); }
       try{
         const embedded=[];
@@ -11391,8 +11477,17 @@ window.addEventListener('load', async ()=>{
   window.addEventListener('orientationchange',()=>setTimeout(resizeAll,100));
   resizeGameCanvas();
 
-  window.addEventListener('pointerdown', ()=>{ initAudio(); tryFullscreen(); }, { once:true });
-  window.addEventListener('keydown', ()=>{ initAudio(); tryFullscreen(); }, { once:true });
+  let _firstGestureDone=false;
+  const firstGesture=()=>{
+    if(_firstGestureDone)return;
+    _firstGestureDone=true;
+    initAudio();
+    startWelcomeMusic();
+    tryFullscreen();
+  };
+  window.addEventListener('pointerdown', firstGesture, { once:true });
+  window.addEventListener('keydown', firstGesture, { once:true });
+  window.addEventListener('touchstart', firstGesture, { once:true, passive:true });
 
   window.addEventListener('gamepadconnected',e=>log('connected:',e.gamepad.id));
   window.addEventListener('gamepaddisconnected',()=>clearGamepadFocus());
