@@ -1699,6 +1699,117 @@
           if(s.open) throw new Error('scene still open');
           if(!s.seen) throw new Error('seenFinale not set');
         });
+    },
+    /* ===== Э13: звук интерфейса (сэмплы assets/sfx) ===== */
+    sfxprobe: function(){
+      var w = stage.contentWindow;
+      function names(){ try{ return JSON.parse(w.eval('JSON.stringify((window.__sfxLog||[]).map(function(x){return x.n}))')); }catch(e){ return []; } }
+      function clear(){ w.eval('window.__sfxLog=[]'); }
+      function press(sel){
+        var el = $(sel);
+        if(!el) throw new Error('no button ' + sel);
+        el.dispatchEvent(new w.PointerEvent('pointerdown', {bubbles:true, cancelable:true, clientX:12, clientY:12, pointerType:'mouse'}));
+        el.click();
+      }
+      return startBattle()
+        .then(function(){ return waitGameMs(400); })
+        .then(function(){ clear(); return clickWhenVisible('#shopOpenBtn', 6000, 'shopOpenBtn'); })
+        .then(function(){ return waitFor(function(){ return vs('#shopPanel'); }, 8000, 'shopPanel'); })
+        .then(function(){
+          clear();
+          press('#shopTabs .tab[data-tab="supply"]');
+          var n = names();
+          hlog('sfx click ' + JSON.stringify(n));
+          if(n.indexOf('click') < 0) throw new Error('click.ogg not played on any button: ' + JSON.stringify(n));
+          // наведение (только если устройство с курсором)
+          if(w.eval('_uiHoverCapable')){
+            clear();
+            var tab = $('#shopTabs .tab[data-tab="weapons"]');
+            tab.dispatchEvent(new w.PointerEvent('pointerover', {bubbles:true, pointerType:'mouse'}));
+            var nh = names();
+            hlog('sfx hover ' + JSON.stringify(nh));
+            if(nh.indexOf('hover') < 0) throw new Error('hover.ogg not played');
+          }
+          // покупка
+          clear();
+          w.eval('coins=99999; renderShop();');
+          press('#tabContent .skill-btn');
+          var nb = names();
+          hlog('sfx buy ' + JSON.stringify(nb));
+          if(nb.indexOf('confirm') < 0) throw new Error('confirm.ogg not played on purchase: ' + JSON.stringify(nb));
+          // не хватает монет
+          clear();
+          w.eval('coins=0; renderShop();');
+          press('#tabContent .skill-btn');
+          var ne = names();
+          hlog('sfx no coins ' + JSON.stringify(ne));
+          if(ne.indexOf('error') < 0) throw new Error('error.ogg not played when coins are short: ' + JSON.stringify(ne));
+          // достижение (star.ogg)
+          clear();
+          w.eval('stats.totalKills=1; checkAch();');
+          var ns = names();
+          hlog('sfx ach ' + JSON.stringify(ns));
+          if(ns.indexOf('star') < 0) throw new Error('star.ogg not played on achievement: ' + JSON.stringify(ns));
+          // рикошет (impact-metal.ogg) + троттлинг 45 мс
+          clear();
+          w.eval('sfxRicochet(); sfxRicochet();');
+          var ni = names();
+          hlog('sfx ricochet ' + JSON.stringify(ni));
+          if(ni.indexOf('impact') < 0) throw new Error('impact-metal.ogg not played on ricochet: ' + JSON.stringify(ni));
+          if(ni.filter(function(x){return x === 'impact';}).length > 1) throw new Error('ricochet throttle failed');
+          // окно оплаты — тишина
+          clear();
+          w.eval('uiSfxPayment(true);');
+          press('#shopTabs .tab[data-tab="tank"]');
+          var np = names();
+          w.eval('uiSfxPayment(false);');
+          hlog('sfx payment ' + JSON.stringify(np));
+          if(np.length) throw new Error('sounds play with payment window open: ' + JSON.stringify(np));
+          // реклама — тишина
+          clear();
+          w.eval('adPlaying=true;');
+          press('#shopTabs .tab[data-tab="tank"]');
+          var na = names();
+          w.eval('adPlaying=false;');
+          hlog('sfx ad ' + JSON.stringify(na));
+          if(na.length) throw new Error('sounds play during ad: ' + JSON.stringify(na));
+          // выключенный звук — тишина
+          clear();
+          w.eval('volMaster=0; updateMasterGain();');
+          press('#shopTabs .tab[data-tab="tank"]');
+          var nm = names();
+          hlog('sfx muted ' + JSON.stringify(nm));
+          if(nm.length) throw new Error('sounds play at volMaster=0: ' + JSON.stringify(nm));
+          w.eval('volMaster=1; updateMasterGain();');
+        });
+    },
+    /* Кадры состояний кнопки: ?screen=btnstate&state=rest|hover|press&sel=... */
+    btnstate: function(){
+      var st = q.get('state') || 'rest';
+      var sel = q.get('sel') || '#welcomePlayBtn';
+      return scenarios.welcome()
+        .then(function(){ return waitGameMs(250); })
+        .then(function(){
+          var el = $(sel);
+          if(!el) throw new Error('no button ' + sel);
+          if(st === 'hover') el.classList.add('ui-hover');
+          else if(st === 'press') el.classList.add('ui-press');
+          hlog('btnstate ' + st + ' ' + sel);
+          return waitGameMs(120);
+        });
+    },
+    /* Фокус с клавиатуры: панель настроек, вкладка «Звук» с золотой обводкой. */
+    btnfocus: function(){
+      return scenarios.settings()
+        .then(function(){ return clickWhenVisible('#settingsPanel .set-tabs .tab[data-stab="sound"]', 6000, 'sound tab'); })
+        .then(function(){ return waitFor(function(){ return vs('#stabSound'); }, 8000, 'stabSound'); })
+        .then(function(){
+          var el = $('#settingsPanel .set-tabs .tab[data-stab="sound"]');
+          if(!el) throw new Error('no sound tab');
+          el.classList.add('ui-focus');
+          hlog('btnfocus settings/sound');
+          return waitGameMs(150);
+        });
     }
   };
 

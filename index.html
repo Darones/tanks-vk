@@ -52,7 +52,8 @@
   --r-card:10px;
   --r-panel:12px;
   --shadow:0 6px 18px rgba(43,47,38,.18);
-  --shadow-press:0 2px 0 rgba(43,47,38,.20);
+  /* «схлопнутая» тень нажатия: 1px вместо 4px (отклик кнопок) */
+  --shadow-press:0 1px 0 rgba(43,47,38,.22);
 }
 *{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:var(--sand);color:var(--ink);font-family:var(--font);font-size:var(--fs-body);line-height:1.4;touch-action:none}
@@ -402,19 +403,58 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 #cmRes{display:flex;gap:6px;align-items:center}
 .cmResItem{display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-cap);font-weight:700;color:var(--ink);background:rgba(245,239,224,.94);border:1px solid var(--khaki);border-radius:9px;padding:5px 9px;line-height:1;box-shadow:var(--shadow)}
 .cmResItem .ico{width:16px;height:16px;stroke:var(--gold-ink);color:var(--gold-ink)}
-#cmRouteWrap{flex:1 1 auto;min-height:0;display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;padding:4px 10px;scrollbar-width:thin;scrollbar-color:#8F8A70 transparent;overscroll-behavior-x:contain;touch-action:pan-x}
-#cmRouteWrap::-webkit-scrollbar{height:6px}
+#cmRouteWrap{flex:1 1 auto;min-height:0;display:block;overflow-x:hidden;overflow-y:auto;padding:2px 8px 0;scrollbar-width:thin;scrollbar-color:#8F8A70 transparent;overscroll-behavior-y:contain;touch-action:pan-y}
+#cmRouteWrap::-webkit-scrollbar{width:6px;height:0}
 #cmRouteWrap::-webkit-scrollbar-thumb{background:#8F8A70;border-radius:4px}
-#cmRoute{position:relative;display:flex;align-items:flex-start;margin:auto;padding:30px 0 6px;--cmnode:104px}
-#cmRoute::before{content:'';position:absolute;left:calc(var(--cmnode)/2);right:calc(var(--cmnode)/2);top:60px;height:5px;border-radius:3px;background:repeating-linear-gradient(90deg,#9A9174 0 9px,transparent 9px 17px);opacity:.85}
-.cmNode{position:relative;flex:0 0 var(--cmnode);width:var(--cmnode);display:flex;flex-direction:column;align-items:center;gap:3px;padding:0 2px 4px;background:transparent;border:0;color:inherit;font:inherit;cursor:pointer;border-radius:var(--r-panel);min-width:0}
-.cmDot{position:relative;z-index:1;width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--paper);border:3px solid var(--ink);box-shadow:0 3px 0 rgba(43,47,38,.28);color:var(--ink);font-weight:800;font-size:var(--fs-title);transition:transform .12s}
+/* Маршрут: узлы стоят по процентам (CM_LAYOUT), тропа — SVG-кривые под ними. */
+#cmRoute{position:relative;width:100%;max-width:430px;height:clamp(1080px,306vw,1240px);margin:0 auto;--cmtok:64px}
+/* Пустые поля сверху/снизу полотна: дают доскроллить крайние узлы в центр экрана. */
+.cmPad{height:clamp(110px,27vh,340px);width:1px;margin:0 auto}
+.cmTrail{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:visible}
+.cmTrail path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:8 6}
+.cmTrail .trFuture{stroke:rgba(43,47,38,.28);stroke-width:4}
+.cmTrail .trDone{stroke:rgba(43,47,38,.62);stroke-width:6}
+/* Туман войны: бумажные клочья с мягкими краями + размытие карты под ними. */
+.cmFog{position:absolute;left:calc(50% - 50vw);right:calc(50% - 50vw);top:-2%;height:var(--fogH,0%);z-index:5;pointer-events:none;display:none;opacity:.75;
+  backdrop-filter:blur(2px) saturate(.7) brightness(1.03);
+  -webkit-backdrop-filter:blur(2px) saturate(.7) brightness(1.03);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='900'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.01' numOctaves='4' seed='9'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 2.1 -0.8'/%3E%3C/filter%3E%3Crect width='1200' height='900' filter='url(%23f)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 46% 14% at 14% 4%,rgba(250,252,251,.99),rgba(250,252,251,0) 66%),
+    radial-gradient(ellipse 34% 11% at 78% 11%,rgba(246,249,248,.97),rgba(246,249,248,0) 64%),
+    radial-gradient(ellipse 52% 15% at 40% 20%,rgba(251,253,252,.99),rgba(251,253,252,0) 68%),
+    radial-gradient(ellipse 30% 10% at 90% 29%,rgba(244,247,246,.96),rgba(244,247,246,0) 62%),
+    radial-gradient(ellipse 50% 15% at 22% 38%,rgba(250,252,251,.98),rgba(250,252,251,0) 68%),
+    radial-gradient(ellipse 36% 11% at 72% 47%,rgba(245,248,247,.97),rgba(245,248,247,0) 64%),
+    radial-gradient(ellipse 54% 15% at 32% 57%,rgba(249,251,250,.98),rgba(249,251,250,0) 68%),
+    radial-gradient(ellipse 32% 10% at 88% 67%,rgba(244,247,246,.96),rgba(244,247,246,0) 62%),
+    radial-gradient(ellipse 50% 15% at 20% 78%,rgba(250,252,251,.97),rgba(250,252,251,0) 68%),
+    radial-gradient(ellipse 44% 13% at 66% 89%,rgba(246,249,248,.96),rgba(246,249,248,0) 66%),
+    radial-gradient(ellipse 26% 8% at 18% 102%,rgba(250,252,251,.98),rgba(250,252,251,0) 70%),
+    radial-gradient(ellipse 22% 7% at 52% 104%,rgba(248,251,250,.98),rgba(248,251,250,0) 70%),
+    radial-gradient(ellipse 30% 9% at 84% 101%,rgba(249,251,250,.97),rgba(249,251,250,0) 70%);
+  -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 46px),rgba(0,0,0,0) 100%);
+  mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 46px),rgba(0,0,0,0) 100%);
+  background-size:100% 100%}
+/* Следующий сектор: виден, но под лёгкой дымкой. */
+.cmHaze{position:absolute;left:calc(var(--x,50)*1%);top:calc(var(--y,50)*1%);width:200px;height:200px;transform:translate(-50%,-50%);z-index:4;pointer-events:none;display:none;opacity:.35;
+  background:radial-gradient(circle at 50% 50%,rgba(248,243,231,.95),rgba(248,243,231,.5) 52%,rgba(248,243,231,0) 74%)}
+.cmNode{position:absolute;left:calc(var(--x,50)*1%);top:calc(var(--y,50)*1%);width:96px;transform:translate(-50%,calc(var(--cmtok) * -0.5));display:flex;flex-direction:column;align-items:center;padding:0;background:transparent;border:0;color:inherit;font:inherit;cursor:pointer;border-radius:var(--r-panel);min-width:0;z-index:3}
+.cmNode:hover,.cmNode:focus-visible{z-index:6}
+.cmDot{position:relative;z-index:1;width:var(--cmtok);height:var(--cmtok);border-radius:50%;display:block;background:var(--paper);box-shadow:0 3px 6px rgba(43,47,38,.3);transition:transform .12s}
+.cmDot .cmArt{width:100%;height:100%;display:block;border-radius:50%;object-fit:cover;pointer-events:none}
+.cmDot.fb{border:2px solid var(--ink);background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:var(--fs-title);color:var(--ink)}
+.cmDot.fb .cmArt{display:none}
+.cmDot.fb .cmFb{font-size:26px;font-weight:800;color:var(--ink);line-height:1}
 .cmNode:hover .cmDot{transform:translateY(-2px)}
-.cmNode.done .cmDot{background:var(--khaki);color:var(--paper);border-color:var(--khaki-deep)}
-.cmNode.current .cmDot{background:var(--gold);border-color:var(--ink);animation:cmPulse 1.15s infinite alternate}
-.cmNode.locked .cmDot{background:#CFC6AD;color:#7C7561;border-color:#8F8A70;box-shadow:none}
-.cmNode.locked .cmName,.cmNode.locked .cmStars{opacity:.66}
-@keyframes cmPulse{from{box-shadow:0 0 0 0 rgba(224,184,0,.55),0 3px 0 rgba(43,47,38,.28)}to{box-shadow:0 0 0 9px rgba(224,184,0,0),0 3px 0 rgba(43,47,38,.28)}}
+.cmNode.done .cmDot{box-shadow:0 3px 6px rgba(43,47,38,.22)}
+.cmNode.current .cmDot{animation:cmPulse 1.15s infinite alternate}
+.cmNode.unknown .cmDot{box-shadow:none;opacity:.92}
+.cmNode.unknown .cmArt{filter:grayscale(.3) contrast(.92)}
+.cmNode.unknown .cmName{visibility:hidden}
+.cmNode.unknown .cmIco{display:none}
+.cmNode.locked .cmName{opacity:.86}
+@keyframes cmPulse{from{box-shadow:0 0 0 0 rgba(224,184,0,.6)}to{box-shadow:0 0 0 10px rgba(224,184,0,0)}}
 /* Штамп «сектор пройден»: понятная галочка вместо красного индикатора */
 .cmStamp{position:absolute;top:-5px;right:-5px;z-index:3;width:22px;height:22px;border-radius:50%;display:none;align-items:center;justify-content:center;background:var(--gold);border:2px solid var(--paper);transform:rotate(-8deg);box-shadow:0 2px 0 rgba(43,47,38,.22)}
 .cmStamp .ico{width:12px;height:12px;color:var(--ink);stroke-width:3}
@@ -426,9 +466,14 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 .cmIco svg{width:13px;height:13px;fill:none;stroke:var(--khaki-deep);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .cmNode.locked .cmIco{border-color:#8F8A70}
 .cmNode.locked .cmIco svg{stroke:#7C7561;opacity:.75}
-.cmName{max-width:100%;font-size:var(--fs-cap);line-height:1.2;font-weight:700;color:var(--ink);text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:29px;padding:0 2px}
-.cmStars{display:flex;gap:2px;line-height:1;color:#A79C82}
-.cmStars .ico{width:13px;height:13px;stroke-width:2.2;fill:none}
+/* Бейдж с номером сектора — мелкий, в верхнем левом углу жетона. */
+.cmNum{position:absolute;top:-3px;left:-3px;z-index:4;min-width:19px;height:19px;padding:0 4px;border-radius:10px;background:var(--ink);color:var(--paper);font-size:11px;font-weight:800;line-height:19px;text-align:center;box-shadow:0 1px 0 rgba(43,47,38,.3);font-variant-numeric:tabular-nums}
+.cmNode.done .cmNum{background:var(--khaki-deep)}
+.cmNode.current .cmNum{background:var(--rust-ink)}
+.cmNode.unknown .cmNum{background:#6B6450}
+.cmName{width:100%;max-width:100%;margin-top:4px;font-size:var(--fs-cap);line-height:1.12;font-weight:700;color:var(--ink);text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:27px;padding:0 2px;text-shadow:0 1px 0 rgba(245,239,224,.9)}
+.cmStars{display:flex;gap:2px;margin-top:2px;line-height:1;color:#A79C82}
+.cmStars .ico{width:12px;height:12px;stroke-width:2.2;fill:none}
 .cmStars .ico.on{color:var(--gold);fill:var(--gold)}
 .cmTank{position:absolute;top:-24px;left:50%;transform:translateX(-50%);width:42px;height:24px;color:var(--rust);display:none;filter:drop-shadow(0 2px 2px rgba(43,47,38,.35))}
 .cmTank svg{width:100%;height:100%;fill:currentColor;stroke:var(--ink);stroke-width:1.4}
@@ -447,14 +492,11 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
   #cmHub{grid-template-columns:1.6fr 1fr 1fr 1fr 1fr;max-width:1040px;padding-bottom:16px}
   .cmBtn.primary{grid-column:auto}
   #dailyBtn{grid-column:1/-1;justify-self:center;width:min(280px,100%)}
-  #cmRoute{--cmnode:124px}
-  .cmDot{width:66px;height:66px;font-size:24px}
-  #cmRoute::before{top:63px}
+  #cmRoute{max-width:460px;--cmtok:72px;height:1240px}
+  .cmNode{width:112px}
+  .cmDot.fb{font-size:24px}
 }
 @media(max-width:400px){
-  #cmRoute{--cmnode:92px}
-  .cmDot{width:56px;height:56px;font-size:20px}
-  #cmRoute::before{top:58px}
   #cmTop{padding:8px 8px 4px}
   #cmProgress{padding:5px 8px}
 }
@@ -571,6 +613,75 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
   .welcomeActions{margin-top:16px}
 }
 </style>
+<style>
+/* ===================================================================
+   ОТКЛИК КНОПОК (звук UI — в скрипте, сэмплы assets/sfx/)
+   :hover — только там, где есть курсор; :active — 60–80 мс;
+   фокус с клавиатуры — обводка 2px золотом; reduced-motion — без движения.
+   =================================================================== */
+/* Единый тайминг нажатия. Id-правила ниже его не перебивают (они про цвет/тень). */
+button:not(:disabled){
+  transition-property:transform,box-shadow,filter,background-color,color;
+  transition-duration:70ms;
+  transition-timing-function:ease-out;
+}
+/* Нажатие: просадка на 2px + лёгкое сжатие. Тень схлопывает --shadow-press. */
+button:not(.cmNode):not(:disabled):active{
+  transform:translateY(2px) scale(.985);
+}
+/* Наведение: подъём на 1px и усиленная тень — только на устройствах с курсором. */
+@media (hover:hover) and (pointer:fine){
+  button:not(.cmNode):not(:disabled):hover{transform:translateY(-1px)}
+  .bigBtn:not(:disabled):hover,
+  .smallBtn:not(:disabled):hover,
+  .cmBtn:not(:disabled):hover,
+  .dailyBtn:not(:disabled):hover,
+  .coinPack:not(:disabled):hover,
+  #continueBtn:not(:disabled):hover,
+  #shopExitBtn:not(:disabled):hover,
+  #restartBtn:not(:disabled):hover,
+  #cmCardAction:not(:disabled):hover,
+  #sceneSkip:not(:disabled):hover{box-shadow:0 5px 0 rgba(43,47,38,.26)}
+  #shopOpenBtn:not(:disabled):hover{box-shadow:0 4px 0 #A98A00}
+}
+/* Фокус с клавиатуры: видимая золотая обводка (мышь её не рисует). */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+/* ---- чернильный всплеск главных кнопок ---- */
+.bigBtn,.coinPack,.cmBtn.primary,#cmCardAction,#welcomePlayBtn,.cvBtns .bigBtn{
+  position:relative;overflow:hidden;isolation:isolate;
+}
+.bigBtn::after,.coinPack::after,.cmBtn.primary::after,#cmCardAction::after,#welcomePlayBtn::after{
+  content:'';position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;
+  background:radial-gradient(circle at var(--tx,50%) var(--ty,50%),
+    rgba(24,28,20,.42) 0,rgba(24,28,20,.24) 32%,rgba(24,28,20,0) 64%);
+  opacity:0;transform:scale(.3);
+  transform-origin:var(--tx,50%) var(--ty,50%);
+}
+.bigBtn.ink-on::after,.coinPack.ink-on::after,.cmBtn.primary.ink-on::after,
+#cmCardAction.ink-on::after,#welcomePlayBtn.ink-on::after{animation:uiInk .22s ease-out}
+@keyframes uiInk{
+  0%{opacity:.9;transform:scale(.28)}
+  100%{opacity:0;transform:scale(1.55)}
+}
+/* Кадры состояний для харнесса: классы повторяют :hover/:active без курсора. */
+button.ui-hover:not(:disabled){transform:translateY(-1px);box-shadow:0 5px 0 rgba(43,47,38,.26)}
+button.ui-press:not(:disabled){transform:translateY(2px) scale(.985);box-shadow:0 1px 0 rgba(43,47,38,.22)}
+button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){
+  button:not(:disabled){transition-duration:0s}
+  button:not(:disabled):hover,
+  button:not(:disabled):active,
+  button.ui-hover:not(:disabled),
+  button.ui-press:not(:disabled){transform:none !important}
+  button:not(:disabled):active,
+  button.ui-press:not(:disabled){filter:brightness(.94)}
+  .bigBtn::after,.coinPack::after,.cmBtn.primary::after,#cmCardAction::after,#welcomePlayBtn::after{display:none}
+}
+</style>
 
 <div id="gameContainer">
 <canvas id="gameCanvas" width="1000" height="700" tabindex="0"></canvas>
@@ -632,7 +743,7 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 <div id="shopPanel">
 <div class="shopHeader">
 <div class="title"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-store"/></svg><span data-i18n="shop">МАГАЗИН</span></div>
-<button id="shopCloseCross" title="Закрыть" aria-label="Закрыть"><svg class="ico" viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
+<button id="shopCloseCross" title="Закрыть" aria-label="Закрыть" data-sfx="cancel"><svg class="ico" viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
 <div class="shopHeaderRow">
 <div class="coins-show"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-coin"/></svg><span id="shopCoins">0</span></div>
 <button id="statsToggle" class="statsToggle" data-i18n="statsBtn">Статистика</button>
@@ -663,7 +774,7 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 <div id="lcRelicTitle" data-i18n="chooseRelic">Выбери реликвию:</div>
 <div id="relicGrid"></div>
 <div id="lcNextLine" style="display:none"><span data-i18n="nextLvl">Следующий уровень:</span> <b id="lcNext">2</b></div>
-<button class="bigBtn" id="lcNextBtn" style="display:none">Следующий сектор</button>
+<button class="bigBtn" id="lcNextBtn" style="display:none" data-sfx="confirm">Следующий сектор</button>
 <button id="shareWinBtn" class="smallBtn" style="display:none;margin-top:12px">Поделиться победой</button>
 </div>
 
@@ -691,14 +802,14 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 </div>
 
 <div id="achievementPanel">
-<button id="achCloseX" aria-label="Закрыть"><svg class="ico" viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
+<button id="achCloseX" aria-label="Закрыть" data-sfx="cancel"><svg class="ico" viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
 <div class="title" data-i18n="achTitle">ДОСТИЖЕНИЯ</div>
 <div id="achList"></div>
 <button class="bigBtn" data-i18n="close" onclick="closePanel('achievementPanel')" style="margin-top:8px">ЗАКРЫТЬ</button>
 </div>
 
 <div id="dailyPanel">
-<button id="dailyCloseX" aria-label="Закрыть"><svg class="ico" viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
+<button id="dailyCloseX" aria-label="Закрыть" data-sfx="cancel"><svg class="ico" viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
 <div class="title" data-i18n="dailyTitle">ЕЖЕДНЕВНАЯ НАГРАДА</div>
 <div class="daily-grid" id="dailyGrid"></div>
 <button class="bigBtn" id="claimDailyBtn" data-i18n="claimDaily">ЗАБРАТЬ</button>
@@ -745,7 +856,7 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
      <input type="range" id="musicVolumeSlider" min="0" max="100" value="80">
    </div>
    </div>
-<button id="settingsCloseX" onclick="closePanel('settingsPanel')" aria-label="Закрыть"><svg class="ico" viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
+<button id="settingsCloseX" onclick="closePanel('settingsPanel')" aria-label="Закрыть" data-sfx="cancel"><svg class="ico" viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
 <button id="resetProgressBtn">СБРОСИТЬ ПРОГРЕСС</button>
 </div>
 
@@ -757,14 +868,14 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 <div class="confirmText" id="exitConfirmText">Прогресс текущего боя будет потерян безвозвратно.</div>
 <div class="confirmBtns">
 <button class="confirmBtnYes" id="exitConfirmYes">ВЫЙТИ</button>
-<button class="confirmBtnNo" id="exitConfirmNo">ОСТАТЬСЯ В БОЮ</button>
+<button class="confirmBtnNo" id="exitConfirmNo" data-sfx="cancel">ОСТАТЬСЯ В БОЮ</button>
 </div>
 </div>
 </div>
 
 <div id="buyCoinsPanel" style="display:none">
 <div class="buyCoinsBox">
-<button id="buyCoinsCloseBtn" aria-label="Закрыть"><svg class="ico" viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
+<button id="buyCoinsCloseBtn" aria-label="Закрыть" data-sfx="cancel"><svg class="ico" viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
 <h3 data-i18n="shopCoinsTitle">Пополнение монет</h3>
 <div class="coinPacks">
 <button class="bigBtn coinPack" data-pack="small" data-i18n="coinsPackSmall">10 000 монет — 5 голосов</button>
@@ -776,7 +887,7 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 
 <div id="sceneOverlay" role="dialog" aria-modal="true" aria-label="Вставка" aria-hidden="true">
   <img class="sceneImg" id="sceneImg" alt="">
-  <button id="sceneSkip" type="button">Пропустить</button>
+  <button id="sceneSkip" type="button" data-sfx="cancel">Пропустить</button>
   <div class="sceneBand"><div id="sceneSub"></div></div>
 </div>
 
@@ -786,7 +897,7 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
     <h1 class="welcomeLogo">Танковый Рубеж</h1>
   </div>
   <div class="welcomeActions">
-    <button id="welcomePlayBtn" class="bigBtn">Играть</button>
+    <button id="welcomePlayBtn" class="bigBtn" data-sfx="confirm">Играть</button>
   </div>
 </div>
 
@@ -798,10 +909,10 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
       <span class="cmResItem"><svg class="ico"><use href="#i-star"/></svg><b id="cmStars">0/30</b></span>
     </div>
   </div>
-  <div id="cmRouteWrap"><div id="cmRoute" role="group" aria-label="Маршрут кампании"></div></div>
+  <div id="cmRouteWrap"><div class="cmPad" aria-hidden="true"></div><div id="cmRoute" role="group" aria-label="Маршрут кампании"></div><div class="cmPad" aria-hidden="true"></div></div>
   <div id="cloudOffline" data-i18n="cloudOffline" style="display:none">Автономный режим: прогресс не синхронизируется</div>
   <div id="cmHub">
-    <button id="cmFight" class="cmBtn primary">В бой</button>
+    <button id="cmFight" class="cmBtn primary" data-sfx="confirm">В бой</button>
     <button id="ctrlBtn" class="cmBtn" data-i18n="settingsBtn">Настройки</button>
     <button id="achBtn" class="cmBtn" data-i18n="achBtn">Достижения</button>
     <button id="buyCoinsBtn" class="cmBtn" data-i18n="buyCoinsBtn">Купить монеты</button>
@@ -810,7 +921,7 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
   </div>
   <div id="cmCard" role="dialog" aria-modal="true" aria-labelledby="cmCardTitle">
     <div class="cmCardBox">
-      <button id="cmCardClose" aria-label="Закрыть"><svg class="ico" viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
+      <button id="cmCardClose" aria-label="Закрыть" data-sfx="cancel"><svg class="ico" viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
       <div class="cmCardHead"><span class="cmCardIco" id="cmCardIco" aria-hidden="true"></span><div class="cmCardKicker" id="cmCardKicker">СЕКТОР 1</div></div>
       <h2 id="cmCardTitle">Брошенный ангар</h2>
       <div class="cmCardArt" id="cmCardArt"></div>
@@ -818,7 +929,7 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
       <div class="cmCardNew" id="cmCardNew"></div>
       <ul class="cmCardCond" id="cmCardCond"></ul>
       <div class="cmCardJournal" id="cmCardJournal"></div>
-      <button id="cmCardAction" class="cmBtn primary">В бой</button>
+      <button id="cmCardAction" class="cmBtn primary" data-sfx="confirm">В бой</button>
     </div>
   </div>
 </div>
@@ -1555,6 +1666,8 @@ function sfxHit(){ if(_audioBlocked()) return;
 let _lastRicochetSfx=0;
 function sfxRicochet(){ if(_audioBlocked()) return;
   const now=Date.now(); if(now-_lastRicochetSfx<45)return; _lastRicochetSfx=now;
+  // Э13: сэмпл удара о металл; синтез оставлен фолбэком, если сэмпл не создался.
+  if(sfxUi('impact')) return;
   const n=audioCtx.currentTime,d=0.14;
   const o=audioCtx.createOscillator(); o.type='triangle';
   o.frequency.setValueAtTime(2200,n); o.frequency.exponentialRampToValueAtTime(760,n+d);
@@ -1644,6 +1757,8 @@ function sfxDaily(){ if(_audioBlocked()) return;
   });
 }
 function sfxAch(){ if(_audioBlocked()) return;
+  // Э13: награда/достижение — сэмпл star.ogg, синтез только если сэмпла нет.
+  if(sfxUi('star')) return;
   [523,659,784,1047].forEach((f,i)=>{
     const n=audioCtx.currentTime+i*0.1;
     const o=audioCtx.createOscillator(); o.type='square'; o.frequency.value=f;
@@ -1702,6 +1817,122 @@ function sfxArtilleryImpact(){ if(_audioBlocked()) return;
     lp.frequency.setValueAtTime(600,n); lp.frequency.exponentialRampToValueAtTime(50,n+d);
     noise.connect(lp).connect(g); noise.start(n); noise.stop(n+d);
   }catch(e){}
+}
+/* ================= UI SFX: сэмплы интерфейса (assets/sfx) =================
+   Пул из 3 <audio> на каждый звук: new Audio() создаётся один раз при
+   прелоаде, клик только перематывает currentTime=0. Громкость =
+   volMaster × 0.8 × микс звука. Тишина: звук выключен (volMaster=0 или
+   soundMuted), реклама, платформенная пауза/скрытая вкладка, окно оплаты. */
+const UI_SFX = {
+  click:   {src:'assets/sfx/click.ogg',        mix:0.55},
+  hover:   {src:'assets/sfx/hover.ogg',        mix:0.16},
+  confirm: {src:'assets/sfx/confirm.ogg',      mix:0.60},
+  cancel:  {src:'assets/sfx/cancel.ogg',       mix:0.55},
+  back:    {src:'assets/sfx/back.ogg',         mix:0.55},
+  coin:    {src:'assets/sfx/coin.ogg',         mix:0.55},
+  star:    {src:'assets/sfx/star.ogg',         mix:0.60},
+  error:   {src:'assets/sfx/error.ogg',        mix:0.55},
+  toggle:  {src:'assets/sfx/toggle.ogg',       mix:0.50},
+  impact:  {src:'assets/sfx/impact-metal.ogg', mix:0.45}
+};
+const UI_SFX_POOL = 3;
+const UI_SFX_GAIN = 0.8;
+const _sfxPools = Object.create(null);
+const _sfxAt = Object.create(null);
+let _sfxPaymentOpen = false;
+window.__sfxLog = [];
+function uiSfxBlocked(){
+  if(soundMuted || adPlaying || platformPaused || _sfxPaymentOpen) return true;
+  if(document.hidden) return true;
+  return !(volMaster > 0.001);
+}
+function _uiSfxPool(name){
+  let pool = _sfxPools[name];
+  if(pool) return pool;
+  const def = UI_SFX[name];
+  if(!def) return null;
+  const list = [];
+  for(let i=0;i<UI_SFX_POOL;i++){
+    const a = new Audio(def.src);
+    a.preload = 'auto';
+    list.push(a);
+  }
+  pool = {list:list, i:0};
+  _sfxPools[name] = pool;
+  return pool;
+}
+function preloadUiSfx(){
+  // Прогрев без медиа-элементов: fetch кладёт OGG в кэш браузера, а пул
+  // <audio> создаётся при первом звуке. 30 Audio сразу заставляли Chrome
+  // отменять предзагрузку боевых mp3 (ERR_ABORTED).
+  for(const k in UI_SFX){
+    try { fetch(UI_SFX[k].src, {cache:'force-cache'}).catch(()=>{}); } catch(e){}
+  }
+}
+function sfxUi(name, throttleMs){
+  if(uiSfxBlocked()) return false;
+  if(throttleMs > 0){
+    const now = (window.performance && performance.now) ? performance.now() : Date.now();
+    if(now - (_sfxAt[name] || 0) < throttleMs) return false;
+    _sfxAt[name] = now;
+  }
+  const pool = _uiSfxPool(name);
+  if(!pool) return false;
+  const a = pool.list[pool.i++ % pool.list.length];
+  try{
+    if(!a.paused){ a.pause(); }
+    if(a.readyState > 0){ a.currentTime = 0; }
+    a.volume = Math.max(0, Math.min(1, volMaster * UI_SFX_GAIN * UI_SFX[name].mix));
+    const pr = a.play();
+    if(pr && pr.catch) pr.catch(()=>{});
+  }catch(e){ return false; }
+  if(window.__sfxLog.length > 300) window.__sfxLog.splice(0,150);
+  window.__sfxLog.push({n:name, t:Math.round(((window.performance && performance.now) ? performance.now() : Date.now())), v:Math.round(a.volume*100)/100});
+  return true;
+}
+/* Окно оплаты (showOrderBox / Platform.purchase): тишина до закрытия. */
+function uiSfxPayment(open){ _sfxPaymentOpen = !!open; }
+/* Чернильный всплеск главных кнопок: точка нажатия → CSS-переменные --tx/--ty. */
+const UI_INK_SELECTOR = '.bigBtn,.coinPack,.cmBtn.primary,#cmCardAction,#welcomePlayBtn';
+function uiButtonInk(btn, e){
+  if(!btn.matches || !btn.matches(UI_INK_SELECTOR)) return;
+  const r = btn.getBoundingClientRect();
+  if(!r.width || !r.height) return;
+  const x = Math.max(0, Math.min(r.width, (e.clientX || 0) - r.left));
+  const y = Math.max(0, Math.min(r.height, (e.clientY || 0) - r.top));
+  btn.style.setProperty('--tx', x.toFixed(1) + 'px');
+  btn.style.setProperty('--ty', y.toFixed(1) + 'px');
+  btn.classList.remove('ink-on');
+  void btn.offsetWidth; /* перезапуск анимации */
+  btn.classList.add('ink-on');
+  setTimeout(()=>btn.classList.remove('ink-on'), 240);
+}
+/* Делегирование: клик по любой <button> → click.ogg (или data-sfx кнопки),
+   наведение с курсором → hover.ogg (60 мс), тумблеры → toggle.ogg. */
+let _uiHoverCapable = true;
+function initUiFeedback(){
+  preloadUiSfx();
+  try { _uiHoverCapable = matchMedia('(hover:hover) and (pointer:fine)').matches; } catch(e){ _uiHoverCapable = false; }
+  document.addEventListener('pointerdown', (e)=>{
+    const btn = e.target && e.target.closest ? e.target.closest('button') : null;
+    if(!btn || btn.disabled || btn.getAttribute('aria-disabled')==='true') return;
+    initAudio();
+    const kind = (btn.dataset && btn.dataset.sfx) ? btn.dataset.sfx : 'click';
+    sfxUi(kind, kind==='click' ? 30 : 0);
+    uiButtonInk(btn, e);
+    if(IS_TOUCH) mobileVibrate(kind==='confirm' ? 12 : 7);
+  }, {passive:true});
+  document.addEventListener('pointerover', (e)=>{
+    if(!_uiHoverCapable || (e.pointerType && e.pointerType !== 'mouse')) return;
+    const btn = e.target && e.target.closest ? e.target.closest('button') : null;
+    if(!btn || btn.disabled) return;
+    if(e.relatedTarget && btn.contains(e.relatedTarget)) return;
+    sfxUi('hover', 60);
+  }, {passive:true});
+  document.addEventListener('change', (e)=>{
+    const el = e.target;
+    if(el && el.matches && el.matches('input[type=checkbox]')) sfxUi('toggle', 40);
+  });
 }
 const LEVEL_JINGLE = [
   [523,2],[659,2],[784,2],[1047,3],
@@ -3264,9 +3495,9 @@ function purchaseAbility(id){
 }
 function buyAbility(id){
   const def=getAbilityDef(id); if(!def||abilityOwned(id))return;
-  if(coins<def.price){ showToast(t('abNoCoins'),false); return; }
+  if(coins<def.price){ sfxUi('error',180); showToast(t('abNoCoins'),false); return; }
   if(!purchaseAbility(id))return;
-  sfxUpgrade(); playUpgradeEffect(); saveAll(); renderShop(); updateUI(); updateAbilityBar();
+  sfxUpgrade(); sfxUi('confirm'); playUpgradeEffect(); saveAll(); renderShop(); updateUI(); updateAbilityBar();
 }
 function equipAbility(id,slot){
   if(!abilityOwned(id)||slot<0||slot>=2)return;
@@ -4223,7 +4454,7 @@ class Powerup{
     for(const p of players){ if(!p||!p.alive)continue; if(circlesHit(this.x,this.y,this.radius,p.x,p.y,p.radius)){ this.apply(p); this.life=0; return; } }
   }
   apply(p){
-    sfxPickup();
+    sfxPickup(); sfxUi('coin');
     // Каждый подобранный бонус дополнительно приносит 100 монет.
     coins+=100; stats.totalCoinsEarned+=100;
     floaters.push(new Floater(this.x,this.y-20,'+100','#ffd700'));
@@ -4267,6 +4498,7 @@ class Crate{
       const b=1+(skillTree.coinBonus||0)*0.15+relicBuff.coinBonus*0.25;
       const a=Math.round(300*b); coins+=a; stats.totalCoinsEarned+=a;
       floaters.push(new Floater(this.x,this.y-18,`+${a}`,'#ffd700'));
+      sfxUi('coin');
     } else if(idx===1){
       // Второй груз: по очереди ремонт или случайный бонус.
       if(Math.random()<0.5){
@@ -5052,9 +5284,9 @@ function skillBtn(s){
 }
 function buySkill(s){
   const lvl=getSkillLevel(s.id); if(s.max&&lvl>=s.max)return;
-  const cost=getSkillCost(s); if(coins<cost)return;
+  const cost=getSkillCost(s); if(coins<cost){ sfxUi('error',180); return; }
   coins-=cost; skillTree[s.id]=lvl+1;
-  sfxUpgrade(); playUpgradeEffect();
+  sfxUpgrade(); sfxUi('confirm'); playUpgradeEffect();
   if(s.id==='maxHp')players.forEach(p=>{ p.maxHp+=15; p.hp=Math.min(p.hp+15,p.maxHp); });
   // Снабжение действует со следующего сектора: стартовый щит, жизни, аптечка.
   saveAll(); renderShop(); updateUI();
@@ -5072,20 +5304,22 @@ function vipWeaponBtn(vw){
 }
 function buyVipWeapon(vw, btn){
   if(btn) btn.disabled = true;
+  uiSfxPayment(true);
   Platform.showOrderBox(vw.item, (ok, res) => {
+    uiSfxPayment(false);
     if(btn) btn.disabled = false;
     if(ok){
       save.purchasedWeapons = save.purchasedWeapons || {};
       save.purchasedWeapons[vw.id] = true;
       unlockedWeapons[vw.id] = true;
       saveAll();
-      sfxUpgrade();
-      playUpgradeEffect();
+      sfxUpgrade(); sfxUi('confirm'); playUpgradeEffect();
       showToast('Оружие отКрыто навсегда!', true);
       try { Stats.track('purchase', { item: vw.item, currency: isOK() ? 'OK' : 'votes' }); } catch(e){}
       renderShop();
       updateWeaponBar();
     } else {
+      sfxUi('error');
       const em = res && res.error_data && res.error_data.error_msg;
       const msg = em && /cancel/i.test(em) ? 'Покупка отменена' : (em || 'Неудалось выполнить покупку');
       showToast(msg, false);
@@ -5099,7 +5333,10 @@ function weaponBtn(w){
   b.className='skill-btn'+(owned?' owned':'')+(sel1?' selected':'');
   b.innerHTML=`${ico(w.id)}<span><span class="name">${t('w_'+w.id)}</span><span class="lvl">${w.desc||''}</span></span><span class="cost ${owned?'max':''}">${owned?t('owned'):w.price+''}</span>`;
   b.addEventListener('click',()=>{
-    if(!owned){ if(coins<w.price)return; coins-=w.price; unlockedWeapons[w.id]=true; sfxUpgrade(); playUpgradeEffect(); saveAll(); }
+    if(!owned){
+      if(coins<w.price){ sfxUi('error',180); return; }
+      coins-=w.price; unlockedWeapons[w.id]=true; sfxUpgrade(); sfxUi('confirm'); playUpgradeEffect(); saveAll();
+    }
     currentWeaponIds[0]=w.id;
     sfxPickup(); renderShop(); updateUI(); checkAch();
   });
@@ -5247,7 +5484,7 @@ function claimDaily(){
   coins+=reward; stats.totalCoinsEarned+=reward;
   daily.lastClaim=Math.floor(Date.now()/86400000);
   daily.streak=(daily.streak+1)%7;
-  sfxDaily(); checkAch(); saveAll(); updateDailyBtn(); renderDaily(); updateDailyClaimBtn(); updateMetaCoinsDisplay(); updateUI(); updateMapHeader();
+  sfxDaily(); sfxUi('coin'); sfxUi('confirm'); checkAch(); saveAll(); updateDailyBtn(); renderDaily(); updateDailyClaimBtn(); updateMetaCoinsDisplay(); updateUI(); updateMapHeader();
 }
 function updateDailyClaimBtn(){
   if(!UI.claimDailyBtn)return;
@@ -5597,6 +5834,7 @@ function closeExitConfirm(){ if(!UI.exitConfirm)return; UI.exitConfirm.classList
 function doExitToMenu(){
   if(UI.levelIntro) UI.levelIntro.classList.remove('show');
   if(UI.exitConfirm)UI.exitConfirm.classList.remove('show');
+  sfxUi('back');
   saveAll(); flushCloudNow(); shopOpen=false; gamePaused=false; levelCompleteOpen=false;
   UI.shopPanel.style.display='none'; UI.levelComplete.style.display='none'; gameRunning=false; gameplayStop();
   keys={}; mouseFireHeld=false;
@@ -6616,7 +6854,7 @@ function pickRelic(id){
   if(!levelCompleteOpen||relicPicked)return;
   if(!RELIC_IDS.includes(id))return;
   relicPicked=true;
-  clearGamepadFocus(); sfxUpgrade(); playUpgradeEffect();
+  clearGamepadFocus(); sfxUpgrade(); sfxUi('star'); playUpgradeEffect();
   switch(id){
     case 'r_dmg': relicBuff.damage++; break;
     case 'r_hp': relicBuff.maxHp++; players.forEach(p=>{ p.maxHp+=30; p.hp=Math.min(p.hp+30,p.maxHp); }); break;
@@ -6664,6 +6902,15 @@ function startNgPlus(){
 const TIER_LABEL={2:'скоростной танк',3:'тяжёлый танк',4:'фланкер',5:'артиллерия',6:'«призрак»',7:'ПТ-САУ',8:'бронированный тяжёлый',9:'особо тяжёлый'};
 const BOSS_LABEL={train:'Босс «Бронепоезд»',siege:'Босс «Осадная пушка»',twin:'Босс «Близнец»',double:'Двойной босс'};
 const SECTOR_ICONS={1:'i-sec-crate',2:'i-sec-tree',3:'i-sec-house',4:'i-sec-bridge',5:'i-sec-rails',6:'i-sec-cistern',7:'i-sec-mountain',8:'i-gear',9:'i-sec-blast',10:'i-shield'};
+/* Раскладка карты кампании: [x%, y%] жетона на полотне. Снизу вверх, зигзагом,
+   y=88 — первый сектор у низа карты, y=10 — финал у верха. */
+const CM_LAYOUT=[[48,88],[23,80],[63,72],[35,63],[70,54],[44,45],[19,36],[58,27],[33,18],[60,10]];
+const CM_NODE_ART=id=>'assets/art/nodes/node-'+String(id).padStart(2,'0')+'.png';
+const CM_UNKNOWN_ART='assets/art/nodes/node-unknown.png';
+function cmNodeArt(id,unknown){
+  if(unknown)return CM_UNKNOWN_ART;
+  return id>=1&&id<=10?CM_NODE_ART(id):CM_UNKNOWN_ART;
+}
 function sectorStars(id){ return clamp(Math.round(Number(stars[String(id)])||0),0,3); }
 function mergeSectorStars(id,n){ stars[String(id)]=Math.max(Number(stars[String(id)])||0,clamp(Math.round(n),0,3)); }
 function advanceCampaignSector(finished){
@@ -6697,35 +6944,140 @@ function updateMapHeader(){
 function renderCampaignMap(){
   const route=UI.cmRoute;
   if(!route)return [];
-  let html='';
+  const curIdx=clamp(sector-1,0,9);
+  // Сектора дальше следующего — под туманом войны: «?», без названия и звёзд.
+  const isUnknown=id=>id>curIdx+2;
+  let html='<svg class="cmTrail" aria-hidden="true" focusable="false" viewBox="0 0 360 1200"><path class="trFuture"></path><path class="trDone"></path></svg>'+
+    '<div class="cmFog" aria-hidden="true"></div><div class="cmHaze" aria-hidden="true"></div>';
   for(const sec of SECTORS){
     const id=sec.id;
     const n=sectorStars(id);
     const done=sectorDone(id), cur=sectorCurrent(id), locked=sectorLocked(id);
+    const unknown=isUnknown(id);
+    const haze=id===sector+1&&id<=10;
     // Журнал старых сейвов: восстанавливаем строку уже пройденных секторов.
     if(done&&!save.journal[String(id)]&&sec.journal)save.journal[String(id)]=sec.journal;
     let starsHtml='';
     for(let i=0;i<3;i++)starsHtml+='<svg class="ico cmStar'+(i<n?' on':'')+'" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star"/></svg>';
-    html+='<button type="button" class="cmNode'+(done?' done':'')+(cur?' current':'')+(locked?' locked':'')+'" data-sector="'+id+'" aria-label="Сектор '+id+': '+sec.name+'">'+
+    const pos=CM_LAYOUT[id-1]||[50,50];
+    const label=unknown?'Сектор '+id+': не разведан':'Сектор '+id+': '+sec.name;
+    html+='<button type="button" class="cmNode'+(done?' done':'')+(cur?' current':'')+(locked?' locked':'')+(unknown?' unknown':'')+(haze?' haze':'')+'"'+
+      ' data-sector="'+id+'" data-x="'+pos[0]+'" data-y="'+pos[1]+'"'+
+      ' style="--x:'+pos[0]+';--y:'+pos[1]+'" aria-label="'+label+'">'+
       (cur?'<span class="cmTank" aria-hidden="true"><svg viewBox="0 0 48 26"><use href="#i-tankmark"/></svg></span>':'')+
-      '<span class="cmDot"><span class="cmNum">'+id+'</span><span class="cmStamp" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><use href="#i-check"/></svg></span>'+
+      '<span class="cmDot"><img class="cmArt" alt="" draggable="false" src="'+cmNodeArt(id,unknown)+'"><span class="cmNum">'+id+'</span><span class="cmStamp" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><use href="#i-check"/></svg></span>'+
       '<span class="cmLock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>'+
       '<span class="cmIco" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#'+(SECTOR_ICONS[id]||'i-star')+'"/></svg></span></span>'+
-      '<span class="cmName">'+sec.name+'</span>'+
-      '<span class="cmStars" aria-hidden="true">'+starsHtml+'</span>'+
+      '<span class="cmName">'+(unknown?'':sec.name)+'</span>'+
+      '<span class="cmStars" aria-hidden="true">'+(unknown?'':starsHtml)+'</span>'+
       '</button>';
   }
   route.innerHTML=html;
+  bindNodeArtFallback(route);
   updateMapHeader();
+  updateMapDecor();
   return Array.from(route.querySelectorAll('.cmNode'));
 }
-function scrollMapToCurrent(){
+/* Нет PNG жетона — вырезаем круг из арта сектора прямо в CSS. */
+function bindNodeArtFallback(route){
+  route.querySelectorAll('img.cmArt').forEach(img=>{
+    const fail=()=>{
+      const dot=img.closest('.cmDot');
+      if(!dot)return;
+      img.remove();
+      dot.classList.add('fb');
+      const node=dot.closest('.cmNode');
+      const id=Number(node&&node.dataset.sector)||0;
+      if(node&&node.classList.contains('unknown')){
+        const q=document.createElement('span');
+        q.className='cmFb'; q.textContent='?';
+        dot.appendChild(q);
+        return;
+      }
+      if(id>=1&&id<=10)dot.style.backgroundImage="url('assets/art/sector-"+String(id).padStart(2,'0')+".jpg')";
+      else {
+        const q=document.createElement('span');
+        q.className='cmFb'; q.textContent='?';
+        dot.appendChild(q);
+      }
+    };
+    img.addEventListener('error',fail,{once:true});
+    if(img.complete&&!img.naturalWidth)fail();
+  });
+}
+function cmTrailSegment(a,b,i){
+  const dx=b[0]-a[0], dy=b[1]-a[1];
+  const len=Math.hypot(dx,dy)||1;
+  const bend=(i%2?1:-1)*len*0.14;
+  const cx=(a[0]+b[0])/2+(-dy/len)*bend;
+  const cy=(a[1]+b[1])/2+(dx/len)*bend;
+  const r=v=>Math.round(v*10)/10;
+  return 'M '+r(a[0])+' '+r(a[1])+' Q '+r(cx)+' '+r(cy)+' '+r(b[0])+' '+r(b[1]);
+}
+/* Тропа: две пунктирные кривые — бледная на весь маршрут и тёмная до текущего узла. */
+function renderTrail(){
+  const route=UI.cmRoute;
+  if(!route)return;
+  const svg=route.querySelector('.cmTrail');
+  if(!svg)return;
+  const w=route.clientWidth||360, h=route.clientHeight||1200;
+  svg.setAttribute('viewBox','0 0 '+w+' '+h);
+  const pts=CM_LAYOUT.map(p=>[w*p[0]/100,h*p[1]/100]);
+  const cur=clamp(sector-1,0,9);
+  const all=[], done=[];
+  for(let i=0;i<pts.length-1;i++){
+    const seg=cmTrailSegment(pts[i],pts[i+1],i);
+    all.push(seg);
+    if(i<cur)done.push(seg);
+  }
+  const f=svg.querySelector('.trFuture'), dn=svg.querySelector('.trDone');
+  if(f)f.setAttribute('d',all.join(' '));
+  if(dn)dn.setAttribute('d',done.join(' '));
+  svg.dataset.total=String(all.length);
+  svg.dataset.done=String(done.length);
+}
+/* Туман и дымка: высота тумана — до узла sector+1, чтобы текущий и следующий были видны. */
+function updateMapDecor(){
+  const route=UI.cmRoute;
+  if(!route)return;
+  const next=clamp(sector,1,10)+1;
+  const fog=route.querySelector('.cmFog');
+  if(fog){
+    if(next>10){
+      fog.style.display='none';
+      fog.dataset.hidden=String(0);
+    }else{
+      const y=(CM_LAYOUT[next-1]||[50,10])[1];
+      fog.style.display='block';
+      fog.style.setProperty('--fogH',Math.max(0,Math.min(96,y-2))+'%');
+      fog.dataset.hidden=String(Math.max(0,10-next));
+    }
+  }
+  const haze=route.querySelector('.cmHaze');
+  if(haze){
+    if(next>10){ haze.style.display='none'; }
+    else{
+      const p=CM_LAYOUT[next-1]||[50,50];
+      haze.style.display='block';
+      haze.style.setProperty('--x',p[0]);
+      haze.style.setProperty('--y',p[1]);
+    }
+  }
+  renderTrail();
+}
+function scrollMapToCurrent(smooth){
   const wrap=UI.cmRouteWrap, route=UI.cmRoute;
   if(!wrap||!route)return;
   const node=route.querySelector('.cmNode.current')||route.querySelector('.cmNode[data-sector="'+sector+'"]')||route.lastElementChild;
   if(!node)return;
-  const target=node.offsetLeft+node.offsetWidth/2-wrap.clientWidth/2;
-  wrap.scrollLeft=Math.max(0,target);
+  const dot=node.querySelector('.cmDot')||node;
+  const wr=wrap.getBoundingClientRect(), dr=dot.getBoundingClientRect();
+  if(!wr.height)return;
+  const target=wrap.scrollTop+(dr.top+dr.height/2)-(wr.top+wr.height/2);
+  const max=Math.max(0,wrap.scrollHeight-wrap.clientHeight);
+  const top=clamp(Math.round(target),0,max);
+  if(smooth&&typeof wrap.scrollTo==='function')wrap.scrollTo({top,behavior:'smooth'});
+  else wrap.scrollTop=top;
 }
 const MAP_BG_OVERLAY='linear-gradient(180deg,rgba(245,239,224,.55),rgba(245,239,224,.64)),';
 const VICTORY_BG_OVERLAY='linear-gradient(180deg,rgba(232,220,192,.18),rgba(232,220,192,.42)),';
@@ -6763,18 +7115,24 @@ function showCampaignMap(){
   updateContinueBtn(); updateRecordBox(); updateProgressGates(); updateMetaCoinsDisplay();
   mapFocus=Math.max(0,Math.min(9,sector-1));
   gamepadState.mapFocus=mapFocus;
-  requestAnimationFrame(scrollMapToCurrent);
+  requestAnimationFrame(()=>{
+    updateMapDecor();
+    if(UI.cmRouteWrap)UI.cmRouteWrap.scrollTop=0;
+    requestAnimationFrame(()=>{ scrollMapToCurrent(true); });
+  });
 }
 function openSectorCard(id){
   const sec=SECTORS[id-1];
   if(!sec||!UI.cmCard)return;
   const n=sectorStars(id), done=sectorDone(id), cur=sectorCurrent(id);
-  if(UI.cmCardKicker)UI.cmCardKicker.textContent='СЕКТОР '+id+' ИЗ 10';
-  if(UI.cmCardTitle)UI.cmCardTitle.textContent=sec.name;
-  if(UI.cmCardIco)UI.cmCardIco.innerHTML='<svg viewBox="0 0 24 24"><use href="#'+(SECTOR_ICONS[id]||'i-star')+'"/></svg>';
+  const unknown=id>sector+1; // дальше следующего — разведданных нет
+  const locked=!done&&!cur;
+  if(UI.cmCardKicker)UI.cmCardKicker.textContent=unknown?('СЕКТОР '+id+' · НЕ РАЗВЕДАНО'):('СЕКТОР '+id+' ИЗ 10');
+  if(UI.cmCardTitle)UI.cmCardTitle.textContent=unknown?'Неизвестный сектор':sec.name;
+  if(UI.cmCardIco)UI.cmCardIco.innerHTML='<svg viewBox="0 0 24 24"><use href="#'+(unknown?'i-star':(SECTOR_ICONS[id]||'i-star'))+'"/></svg>';
   if(UI.cmCardArt){
     const el=UI.cmCardArt;
-    if(id>=1&&id<=10){
+    if(id>=1&&id<=10&&!unknown){
       const src=`assets/art/sector-${String(id).padStart(2,'0')}.jpg`;
       el.style.display='none';
       el.style.backgroundImage='';
@@ -6795,15 +7153,23 @@ function openSectorCard(id){
       el.style.display='none'; el.style.backgroundImage='';
     }
   }
-  const bossText=sec.boss?(' · '+(BOSS_LABEL[sec.boss]||'босс')):'';
-  if(UI.cmCardMeta)UI.cmCardMeta.textContent='Волн: '+sec.waves.length+bossText+' · Звёзд: '+n+'/3';
-  const nw=sectorNewEnemies(id);
-  if(UI.cmCardNew)UI.cmCardNew.textContent='Новые враги: '+(nw.length?nw.join(', '):'нет — разведка боем');
+  // Закрытые сектора не спойлерим: ни врагов, ни босса.
+  const bossText=sec.boss&&!locked?(' · '+(BOSS_LABEL[sec.boss]||'босс')):'';
+  if(UI.cmCardMeta){
+    UI.cmCardMeta.style.display=unknown?'none':'block';
+    UI.cmCardMeta.textContent=unknown?'':('Волн: '+sec.waves.length+bossText+' · Звёзд: '+n+'/3');
+  }
+  const nw=unknown?[]:sectorNewEnemies(id);
+  if(UI.cmCardNew){
+    UI.cmCardNew.style.display=(unknown||locked)?'none':'block';
+    UI.cmCardNew.textContent=(unknown||locked)?'':'Новые враги: '+(nw.length?nw.join(', '):'нет — разведка боем');
+  }
   if(UI.cmCardCond){
+    UI.cmCardCond.style.display=unknown?'none':'flex';
     const conds=['Пройти сектор','Без потерь жизней',(sec.star3&&sec.star3.text)||'Оба груза'];
     UI.cmCardCond.innerHTML=conds.map((text,i)=>'<li class="'+(i<n?'on done':'')+'"><span class="st"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star"/></svg></span><span>'+text+'</span></li>').join('');
   }
-  const j=save.journal[String(id)];
+  const j=unknown?null:save.journal[String(id)];
   if(UI.cmCardJournal){
     UI.cmCardJournal.style.display=j?'block':'none';
     UI.cmCardJournal.textContent=j?'«'+j+'»':'';
@@ -6855,7 +7221,7 @@ function mapMoveFocus(delta){
   gamepadState.mapFocus=idx;
   const el=items[idx].el;
   try{ el.focus({preventScroll:true}); }catch(e){ el.focus(); }
-  if(el.classList&&el.classList.contains('cmNode')&&el.scrollIntoView)el.scrollIntoView({block:'nearest',inline:'center'});
+  if(el.classList&&el.classList.contains('cmNode')&&el.scrollIntoView)el.scrollIntoView({block:'center',inline:'center'});
   document.querySelectorAll('#campaignMap .gp-focus').forEach(n=>n.classList.remove('gp-focus'));
 }
 function updateMapNav(pad,pi){
@@ -7133,17 +7499,21 @@ function handleBuy(packKey, btn){
     return;
   }
   if(btn) btn.disabled = true;
+  uiSfxPayment(true);
   Platform.showOrderBox(pack.id, (ok, res) => {
+    uiSfxPayment(false);
     if(btn) btn.disabled = false;
     if(ok){
       coins += pack.amount;
       metaCoins += pack.amount;
       stats.totalCoinsEarned += pack.amount;
       cloudSync(); updateUI(); updateMapHeader();
+      sfxUi('coin'); sfxUi('confirm');
       showToast(t('buySuccess'), true);
       try { Stats.track('purchase', { item: pack.id, currency: isOK() ? 'OK' : 'votes', amount: pack.amount }); } catch(e){}
       if(UI.buyCoinsPanel) UI.buyCoinsPanel.style.display = 'none';
     } else {
+      sfxUi('error');
       const em = res && res.error_data && res.error_data.error_msg;
       const msg = em && /cancel/i.test(em) ? t('buyCancel') : (em || t('buyFail'));
       showToast(msg, false);
@@ -7301,14 +7671,17 @@ async function pikabuBuyProduct(productId, btn){
   if(productId === 'tanks_remove_ads' && adsRemoved()){ showToast('Реклама уже отключена', true); return; }
   if(!isPikabu()){ showToast(t('buyOnlyVK'), false); return; }
   if(btn) btn.disabled = true;
+  let _uiPaid = false, _uiFailed = false;
+  uiSfxPayment(true);
   /* Окно оплаты — как реклама: пауза боя и тишина музыки. */
   const alreadyPaused = platformPaused || adPlaying;
   if(!alreadyPaused) beginAd();
   try{
     const ready = await pikabuSdkWait(2500);
-    if(!ready){ showToast('Покупки недоступны', false); return; }
+    if(!ready){ _uiFailed = true; showToast('Покупки недоступны', false); return; }
     const res = await Platform.purchase(productId, JSON.stringify({source:'shop'}));
     if(!res || !res.success){
+      _uiFailed = true;
       const err = String((res && res.error) || '');
       let msg = 'Не удалось выполнить покупку';
       if(/USER_CANCELLED|cancel/i.test(err)) msg = 'Покупка отменена';
@@ -7321,6 +7694,7 @@ async function pikabuBuyProduct(productId, btn){
     }
     const verdict = await pikabuVerifySigned(res.signedData);
     if(verdict === 'reject'){
+      _uiFailed = true;
       log('[Pikabu] purchase rejected by server:', productId, res.purchaseId);
       showToast('Не удалось подтвердить покупку', false);
       return;
@@ -7328,6 +7702,7 @@ async function pikabuBuyProduct(productId, btn){
     if(verdict === 'unverified') log('[Pikabu] purchase unverified, granting:', productId, res.purchaseId);
     pikabuMarkProcessed(res.purchaseId);
     grantPikabuProduct(productId);
+    _uiPaid = true;
     if(res.isConsumable){
       const consumed = await Platform.consume(res.purchaseId);
       if(!consumed) log('[Pikabu] consume failed:', res.purchaseId);
@@ -7336,10 +7711,14 @@ async function pikabuBuyProduct(productId, btn){
     try { Stats.track('purchase', { item:productId, currency:'RUB' }); } catch(e){}
     if(UI.buyCoinsPanel && productId !== 'tanks_remove_ads') UI.buyCoinsPanel.style.display = 'none';
   }catch(e){
+    _uiFailed = true;
     log('[Pikabu] purchase error:', e && e.message || e);
     showToast('Не удалось выполнить покупку', false);
   }finally{
     if(!alreadyPaused) finishAd();
+    uiSfxPayment(false);
+    if(_uiPaid){ sfxUi('coin'); sfxUi('confirm'); }
+    else if(_uiFailed) sfxUi('error');
     if(btn) btn.disabled = (productId === 'tanks_remove_ads' && adsRemoved());
     if(productId === 'tanks_remove_ads') renderPikabuCoinShop();
   }
@@ -7480,6 +7859,19 @@ function bindUI(){
     const node=e.target.closest&&e.target.closest('.cmNode');
     if(node&&(e.code==='Enter'||e.code==='Space')){ e.preventDefault(); openSectorCard(Number(node.dataset.sector)); }
   });
+  // Пересчёт тропы/тумана при повороте экрана и ресайзе.
+  let mapResizeTimer=0;
+  window.addEventListener('resize',()=>{
+    if(!mapOpen())return;
+    clearTimeout(mapResizeTimer);
+    mapResizeTimer=setTimeout(()=>{ updateMapDecor(); scrollMapToCurrent(false); },120);
+  });
+  // Баннеры/кнопки могут изменить высоту ленты уже после открытия карты.
+  if(typeof ResizeObserver==='function'&&UI.cmRouteWrap){
+    try{
+      new ResizeObserver(()=>{ if(mapOpen())scrollMapToCurrent(false); }).observe(UI.cmRouteWrap);
+    }catch(e){ log('map resize observer:', e); }
+  }
   if(UI.cmFight)UI.cmFight.addEventListener('click',()=>{ initAudio(); startSector(sector); });
   if(UI.cmCardClose)UI.cmCardClose.addEventListener('click',()=>closeSectorCard());
   if(UI.cmCard)UI.cmCard.addEventListener('click',e=>{ if(e.target===UI.cmCard)closeSectorCard(); });
@@ -7825,12 +8217,45 @@ function runSelfTest(){
   sector=4; stars={'1':3,'2':2,'3':1}; save.journal={};
   const mapNodes=renderCampaignMap();
   add(mapNodes.length===10,'карта: узлов 10');
-  add(mapNodes.length===SECTORS.length&&mapNodes.every((n,i)=>Number(n.dataset.sector)===SECTORS[i].id&&n.querySelector('.cmName').textContent===SECTORS[i].name),'карта: узлы соответствуют SECTORS');
+  add(mapNodes.length===SECTORS.length&&mapNodes.every((n,i)=>Number(n.dataset.sector)===SECTORS[i].id&&(Number(SECTORS[i].id)>sector+1?n.querySelector('.cmName').textContent==='':n.querySelector('.cmName').textContent===SECTORS[i].name)),'карта: узлы соответствуют SECTORS');
   add(mapNodes[0].classList.contains('done')&&mapNodes[0].querySelectorAll('.cmStar.on').length===3,'карта: сектор 1 пройден, 3 звезды');
   add(mapNodes[1].querySelectorAll('.cmStar.on').length===2,'карта: сектор 2 — 2 звезды');
   add(mapNodes[3].classList.contains('current')&&!mapNodes[3].classList.contains('done'),'карта: сектор 4 текущий, пульсирует');
   add(mapNodes[4].classList.contains('locked'),'карта: сектор 5 закрыт');
   add(totalStars()===6,'карта: сумма звёзд 6');
+  // Раскладка: 10 разных точек в процентах, не в линию.
+  const posKeys=mapNodes.map(n=>n.dataset.x+','+n.dataset.y);
+  add(new Set(posKeys).size===10&&posKeys.every(k=>k.indexOf(',')>0),'карта: 10 узлов на разных точках');
+  add(mapNodes.every(n=>{ const x=Number(n.dataset.x), y=Number(n.dataset.y); return x>=5&&x<=95&&y>=5&&y<=95; }),'карта: узлы внутри полотна');
+  add(new Set(mapNodes.map(n=>n.dataset.x)).size>=5&&new Set(mapNodes.map(n=>n.dataset.y)).size===10,'карта: узлы разбросаны зигзагом');
+  // Тропа: пунктирные квадратичные кривые, пройденная часть короче полной.
+  const trail=UI.cmRoute.querySelector('.cmTrail');
+  const trAll=trail&&trail.querySelector('.trFuture'), trDone=trail&&trail.querySelector('.trDone');
+  add(!!trail&&(trAll.getAttribute('d')||'').split('Q').length-1===9,'карта: тропа через все 10 узлов (9 кривых)');
+  add((trDone.getAttribute('d')||'').split('Q').length-1===sector-1,'карта: пройденная часть тропы — до текущего узла');
+  // Туман войны: всё дальше sector+1 скрыто, следующий сектор — под дымкой.
+  const unknownNodes=mapNodes.filter(n=>n.classList.contains('unknown'));
+  add(unknownNodes.length===5&&unknownNodes.every(n=>Number(n.dataset.sector)>sector+1),'карта: туман скрывает сектора 6–10');
+  add(unknownNodes.every(n=>!n.querySelector('.cmStar')&&n.querySelector('.cmName').textContent===''),'карта: у скрытых узлов нет звёзд и названий');
+  add(mapNodes[4].classList.contains('haze')&&!mapNodes[4].classList.contains('unknown'),'карта: сектор 5 виден под дымкой');
+  add(mapNodes[3].classList.contains('current')&&!mapNodes[3].classList.contains('unknown')&&mapNodes[3].querySelector('.cmName').textContent===SECTORS[3].name,'карта: текущий узел виден и подписан');
+  const fog=UI.cmRoute.querySelector('.cmFog');
+  add(!!fog&&fog.dataset.hidden==='5'&&Math.abs(parseFloat(fog.style.getPropertyValue('--fogH'))-(CM_LAYOUT[4][1]-2))<0.01,'карта: туман доходит до узла sector+1');
+  // Скрытые узлы: карточка без спойлеров.
+  openSectorCard(8);
+  add(UI.cmCardAction.textContent==='Закрыто'&&UI.cmCardAction.disabled,'карточка скрытого сектора: «Закрыто»');
+  add(UI.cmCardNew.style.display==='none'&&UI.cmCardMeta.style.display==='none'&&UI.cmCardCond.style.display==='none','карточка скрытого сектора: без врагов и условий');
+  add(UI.cmCardTitle.textContent==='Неизвестный сектор','карточка скрытого сектора: название не раскрыто');
+  closeSectorCard();
+  openSectorCard(5);
+  add(UI.cmCardAction.textContent==='Закрыто'&&UI.cmCardMeta.textContent.indexOf('Бронепоезд')<0&&UI.cmCardNew.style.display==='none','карточка закрытого сектора 5: «Закрыто», без врагов и босса');
+  closeSectorCard();
+  // Финал: туман снят, все 10 узлов открыты.
+  sector=10;
+  const finalNodes=renderCampaignMap();
+  add(finalNodes.filter(n=>n.classList.contains('unknown')).length===0&&UI.cmRoute.querySelector('.cmFog').style.display==='none','карта: на финале туман снят, все узлы открыты');
+  sector=4;
+  renderCampaignMap();
   openSectorCard(4);
   add(UI.cmCard.classList.contains('show')&&UI.cmCardAction.textContent==='В бой','карточка сектора 4: кнопка «В бой»');
   add(UI.cmCardMeta.textContent.indexOf('Волн: 4')===0,'карточка сектора 4: 4 волны');
@@ -8042,6 +8467,7 @@ window.addEventListener('load', async ()=>{
   setupKeyboard();
   setupMobileTouch();
   bindUI();
+  initUiFeedback();
   setupRateButton();
 
   updateWeaponBar(); updateContinueBtn(); updateRecordBox();
