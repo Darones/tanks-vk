@@ -81,7 +81,7 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 .dailyBtn{background:linear-gradient(180deg,#EFC93A,var(--gold));border:1px solid #A98A00;padding:11px 20px;cursor:pointer;color:var(--ink);box-shadow:0 4px 0 rgba(43,47,38,.22);position:relative;min-width:220px;transition:transform .1s,box-shadow .1s}
 .dailyBtn:active{transform:translateY(2px);box-shadow:var(--shadow-press)}
 .dailyBtn,#dailyPanel{display:none!important}
-.dailyBtn.ready::after{content:'';position:absolute;top:-4px;right:-4px;width:14px;height:14px;border-radius:50%;background:var(--rust);border:2px solid var(--paper);animation:pulse 0.9s infinite alternate}
+.dailyBtn.ready::after{content:'';position:absolute;top:50%;right:12px;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--gold);border:1px solid rgba(43,47,38,.7)}
 @keyframes pulse{from{transform:scale(0.92);opacity:0.75}to{transform:scale(1.12);opacity:1}}
 /* ---- HUD в бою: цвета в палитре, геометрию Э7 не трогаем ---- */
 #ui{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;justify-content:center;pointer-events:none;font-size:var(--fs-cap);z-index:10;gap:6px;max-width:98vw}
@@ -2029,52 +2029,52 @@ const SECTORS=[
 ];
 const MAPS={
   hangar:{name:'Брошенный ангар',grid:[
+    '...BB.........BB....',
+    '...BB.......BBBB....',
+    '..........BB........',
+    '..BB............BB..',
+    '..BB..BB........BB..',
+    '......BB............',
     '....................',
     '....................',
-    '..BB....BB....BB....',
-    '..BB....BB....BB....',
     '....................',
-    '....BBBB...BBBB.....',
-    '....BB......BB......',
-    '..BB..BB......BB....',
-    '....................',
-    '......BBB..BBB......',
-    '......BB......BB....',
+    '..BB............BB..',
+    '..BB.....BB.....BB..',
+    '........BB..........',
     '..BB..........BB....',
-    '....................',
-    '....................'
+    '..BB..........BB....'
   ]},
   swamp:{name:'Сосновая гать',grid:[
-    '....................',
-    '....TT........TT....',
-    '..TTTT..BB..TTTT....',
-    '..TT..........TT....',
-    '....TT..BB..TT......',
-    '......TT..TT........',
-    '..BB..TT..TT..BB....',
-    '......TT..TT........',
-    '....TT..BB..TT......',
-    '..TT..........TT....',
-    '..TTTT..BB..TTTT....',
-    '....TT........TT....',
-    '....................',
-    '....................'
+    'TT...T..TT..........',
+    'TT.....TTT..........',
+    '.T....TT..T.........',
+    '.T.B....T...........',
+    '.....B...TT.........',
+    'TT...T..........TT..',
+    'T.T..BB........T....',
+    'TT..BB.........T....',
+    '.T...BB.....T.......',
+    'T...TT.........TT...',
+    'TT.........BB.......',
+    '.T........BB....T...',
+    'T......T............',
+    '.T....T.......TT....'
   ]},
   mill:{name:'Мельница на отшибе',grid:[
-    '....................',
+    '..BB..........BB....',
+    '.....BBBB..BBBB.....',
     '...BB..........BB...',
-    '...BB..BB..BB..BB...',
-    '.........BB.........',
-    '..BB..............BB',
-    '......BB....BB......',
+    '..BB............BB..',
+    '..B..............B..',
+    '..B..............B..',
     '....................',
-    '..BB......BB..BB....',
     '....................',
-    '..BB..............BB',
-    '.........BB.........',
-    '...BB..BB..BB..BB...',
-    '....................',
-    '....................'
+    '..B..............B..',
+    '..B..............B..',
+    '..BB............BB..',
+    '...BB..........BB...',
+    '.....BBBB..BBBB.....',
+    '..BB..........BB....'
   ]},
   bridge:{name:'Мост через Каменку',grid:[
     '....................',
@@ -2082,110 +2082,110 @@ const MAPS={
     '..BB............BB..',
     '....................',
     '....BB........BB....',
-    '....BB........BB....',
-    'WWWWWWWW..WWWWWWWWWW',
-    'WWWWWWWW..WWWWWWWWWW',
-    '....BB........BB....',
-    '....BB........BB....',
     '....................',
-    '..BB............BB..',
+    'WWWWWWWWW..WWWWWWWWW',
+    'WWWWWWWWW..WWWWWWWWW',
+    '....CC........CC....',
+    '....CC........CC....',
+    '....................',
+    '..B..............B..',
     '....................',
     '....................'
   ]},
   rails:{name:'Разъезд-7',grid:[
+    '...TT.......TT......',
+    '..TT..........TT....',
+    '..SSSS....BB..CCCC..',
     '....................',
     '....................',
-    '..SSSSSS..SSSSSS....',
     '....................',
     '....................',
-    '..CCCC....CCCC......',
     '....................',
-    '....................',
-    '...SSSS....SSSS.....',
-    '..CCCC....CCCC......',
-    '....................',
-    '......SSSSSS........',
-    '....................',
-    '....................'
+    '..SSSS....SS........',
+    '....BB....BB........',
+    '..SSSS....CCCC......',
+    '..C..............C..',
+    '..BB..........BB....',
+    '...CC..........CC...'
   ]},
   depot:{name:'Топливный склад',grid:[
-    '....................',
-    '...BB..........BB...',
-    '...BB..........BB...',
     '..BB............BB..',
     '....................',
-    '.....BB....BB.......',
-    '.....BB....BB.......',
-    '...BB..BB....BB.....',
-    '..BB............BB..',
-    '.....BB....BB.......',
-    '.....BB....BB.......',
-    '...BB..........BB...',
+    '..BB................',
     '....................',
-    '....................'
+    '.....SSS...SSS......',
+    '.....SSS...SSS......',
+    '.....SSS...SSS......',
+    '....................',
+    '....................',
+    '......CCCCCC........',
+    '......CCCCCC........',
+    '....................',
+    '..BB..........BB....',
+    '..BB..........BB....'
   ]},
   pass:{name:'Туманный перевал',grid:[
+    '.CCC...........CCC..',
+    '..CC............CC..',
+    '.CC..............CC.',
+    '..CC....CC......CC..',
+    '..CC...............C',
+    '.CC...............C.',
     '....................',
+    '...CC....CC....CC...',
+    '....................',
+    '..C..............C..',
+    '.CC..............CC.',
     '..CCC..........CCC..',
-    '..CCC..........CCC..',
-    '....CC........CC....',
-    '....................',
-    '.CC....CC..CC....CC.',
-    '.CC....CC..CC....CC.',
-    '....................',
-    '....CC........CC....',
-    '..CCC..........CCC..',
-    '..CCC..........CCC..',
-    '....................',
-    '....................',
-    '....................'
+    '..CC..........CC....',
+    'CCC.............CCC.'
   ]},
   factory:{name:'Заброшенный завод',grid:[
     '....................',
-    '..CCCC............CC',
-    '..CC............CC..',
-    '....CCCC..CCCC......',
+    '....CC.....CC...CC..',
+    '....CC.....CC...CC..',
+    '..CC...CC.C...CC....',
+    '.....CC....CC.......',
+    '..CC...........CC...',
     '....................',
-    '..CC..........CC....',
-    '..CC......CC........',
-    '....CCCC....CCCC....',
-    '........CC....CC....',
-    '..CC..........CC....',
-    '..CC..............CC',
-    '....CCCC..CCCC......',
+    '..CCCC....SSSS......',
     '....................',
-    '....................'
+    '....CC....CC....CC..',
+    '....CC....CC....CC..',
+    '..CC..........CC....',
+    '....................',
+    '..CC..........CC....'
   ]},
   mines:{name:'Минное поле',grid:[
-    '....................',
-    '....BB......BB......',
-    '..SS..........SS....',
-    '..BB..BB......BB....',
-    '....................',
-    '....BB....BB........',
-    '..SS..............SS',
-    '..BB..BB......BB....',
-    '......SS....SS......',
-    '....BB....BB........',
-    '..SS..........SS....',
-    '..BB..BB......BB....',
-    '....................',
-    '....................'
+    '....C.....C.....C...',
+    '....TTTTT...C.......',
+    '..C...........C.....',
+    '.......C.....C..TT..',
+    '...C........C...C...',
+    '............TTTTT..C',
+    '....C........C......',
+    '.........C......C...',
+    '..C....C.....C......',
+    '......C...........C.',
+    '...C.......C..TTTT..',
+    '.........C......C...',
+    '....C.........C.....',
+    '........C...........'
   ]},
   front:{name:'Родной рубеж',grid:[
     '....................',
+    '....BBBB....BBBB....',
+    '..BB............BB..',
+    '..BB.....BB.....BB..',
+    '..B..............B..',
+    '.B................B.',
     '....................',
-    '..BBBB......BBBB....',
-    '..SS..........SS....',
-    '....BB........BB....',
-    '......CC....CC......',
     '....................',
-    '....BB..BB..BB......',
-    '....................',
-    '......CC....CC......',
-    '..SS..........SS....',
-    '..BBBB......BBBB....',
-    '....................',
+    '.B................B.',
+    '.BB..............BB.',
+    '..BB............BB..',
+    '...BB..........BB...',
+    '.....BBBB..BBBB.....',
     '....................'
   ]}
 };
@@ -2454,7 +2454,12 @@ function validateMaps(){
       if(ch!=='.')cover++;
     }
     const pct=Math.round(cover/(ROWS*COLS)*1000)/10;
-    if(pct<15||pct>25)errors.push(id+': плотность укрытий '+pct+'% (нужно 15-25%)');
+    if(pct<15||pct>22)errors.push(id+': плотность укрытий '+pct+'% (нужно 15-22%)');
+    // Низ 2×2 в центре держим свободным: базы в v2 нет, но там запасная
+    // площадка для респавна игрока и старые координаты не должны зарастать.
+    for(const [i,j] of [[9,12],[10,12],[9,13],[10,13]]){
+      if(!isMapCharPassable(grid[j][i]))errors.push(id+': низ 2×2 занят '+i+','+j);
+    }
     const start=centerCells.find(([i,j])=>isMapCharPassable(grid[j][i]));
     if(!start){ errors.push(id+': центр карты полностью закрыт'); continue; }
     const seen=new Set([start[0]+','+start[1]]);
@@ -4117,10 +4122,12 @@ function drawTrainRails(){
 // Верхняя полоса HP бронепоезда: HUD-слой в CSS-пикселях, поверх мира.
 function drawTrainBossBar(){
   if(!trainBoss||!trainBoss.alive)return;
-  // Узкий экран: полоса ниже верхних кнопок (магазин, слоты оружия) и уже.
+  // Узкий экран: полоса ниже верхних кнопок и не заходит в зоны кнопок
+  // способностей/оружия слева и справа (по 56 px от краёв).
   const narrow=canvasCssW<480;
-  const bw=Math.min(canvasCssW*(narrow?0.7:0.78),narrow?420:460), bh=10;
-  const x=(canvasCssW-bw)/2, y=narrow?96:30;
+  const sideZone=56;
+  const bw=Math.max(120,Math.min(canvasCssW*(narrow?0.7:0.78),narrow?420:460,canvasCssW-sideZone*2)), bh=10;
+  const x=(canvasCssW-bw)/2, y=narrow?112:30;
   const pct=clamp(trainBoss.hp/trainBoss.maxHp,0,1);
   ctx.save();
   ctx.fillStyle='rgba(20,16,10,0.72)';
@@ -4131,8 +4138,17 @@ function drawTrainBossBar(){
   ctx.fillRect(x,y,bw*pct,bh);
   ctx.strokeStyle='rgba(255,214,120,0.75)'; ctx.lineWidth=1;
   ctx.strokeRect(x-0.5,y-0.5,bw+1,bh+1);
-  ctx.fillStyle='#ffe9b0'; ctx.font='bold 12px Arial'; ctx.textAlign='center'; ctx.textBaseline='middle';
-  ctx.fillText('БРОНЕПОЕЗД  '+Math.ceil(trainBoss.hp)+' / '+trainBoss.maxHp,canvasCssW/2,y-12);
+  // Подпись: тёмные чернила на полупрозрачной бумаге, без золота на песке.
+  ctx.font='bold 12px Arial'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  const label='БРОНЕПОЕЗД  '+Math.ceil(trainBoss.hp)+' / '+trainBoss.maxHp;
+  const lw=Math.ceil(ctx.measureText(label).width);
+  const lh=17, lx=Math.round(canvasCssW/2-lw/2-6), ly=Math.round(y-12-lh/2);
+  ctx.fillStyle='rgba(245,239,224,0.85)';
+  ctx.fillRect(lx,ly,lw+12,lh);
+  ctx.strokeStyle='rgba(43,47,38,0.9)'; ctx.lineWidth=1;
+  ctx.strokeRect(lx+0.5,ly+0.5,lw+11,lh-1);
+  ctx.fillStyle='#2B2F26';
+  ctx.fillText(label,canvasCssW/2,y-12);
   ctx.restore();
 }
 

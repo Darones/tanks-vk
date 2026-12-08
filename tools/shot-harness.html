@@ -889,6 +889,31 @@
           if(s.saved !== 7) throw new Error('saved sector rolled back to ' + s.saved);
         });
     },
+    // Раскладка карты: бой на секторе (?sec=1..10) без врагов, весь мир в кадре.
+    // Кадр 768×1024 показывает сетку целиком — для сверки MAPS с карточками.
+    mapview: function(){
+      var sec = parseInt(q.get('sec') || '1', 10) || 1;
+      var starter = sec === 1 ? startBattle() : startBattleAt(sec, {1:3,2:3});
+      return starter
+        .then(function(){
+          stage.contentWindow.eval(
+            'enemies=[]; enemiesToSpawn=0; spawning=false; waveTimer=999; enemyBullets=[]; bullets=[]; particles=[]; floaters=[]; powerups=[]; wrecks=[]; trainBoss=null;' +
+            'currentWave=1; gamePaused=false; gameRunning=true;' +
+            'var _p=players[0]; _p.x=500; _p.y=350; _p.bodyAngle=-Math.PI/2; _p.invincible=999999;' +
+            'var _wb=document.getElementById("weaponBar"); if(_wb)_wb.style.display="none";' +
+            'targetCamZoom=function(){return 0.76;}; camZoom=0.76; camSnap=true; "mapview"'
+          );
+          hlog('mapview sector ' + sec);
+          return waitGameMs(600);
+        })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({sec:playingSector,enemies:enemies.length,zoom:Number(camZoom.toFixed(2)),cw:canvasCssW,ch:canvasCssH})'));
+          hlog('mapview ' + JSON.stringify(s));
+          if(s.sec !== sec) throw new Error('sector ' + s.sec);
+          if(s.enemies !== 0) throw new Error('enemies present: ' + s.enemies);
+          if(Math.abs(s.zoom - 0.76) > 0.02) throw new Error('zoom ' + s.zoom);
+        });
+    },
     menu: function(){
       return toMenu();
     },
@@ -1273,10 +1298,10 @@
         })
         .then(function(){
           var w = stage.contentWindow;
-          var s = JSON.parse(w.eval('JSON.stringify({cw:canvasCssW,barW:Math.min(canvasCssW*0.7,420),barY:canvasCssW<480?96:30,shop:{x:65,y:18,w:44,h:44},slotTop:25,slotBot:85})'));
+          var s = JSON.parse(w.eval('JSON.stringify({cw:canvasCssW,barW:Math.max(120,Math.min(canvasCssW*0.7,420,canvasCssW-112)),barY:canvasCssW<480?112:30,shop:{x:65,y:18,w:44,h:44},slotTop:25,slotBot:85})'));
           hlog('bossbar ' + JSON.stringify(s));
           if(s.cw >= 480) throw new Error('scenario expects narrow width, cw=' + s.cw);
-          if(s.barY < 90 || s.barW > 420) throw new Error('boss bar geometry wrong: ' + JSON.stringify(s));
+          if(s.barY < 100 || s.barW > 420 || s.barW > s.cw-112) throw new Error('boss bar geometry wrong: ' + JSON.stringify(s));
           return waitGameMs(400);
         });
     },
