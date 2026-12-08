@@ -40,6 +40,9 @@
 
   stage.width = W; stage.height = H;
   stage.style.width = W + 'px'; stage.style.height = H + 'px';
+  // ?scale=0.84 — рендер игры в увеличенном окне с усадкой до 360x640 (магазин целиком).
+  var SCALE = parseFloat(q.get('scale') || '1') || 1;
+  if(SCALE !== 1){ stage.style.transformOrigin = '0 0'; stage.style.transform = 'scale(' + SCALE + ')'; }
 
   function doc(){ try { return stage.contentDocument; } catch(e){ return null; } }
   function $(sel){ var d = doc(); return d ? d.querySelector(sel) : null; }
@@ -94,6 +97,47 @@
       }
       requestAnimationFrame(step);
     });
+  }
+
+  /* ---- «Влезает ли панель»: scrollHeight против clientHeight ----------------
+     Возвращает геометрию скроллера и блоков внутри. Для магазина и итога
+     сектора главное — overflow = 0 и последний ряд не под кнопками. */
+  function fitReport(scrollSel, itemSels){
+    var d = doc(); if(!d) return null;
+    var el = d.querySelector(scrollSel); if(!el) return null;
+    function rect(e){ var b=e.getBoundingClientRect(); return {top:Math.round(b.top),bottom:Math.round(b.bottom),h:Math.round(b.height)}; }
+    var rep = { w:innerWidth, h:innerHeight, rect:rect(el),
+      client:el.clientHeight, scroll:el.scrollHeight, overflow:el.scrollHeight-el.clientHeight };
+    if(itemSels) for(var k in itemSels){
+      var e = d.querySelector(itemSels[k]);
+      rep[k] = e ? rect(e) : null;
+    }
+    return rep;
+  }
+  function assertFit(rep, label){
+    if(!rep) throw new Error(label + ': element not found');
+    hlog('FIT ' + label + ' ' + JSON.stringify(rep));
+    if(rep.overflow > 0) throw new Error(label + ' overflows by ' + rep.overflow + 'px');
+    return rep;
+  }
+  // Магазин: все блоки на месте, арсенал не уходит под кнопки.
+  function checkShopFit(label){
+    var rep = assertFit(fitReport('#shopScroll', {
+      cards:'#shopCards', tank:'.shopTankPane', bars:'#shopBars',
+      equip:'#shopEquip', arsenal:'#shopArsenal', actions:'.shop-actions'
+    }), label);
+    var tiles = all('#shopArsenal .arsenal-btn');
+    var lastBottom = tiles.length ? Math.max.apply(null, tiles.map(function(e){ return e.getBoundingClientRect().bottom; })) : 0;
+    var actionsTop = $('.shop-actions') ? $('.shop-actions').getBoundingClientRect().top : 0;
+    var counts = { cards: all('#shopCards .shop-card').length, bars: all('#shopBars .shop-bar').length,
+      equip: all('#shopEquip .equip-btn').length, arsenal: tiles.length };
+    var ck = { counts:counts, lastArsenalBottom:Math.round(lastBottom), actionsTop:Math.round(actionsTop), tank:vs('#shopTank') };
+    hlog('SHOPFIT ' + label + ' ' + JSON.stringify(ck));
+    if(counts.cards!==5 || counts.bars!==5 || counts.equip!==5 || counts.arsenal!==6) throw new Error(label + ' counts ' + JSON.stringify(counts));
+    if(lastBottom > actionsTop) throw new Error(label + ' arsenal under buttons: ' + Math.round(lastBottom) + ' > ' + Math.round(actionsTop));
+    if(!vs('#shopTank')) throw new Error(label + ' tank not visible');
+    if(!vs('#continueBtn') || !vs('#shopExitBtn')) throw new Error(label + ' action buttons not visible');
+    return rep;
   }
 
   function boot(){
@@ -676,8 +720,8 @@
         .then(function(){ return waitFor(function(){ return vs('#campaignMap') && all('#cmRoute .cmNode').length === 10; }, 10000, 'campaignMap 10 nodes'); })
         .then(function(){ return waitGameMs(450); })
         .then(function(){
-          stage.contentWindow.eval('var _w=document.getElementById("cmRouteWrap"); _w.scrollTop=Math.max(0,_w.scrollTop-150); var _d=document.getElementById("dailyBtn"); if(_d)_d.classList.remove("ready"); "scroll"');
-          hlog('scrollTop -150');
+          stage.contentWindow.eval('var _w=document.getElementById("cmRouteWrap"); _w.scrollTop=Math.max(0,_w.scrollTop-110); var _d=document.getElementById("dailyBtn"); if(_d)_d.classList.remove("ready"); "scroll"');
+          hlog('scrollTop -110');
           return waitGameMs(300);
         })
         .then(function(){
@@ -1072,6 +1116,29 @@
         .then(function(){ stage.contentWindow.eval('skillTree.damage=12; skillTree.speed=12; skillTree.maxHp=12; skillTree.armor=12; skillTree.regen=12; renderShop()'); })
         .then(function(){ return waitGameMs(300); });
     },
+    /* Магазин «влезает ли»: средний прогресс — 5 карточек, танк, 5 шкал,
+       5 способностей и 6 орудий; кадр + FIT/SHOPFIT в hlog. Падает, если
+       контент прокручивается или арсенал уходит под кнопки. */
+    shopfit: function(){
+      return scenarios.shopmid()
+        .then(function(){ return waitGameMs(250); })
+        .then(function(){ checkShopFit('shop-mid'); return true; });
+    },
+    // Худший случай по тексту: всё куплено/в слоте, «МАКС» на карточках.
+    shopfitfull: function(){
+      return scenarios.shop()
+        .then(function(){
+          stage.contentWindow.eval(
+            'coins=99999; skillTree.damage=12; skillTree.speed=12; skillTree.maxHp=12; skillTree.armor=12; skillTree.regen=12;' +
+            'save.abilities={owned:["dash","shield","salvo","repair","mines"],slots:["dash","shield"]};' +
+            'unlockedWeapons={cannon:true,mg:true,sniper:true,flame:true,rocket:true,laser:true};' +
+            'currentWeaponIds=["laser","cannon"]; renderShop(); updateUI();'
+          );
+          hlog('all max + all owned');
+          return waitGameMs(300);
+        })
+        .then(function(){ checkShopFit('shop-full'); return true; });
+    },
     // Не хватает монет: карточка качается, покупки нет.
     shopbroke: function(){
       return scenarios.shop()
@@ -1290,6 +1357,22 @@
         })
         .then(function(){ return waitFor(function(){ return vs('#levelComplete'); }, 8000, 'levelComplete'); });
     },
+    // Итог сектора после выбора реликвии: видна кнопка «Следующий сектор».
+    sectorDonePicked: function(){
+      return scenarios.sectorDone()
+        .then(function(){ stage.contentWindow.eval('pickRelic(RELIC_IDS[0])'); hlog('relic picked'); })
+        .then(function(){ return waitFor(function(){ return vs('#lcNextBtn'); }, 6000, 'lcNextBtn'); })
+        .then(function(){ return waitGameMs(200); });
+    },
+    // Итог сектора «влезает ли»: панель не прокручивается, кнопка на виду.
+    sectorfit: function(){
+      return scenarios.sectorDonePicked()
+        .then(function(){
+          assertFit(fitReport('#levelComplete', { lcNextBtn:'#lcNextBtn', relicGrid:'#relicGrid' }), 'sector-done');
+          if(!vs('#lcNextBtn')) throw new Error('next button not visible');
+          return true;
+        });
+    },
     // РС‚РѕРі СЃ 3 Р·РІС‘Р·РґР°РјРё: РѕР±Р° РіСЂСѓР·Р° СЃРѕР±СЂР°РЅС‹.
     sectorDoneCrates: function(){
       return startBattle()
@@ -1299,7 +1382,12 @@
           w.eval('cratesOpened=2; crates.forEach(function(c){c.alive=false;}); sectorComplete()');
           hlog('sectorComplete() with 2 crates');
         })
-        .then(function(){ return waitFor(function(){ return vs('#levelComplete'); }, 8000, 'levelComplete'); });
+        .then(function(){ return waitFor(function(){ return vs('#levelComplete'); }, 8000, 'levelComplete'); })
+        .then(function(){
+          stage.contentWindow.eval('var u=document.getElementById("ui"); if(u)u.style.setProperty("display","none","important"); var c=document.getElementById("notifColumn"); if(c)c.innerHTML=""; "clean"');
+          hlog('hud hidden for result');
+          return waitGameMs(200);
+        });
     },
     // РЎРјРµСЂС‚СЊ -> СЂРµСЃРїР°РІРЅ С‡РµСЂРµР· 2 СЃ, РІ HUD РґРІРµ Р¶РёР·РЅРё.
     death: function(){
@@ -1364,7 +1452,7 @@
         .then(waitTrainArt)
         .then(function(){ return waitGameMs(250); })
         .then(function(){
-          stage.contentWindow.eval('wave=4; waveTotal=6; startWave(); UI.bossWarning.style.display="none"; enemiesToSpawn=0; enemies=[]; var _p=players[0]; _p.x=401; _p.y=560; _p.bodyAngle=-Math.PI/2; trainBoss.x=500; trainBoss.turretCd=99999; trainBoss.aimTimer=0; trainBoss.hp=620; currentWeaponIds[0]="rocket"; "train"');
+          stage.contentWindow.eval('wave=4; waveTotal=6; startWave(); UI.bossWarning.style.display="none"; enemiesToSpawn=0; enemies=[]; var _p=players[0]; _p.x=401; _p.y=560; _p.bodyAngle=-Math.PI/2; trainBoss.x=500; trainBoss.turretCd=99999; trainBoss.aimTimer=0; trainBoss.hp=1300; currentWeaponIds[0]="rocket"; "train"');
           return waitGameMs(250);
         })
         .then(function(){
