@@ -86,6 +86,13 @@ try {
   // let the last paint settle
   await sleep(Number(settleArg || 400));
 
+  // optional cleanup/staging JS (SHOT_EVAL), runs on the harness page after READY
+  if(process.env.SHOT_EVAL){
+    const r = await client.send('Runtime.evaluate', { expression: process.env.SHOT_EVAL, returnByValue: true });
+    if(r.exceptionDetails) throw new Error('SHOT_EVAL failed: ' + JSON.stringify(r.exceptionDetails.exception&&r.exceptionDetails.exception.description||r.exceptionDetails.text));
+    await sleep(Number(process.env.SHOT_EVAL_SETTLE || 300));
+  }
+
   const shot = await client.send('Page.captureScreenshot', { format: 'png', fromSurface: true });
   mkdirSync(path.dirname(outFile), { recursive: true });
   writeFileSync(outFile, Buffer.from(shot.data, 'base64'));
