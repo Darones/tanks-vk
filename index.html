@@ -597,14 +597,18 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 /* Карточка сектора */
 #cmCard{position:absolute;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(43,47,38,.55);padding:16px}
 #cmCard.show{display:flex}
-.cmCardBox{position:relative;width:min(430px,100%);max-height:84vh;overflow-y:auto;background:var(--paper);border:1px solid var(--paper-dark);border-radius:var(--r-panel);padding:18px 16px 16px;box-shadow:var(--shadow);text-align:left;color:var(--ink)}
+.cmCardBox{position:relative;width:min(430px,100%);max-height:calc(100vh - 24px);overflow-y:auto;background:var(--paper);border:1px solid var(--paper-dark);border-radius:var(--r-panel);padding:18px 16px 16px;box-shadow:var(--shadow);text-align:left;color:var(--ink)}
 #cmCardClose{position:absolute;top:8px;right:8px;width:30px;height:30px;border:1px solid var(--paper-dark);border-radius:50%;background:var(--paper);color:var(--ink);font-size:0;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 #cmCardClose .ico{width:15px;height:15px}
 .cmCardKicker{font-size:var(--fs-cap);font-weight:700;letter-spacing:1.5px;color:var(--rust-ink);text-transform:uppercase}
 .cmCardHead{display:flex;align-items:center;gap:9px;margin-bottom:2px}
 .cmCardIco{flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:var(--paper);border:2px solid var(--khaki);display:flex;align-items:center;justify-content:center}
 .cmCardIco svg{width:19px;height:19px;fill:none;stroke:var(--khaki-deep);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.cmCardArt{display:none;width:100%;height:112px;border-radius:9px;border:1px solid var(--paper-dark);margin:0 0 8px;background-size:cover;background-position:center}
+/* Иллюстрация сектора — квадрат во всю ширину карточки (до 280/380 px).
+   Арт не обрезается по высоте: видно всю картинку, как в брифинге. */
+.cmCardArt{display:none;width:100%;max-width:280px;aspect-ratio:1/1;margin:0 auto 10px;border-radius:10px;border:1px solid var(--paper-dark);background-size:cover;background-position:center;
+  box-shadow:inset 0 0 0 1px rgba(43,47,38,.04),inset 0 3px 12px rgba(43,47,38,.22)}
+@media(min-width:820px){.cmCardArt{max-width:380px}}
 #cmCardTitle{font-size:var(--fs-title);line-height:1.2;margin:2px 0 6px;color:var(--ink);letter-spacing:.2px}
 .cmCardMeta{font-size:var(--fs-cap);font-weight:700;color:var(--khaki-ink);margin-bottom:4px}
 .cmCardNew{font-size:var(--fs-cap);color:var(--ink);margin-bottom:8px}
@@ -617,6 +621,21 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 .cmCardJournal{font-size:var(--fs-body);line-height:1.45;color:var(--ink);background:#EFE9DA;border-left:3px solid var(--rust);border-radius:0 8px 8px 0;padding:8px 10px;margin-bottom:12px}
 #cmCardAction{width:100%;background:linear-gradient(180deg,#56743B,var(--khaki-dark));border-color:var(--khaki-deep);color:var(--paper);box-shadow:0 4px 0 rgba(43,47,38,.25)}
 #cmCardAction:disabled{background:#D8D1BB;border-color:#A8A08A;color:#6B6450;box-shadow:none}
+/* Телефон: квадратный арт + текст + кнопка помещаются в 360×640 без
+   внутреннего скролла. Если высота меньше — скроллится вся карточка
+   одним полотном (тот же .cmCardBox), без вложенных скроллов. */
+@media(max-width:520px){
+  #cmCard{padding:8px}
+  .cmCardBox{padding:12px 11px 10px;max-height:calc(100vh - 16px)}
+  .cmCardArt{max-width:280px;margin-bottom:7px}
+  #cmCardTitle{font-size:19px;margin:1px 0 4px}
+  .cmCardMeta{margin-bottom:3px;line-height:1.3}
+  .cmCardNew{margin-bottom:6px;line-height:1.3}
+  .cmCardCond{gap:3px;margin:3px 0 7px}
+  .cmCardCond li{font-size:14px;line-height:1.18}
+  .cmCardJournal{font-size:13px;line-height:1.3;padding:6px 8px;margin-bottom:8px}
+  #cmCardAction{padding:10px}
+}
 /* Экран «Вышел к своим» */
 #campaignVictory{position:absolute;inset:0;z-index:120;display:none;align-items:center;justify-content:center;padding:18px;
   background-color:var(--sand);background-image:linear-gradient(180deg,rgba(232,220,192,.30),rgba(232,220,192,.55));background-size:cover;background-position:center}
@@ -629,8 +648,24 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 .cvStat{background:#EFE9DA;border:1px solid var(--paper-dark);border-radius:var(--r-card);padding:10px 6px;display:flex;flex-direction:column;gap:3px}
 .cvStat b{font-size:var(--fs-title);color:var(--khaki-dark);line-height:1.1}
 .cvStat span{font-size:var(--fs-cap);color:var(--khaki-ink);line-height:1.2}
-.cvBtns{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.cvBtns{display:flex;flex-direction:column;gap:8px;align-items:stretch;opacity:0;transform:translateY(6px);transition:opacity .45s ease,transform .45s ease;pointer-events:none}
+.cvBtns.show{opacity:1;transform:none;pointer-events:auto}
 .cvBtns .bigBtn,.cvBtns .smallBtn{min-width:0;width:100%}
+@media (prefers-reduced-motion: reduce){
+  .cvBtns{transition:none}
+}
+/* «ДОРОГА ПРОЙДЕНА»: затемнение между итогом сектора 10 и финальной сценой. */
+#roadDone{position:fixed;inset:0;z-index:940;display:none;align-items:center;justify-content:center;padding:24px;
+  background:#141612;opacity:0;transition:opacity .8s ease;pointer-events:auto}
+#roadDone.show{display:flex}
+#roadDone.on{opacity:1}
+#roadPlate{background:var(--paper);border:1px solid var(--paper-dark);border-radius:var(--r-card);padding:14px 22px;max-width:100%;
+  font-size:22px;line-height:1.25;font-weight:800;letter-spacing:2px;text-align:center;color:var(--ink);
+  box-shadow:var(--shadow);transform:translateY(6px) scale(.985);transition:transform .5s ease}
+#roadDone.on #roadPlate{transform:none}
+@media (prefers-reduced-motion: reduce){
+  #roadDone,#roadPlate{transition:none}
+}
 /* ================= ИТОГ СЕКТОРА ================= */
 #levelComplete{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;padding:20px 16px 26px;z-index:100;text-align:center;overflow-y:auto;
   background:var(--sand) url('assets/art/tex-sand.png') center/cover no-repeat;color:var(--ink)}
@@ -885,7 +920,7 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
     <h1>Вышел к своим</h1>
     <div class="cvSub" id="cvSub">Кампания пройдена. Звёзды и монеты остаются с тобой, реликвии — на новый забег.</div>
     <div class="cvStats" id="cvStats"></div>
-    <div class="cvBtns">
+    <div class="cvBtns" id="cvBtns">
       <button id="cvNgPlus" class="bigBtn">Начать забег+</button>
       <button id="cvToMap" class="smallBtn">На карту</button>
     </div>
@@ -986,6 +1021,10 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
 </div>
 </div>
 
+<div id="roadDone" role="status" aria-live="polite" aria-hidden="true">
+  <div id="roadPlate">ДОРОГА ПРОЙДЕНА</div>
+</div>
+
 <div id="sceneOverlay" role="dialog" aria-modal="true" aria-label="Вставка" aria-hidden="true">
   <img class="sceneImg" id="sceneImg" alt="">
   <button id="sceneSkip" type="button" data-sfx="cancel">Пропустить</button>
@@ -1025,8 +1064,8 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
     <div class="cmCardBox">
       <button id="cmCardClose" aria-label="Закрыть" data-sfx="cancel"><svg class="ico" viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
       <div class="cmCardHead"><span class="cmCardIco" id="cmCardIco" aria-hidden="true"></span><div class="cmCardKicker" id="cmCardKicker">СЕКТОР 1</div></div>
-      <h2 id="cmCardTitle">Брошенный ангар</h2>
       <div class="cmCardArt" id="cmCardArt"></div>
+      <h2 id="cmCardTitle">Брошенный ангар</h2>
       <div class="cmCardMeta" id="cmCardMeta"></div>
       <div class="cmCardNew" id="cmCardNew"></div>
       <ul class="cmCardCond" id="cmCardCond"></ul>
@@ -1507,6 +1546,7 @@ cratesLbl:'Грузы', bonus_shield:'Щит 5 с', bonus_fury:'Ярость 8 �
 bonus_health:'Ремонт +25', bonus_freeze:'Заморозка 4 с', bonus_bomb:'Бомба', bonus_coins:'+150',
 introLabel:'УРОВЕНЬ', introWaveLbl:'Волн:', introHint:'Приготовься!',
 sectorLbl:'СЕКТОР', sectorDone:'СЕКТОР ПРОЙДЕН', sectorFailed:'СЕКТОР ПРОВАЛЕН',
+roadDone:'ДОРОГА ПРОЙДЕНА', further:'Дальше',
 campaignDone:'ВЫШЕЛ К СВОИМ', nextSector:'Следующий сектор', ngPlusBtn:'Начать забег+',
 starHints:'Пройден · Без потерь · Грузы', starsCoins:'Звёзды',
 coinsLbl:'Монеты:', livesLbl:'Жизни:', tryAgain:'Попробовать снова',
@@ -1602,6 +1642,7 @@ cratesLbl:'Crates', bonus_shield:'Shield 5 s', bonus_fury:'Fury 8 s', bonus_boos
 bonus_health:'Repair +25', bonus_freeze:'Freeze 4 s', bonus_bomb:'Bomb', bonus_coins:'+150',
 introLabel:'LEVEL', introWaveLbl:'Waves:', introHint:'Get ready!',
 sectorLbl:'SECTOR', sectorDone:'SECTOR CLEARED', sectorFailed:'SECTOR LOST',
+roadDone:'THE ROAD IS BEHIND', further:'Onward',
 campaignDone:'YOU REACHED YOUR LINES', nextSector:'Next sector', ngPlusBtn:'Start run+',
 starHints:'Cleared · No deaths · Crates', starsCoins:'Stars',
 coinsLbl:'Coins:', livesLbl:'Lives:', tryAgain:'Try again',
@@ -5098,7 +5139,7 @@ const UI={};
 function cacheUI(){
   ['welcomeScreen','welcomePlayBtn','hpDisplay','waveNum','waveTotal','coinsDisplay','livesDisplay','bossWarning','shopPanel','shopCoins','shopCards','shopBars','shopTank','shopEquip','shopArsenal','shopScroll','continueBtn','shopExitBtn','gameOver','gameOverReason','statsContainer','flash','menu','levelComplete','relicGrid','lcNext','lcNextLine','lcSectorName','lcStars','lcStarHint','lcCoins','lcRelicTitle','lcNextBtn','musicBtn','weaponBar','recordBox','recLevel','recCoins','recKills','continueGameBtn','startBtn','achBtn','ctrlBtn','achList','controlsList','winOverlay','killStreak','upgradeFlash','achievementPanel','settingsPanel','stabControls','stabSound','volMasterSlider','volStreakSlider','volMasterLabel','volStreakLabel','restartBtn','menuTitle','lvlDoneH1','gameOverTitle','exitConfirm','exitConfirmTitle','exitConfirmText','exitConfirmYes','exitConfirmNo','levelIntro','introLbl','introNum','introWave','introHint',
    'diffRow','diffPrev','diffNext','diffValue','langRow','langPrev','langNext','langValue','rateBtn','cloudOffline','supportBtn','buyCoinsBtn','buyCoinsPanel','buyCoinsCloseBtn','achCloseX','dailyBtn','dailyPanel','claimDailyBtn','dailyGrid','dailyCloseX','lcDoubleBtn','reviveAdBtn',
-   'campaignMap','cmTop','cmProgress','cmSecNum','cmLeft','cmCoins','cmStars','cmRouteWrap','cmRoute','cmFight','cmShopBtn','cmCard','cmCardClose','cmCardIco','cmCardArt','cmCardKicker','cmCardTitle','cmCardMeta','cmCardNew','cmCardCond','cmCardJournal','cmCardAction','campaignVictory','cvStats','cvSub','cvNgPlus','cvToMap','welcomeGear',
+   'campaignMap','cmTop','cmProgress','cmSecNum','cmLeft','cmCoins','cmStars','cmRouteWrap','cmRoute','cmFight','cmShopBtn','cmCard','cmCardClose','cmCardIco','cmCardArt','cmCardKicker','cmCardTitle','cmCardMeta','cmCardNew','cmCardCond','cmCardJournal','cmCardAction','campaignVictory','cvStats','cvSub','cvNgPlus','cvToMap','cvBtns','roadDone','roadPlate','welcomeGear',
    'sceneOverlay','sceneImg','sceneSub','sceneSkip']
    .forEach(id => { UI[id] = document.getElementById(id); });
   // Старый экран #menu заменён картой кампании: сохраняем алиас,
@@ -6798,6 +6839,9 @@ function shareWin(){
   catch(e){ done(false); }
 }
 /* ---------------- Итог сектора (Э2, экран #levelComplete) ---------------- */
+const FINAL_SECTOR=10;
+// После 10-го сектора реликвия не нужна: забег закончен.
+function offersRelicAt(finished){ return finished<FINAL_SECTOR; }
 function starHtml(n){
   let s='';
   for(let i=0;i<3;i++) s+='<svg class="ico'+(i<n?' on':'')+'" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star"/></svg>';
@@ -6846,7 +6890,7 @@ function sectorComplete(){
   stats.maxLevel=Math.max(stats.maxLevel||1,finished);
   if(noDeath)stats.noDeathWins++;
   if(sec.boss&&noDeath)stats.bossFlawless=(stats.bossFlawless||0)+1;
-  const isFinal=finished>=10;
+  const isFinal=!offersRelicAt(finished);
   if(isFinal){
     stats.campaignsCleared=(stats.campaignsCleared||0)+1;
     if(ngPlus>0)stats.ngPlusCleared=(stats.ngPlusCleared||0)+1;
@@ -6857,32 +6901,33 @@ function sectorComplete(){
   checkAch();
   try { Stats.track('sector_end', { sector:finished, won:true, stars:starCount, livesLeft:livesLeft(), deaths:sectorDeaths, ng:ngPlus }); } catch(e){}
   if(isFinal){
+    // Финал: сначала обычный итог сектора (звёзды и монеты), без реликвии —
+    // она больше не нужна. По «Дальше» — цепочка: затемнение «ДОРОГА ПРОЙДЕНА»,
+    // финальная вставка (если включена), экран «Вышел к своим».
     ngPlusOffer=true;
-    UI.levelComplete.style.display='none';
-    const toVictory=()=>showCampaignVictory(finished,sectorReward+starReward);
-    // Финальная вставка — один раз, перед экраном «Вышел к своим».
-    if(finaleSceneWanted())showScene('finale',toVictory);
-    else toVictory();
+    if(UI.lcRelicTitle)UI.lcRelicTitle.style.display='none';
+    if(UI.relicGrid){ UI.relicGrid.style.display='none'; UI.relicGrid.innerHTML=''; }
+    if(UI.lcNextBtn){ UI.lcNextBtn.style.display='inline-block'; UI.lcNextBtn.textContent=t('further'); }
   } else {
-    UI.levelComplete.style.display='flex';
-    UI.lvlDoneH1.textContent=t('sectorDone');
-    UI.lcSectorName.textContent=t('sectorLbl')+' '+finished+' · '+sec.name;
-    UI.lcStars.innerHTML=starHtml(starCount);
-    UI.lcStarHint.textContent=t('starHints')+' '+Math.min(cratesOpened,cratesTotal)+'/'+cratesTotal;
-    UI.lcCoins.textContent='+'+sectorReward+' · '+t('starsCoins')+' +'+starReward;
-    UI.lcNext.textContent=String(sector);
-    if(UI.lcNextLine)UI.lcNextLine.style.display='none';
     if(UI.lcRelicTitle){ UI.lcRelicTitle.style.display=''; UI.lcRelicTitle.textContent=t('chooseRelic'); }
     if(UI.lcNextBtn)UI.lcNextBtn.style.display='none';
-    if(UI.lcDoubleBtn){
-      /* Rewarded «×2 монеты» — только по кнопке и только с 3-го сектора. */
-      const showDouble = adsAvailable() && (finished >= AD_UNLOCK_SECTOR - 1);
-      UI.lcDoubleBtn.style.display = showDouble ? 'inline-block' : 'none';
-      UI.lcDoubleBtn.disabled = false;
-      UI.lcDoubleBtn.textContent = '×2 монеты за сектор';
-    }
     renderRelicChoices();
   }
+  if(UI.lcDoubleBtn){
+    /* Rewarded «×2 монеты» — только по кнопке и только с 3-го сектора. */
+    const showDouble = adsAvailable() && (finished >= AD_UNLOCK_SECTOR - 1);
+    UI.lcDoubleBtn.style.display = showDouble ? 'inline-block' : 'none';
+    UI.lcDoubleBtn.disabled = false;
+    UI.lcDoubleBtn.textContent = '×2 монеты за сектор';
+  }
+  UI.levelComplete.style.display='flex';
+  UI.lvlDoneH1.textContent=t('sectorDone');
+  UI.lcSectorName.textContent=t('sectorLbl')+' '+finished+' · '+sec.name;
+  UI.lcStars.innerHTML=starHtml(starCount);
+  UI.lcStarHint.textContent=t('starHints')+' '+Math.min(cratesOpened,cratesTotal)+'/'+cratesTotal;
+  UI.lcCoins.textContent='+'+sectorReward+' · '+t('starsCoins')+' +'+starReward;
+  UI.lcNext.textContent=String(Math.min(10,sector));
+  if(UI.lcNextLine)UI.lcNextLine.style.display='none';
   const _shareBtn = document.getElementById('shareWinBtn');
   if(_shareBtn){
     if(finished>=5 && !isPikabu()){ _shareBtn.style.display='inline-block'; _shareBtn.onclick=shareWin; }
@@ -7014,6 +7059,54 @@ function closeScene(skipped){
   st.onDone();
 }
 /* ---------------- Победа кампании: «Вышел к своим» ---------------- */
+const ROAD_FADE_MS=800;    // затемнение «ДОРОГА ПРОЙДЕНА»: вход/выход
+const ROAD_HOLD_MS=2200;   // держится под надписью
+const VICTORY_BTN_DELAY_MS=600; // кнопки финала появляются не сразу
+let roadTimer=0, victoryBtnTimer=0;
+function showRoadDone(onDone){
+  const done=(typeof onDone==='function')?onDone:function(){};
+  const el=UI.roadDone;
+  if(!el){ done(); return; }
+  clearTimeout(roadTimer);
+  if(UI.roadPlate)UI.roadPlate.textContent=t('roadDone');
+  el.classList.add('show');
+  el.setAttribute('aria-hidden','false');
+  void el.offsetWidth;             // перезапуск перехода, если плашка уже была
+  el.classList.add('on');
+  roadTimer=setTimeout(()=>{
+    el.classList.remove('on');
+    roadTimer=setTimeout(()=>{
+      el.classList.remove('show');
+      el.setAttribute('aria-hidden','true');
+      done();
+    },ROAD_FADE_MS);
+  },ROAD_FADE_MS+ROAD_HOLD_MS);
+}
+function hideRoadDone(){
+  clearTimeout(roadTimer);
+  if(UI.roadDone){ UI.roadDone.classList.remove('show','on'); UI.roadDone.setAttribute('aria-hidden','true'); }
+}
+// Цепочка финала: итог сектора 10 → «ДОРОГА ПРОЙДЕНА» → вставка → экран победы.
+function runFinaleChain(finished){
+  showRoadDone(()=>{
+    if(finaleSceneWanted())showScene('finale',()=>showCampaignVictory(finished,0));
+    else showCampaignVictory(finished,0);
+  });
+}
+function revealVictoryButtons(){
+  const box=UI.cvBtns;
+  if(!box)return;
+  clearTimeout(victoryBtnTimer);
+  box.classList.remove('show');
+  victoryBtnTimer=setTimeout(()=>{
+    box.classList.add('show');
+    if(UI.cvNgPlus){ try{ UI.cvNgPlus.focus({preventScroll:true}); }catch(e){} }
+  },VICTORY_BTN_DELAY_MS);
+}
+function hideVictoryButtons(){
+  clearTimeout(victoryBtnTimer);
+  if(UI.cvBtns)UI.cvBtns.classList.remove('show');
+}
 function showCampaignVictory(finished,reward){
   const total=totalStars();
   const cleared=Math.min(10,Object.keys(stars).filter(k=>Number(stars[k])>0).length);
@@ -7030,7 +7123,7 @@ function showCampaignVictory(finished,reward){
   setBattleChromeVisible(false);
   playBgm(bgmMenu);
   clearGamepadFocus();
-  if(UI.cvNgPlus)UI.cvNgPlus.focus();
+  revealVictoryButtons();
 }
 function pickRelic(id){
   if(!levelCompleteOpen||relicPicked)return;
@@ -7060,20 +7153,26 @@ function lcNextAction(){
   const wasNgOffer=ngPlusOffer;
   const finished=lastFinishedSector;
   UI.levelComplete.style.display='none'; levelCompleteOpen=false;
-  const go = ()=>{
-    if(wasNgOffer){ showCampaignVictory(10,0); return; }
-    showCampaignMap();
-  };
+  /* Финал: без рекламы между итогом и цепочкой — только затемнение,
+     вставка и экран «Вышел к своим». */
+  if(wasNgOffer){ runFinaleChain(finished); return; }
+  const go = ()=>showCampaignMap();
   /* Интерстишил — строго после экрана итога сектора и с 3-го сектора. */
   maybeInterstitialAfterSector(finished, go);
 }
-function startNgPlus(){
+// Сброс забега для «Забега+»: реликвии и бонусы забега обнуляются, звёзды,
+// монеты и прокачка остаются. Отдельно от запуска боя — проверяется selftest.
+function resetNgPlusRun(){
   ngPlus++;
   reviveUsedThisRun=false;
   relicsRun=[];
   relicBuff={damage:0,maxHp:0,speed:0,coinBonus:0,fireRate:0,bulletSpeed:0,regen:0,pierce:0,crit:0};
   sector=1;
+}
+function startNgPlus(){
+  resetNgPlusRun();
   UI.campaignVictory.classList.remove('show');
+  hideVictoryButtons();
   saveAll();
   startSector(1);
 }
@@ -7276,6 +7375,7 @@ function showCampaignMap(){
   if(UI.shopPanel)UI.shopPanel.style.display='none';
   if(UI.levelComplete)UI.levelComplete.style.display='none';
   if(UI.campaignVictory)UI.campaignVictory.classList.remove('show');
+  hideVictoryButtons();
   hideGameOver();
   clearGamepadFocus();
   if(UI.welcomeScreen)UI.welcomeScreen.style.display='none';
@@ -8744,7 +8844,125 @@ function runSelfTest(){
   add(SCENE_LINES.intro[0].indexOf('Сокол')>=0&&SCENE_LINES.finale[3].indexOf('дошёл')>=0,'вставки: тексты реплик на месте');
   add(!/\.(mp3|wav|ogg)/i.test(SCENE_ART.intro+SCENE_ART.finale),'вставки: без озвучки, только кадры');
 
-  return selftestWrite(lines);
+  return finaleSelftest(lines);
+}
+/* Асинхронная часть selftest: карточка сектора с квадратным артом и цепочка
+   финала. Здесь есть картинка (грузится) и таймеры затемнения/кнопок,
+   поэтому проверка возвращает Promise и пишет итог по завершении. */
+function finaleSelftest(lines){
+  const add=(ok,label)=>lines.push((ok?'OK ':'FAIL ')+label);
+  const bak={
+    sector, stars:JSON.parse(JSON.stringify(stars)), journal:save.journal,
+    ngPlus, relicsRun:relicsRun.slice(), relicBuff:JSON.parse(JSON.stringify(relicBuff)),
+    revive:reviveUsedThisRun, seenFinale:save.seenFinale,
+    levelDisplay:UI.levelComplete?UI.levelComplete.style.display:'none', levelOpen:levelCompleteOpen
+  };
+  return new Promise(resolve=>{
+    const done=()=>{
+      try{
+        closeSectorCard();
+        if(UI.levelComplete)UI.levelComplete.style.display=bak.levelDisplay;
+        if(UI.campaignVictory)UI.campaignVictory.classList.remove('show');
+        hideVictoryButtons(); hideRoadDone();
+        sector=bak.sector; stars=bak.stars; save.journal=bak.journal;
+        ngPlus=bak.ngPlus; relicsRun=bak.relicsRun; relicBuff=bak.relicBuff;
+        reviveUsedThisRun=bak.revive; save.seenFinale=bak.seenFinale;
+        levelCompleteOpen=bak.levelOpen;
+      }catch(e){ add(false,'карточка/финал: восстановление состояния — '+((e&&e.message)||e)); }
+      resolve(selftestWrite(lines));
+    };
+    try{
+      // 13а. Карточка сектора: квадратный арт над названием, файлы 1–10.
+      const art=UI.cmCardArt, title=UI.cmCardTitle;
+      add(!!art&&!!title&&(art.compareDocumentPosition(title)&Node.DOCUMENT_POSITION_FOLLOWING)!==0,'карточка: иллюстрация стоит выше названия');
+      const artCs=art?getComputedStyle(art):null;
+      add(!!artCs&&artCs.aspectRatio.replace(/\s+/g,'')==='1/1','карточка: иллюстрация квадратная (1/1)');
+      add(!!artCs&&artCs.backgroundSize==='cover'&&parseFloat(artCs.borderRadius)===10,'карточка: cover и скругление 10 px');
+      add(!!artCs&&parseFloat(artCs.maxWidth)<=380,'карточка: иллюстрация не шире 380 px');
+      sector=10;
+      const allS={}; for(let i=1;i<=10;i++)allS[String(i)]=3;
+      stars=allS;
+      let artOk=true;
+      for(let i=1;i<=10;i++){
+        openSectorCard(i);
+        const want=`assets/art/sector-${String(i).padStart(2,'0')}.jpg`;
+        if(art.dataset.art!==want||!UI.cmCardTitle.textContent)artOk=false;
+      }
+      add(artOk,'карточка: у секторов 1–10 свой арт sector-NN.jpg');
+      const cardOpen=UI.cmCard.classList.contains('show');
+      add(cardOpen,'карточка: открывается для сектора 10');
+      // Скрытый сектор арт не показывает (нет файла/разведки — блок скрыт).
+      sector=4;
+      openSectorCard(8);
+      add(art.style.display==='none'&&!art.dataset.art,'карточка: без разведки арт скрыт');
+      closeSectorCard();
+
+      // 13б. Финал: реликвия после 10-го не предлагается.
+      add(!offersRelicAt(10)&&offersRelicAt(9),'финал: после 10-го сектора реликвия не предлагается');
+      add(ROAD_FADE_MS===800&&ROAD_HOLD_MS===2200,'финал: «ДОРОГА ПРОЙДЕНА» — 0,8 с вход, 2,2 с держится');
+      add(VICTORY_BTN_DELAY_MS===600,'финал: кнопки победы появляются через 0,6 с');
+
+      // 13в. Цепочка: итог → затемнение → победа (вставка уже просмотрена,
+      // чтобы не ждать 11 с; при включённых вставках она идёт тем же шагом).
+      if(UI.levelComplete)UI.levelComplete.style.display='none';
+      levelCompleteOpen=false;
+      save.seenFinale=true;
+      const startChain=()=>{
+        runFinaleChain(10);
+        setTimeout(()=>{
+          try{
+            const road=UI.roadDone;
+            add(!!road&&road.classList.contains('show')&&road.classList.contains('on'),'финал: затемнение «ДОРОГА ПРОЙДЕНА» показано');
+            add(!!UI.roadPlate&&UI.roadPlate.textContent===t('roadDone'),'финал: на плашке «ДОРОГА ПРОЙДЕНА»');
+            add(!UI.campaignVictory.classList.contains('show'),'финал: экран победы ещё не показан во время затемнения');
+          }catch(e){ add(false,'финал: затемнение — '+((e&&e.message)||e)); }
+        },150);
+        setTimeout(()=>{
+          try{
+            add(UI.campaignVictory.classList.contains('show'),'финал: цепочка дошла до «Вышел к своим»');
+            add(!!UI.roadDone&&!UI.roadDone.classList.contains('show'),'финал: затемнение убрано');
+            add(UI.cvStats.querySelectorAll('.cvStat').length===4,'финал: статистика — 4 показателя');
+            add(!UI.cvBtns.classList.contains('show'),'финал: кнопки ещё скрыты сразу после появления экрана');
+          }catch(e){ add(false,'финал: экран победы — '+((e&&e.message)||e)); }
+        },4100);
+        setTimeout(()=>{
+          try{
+            add(UI.cvBtns.classList.contains('show'),'финал: кнопки «Забег+» и «На карту» появились');
+            // «Забег+»: реликвии сброшены, ngPlus+1, звёзды сохранены.
+            ngPlus=3; relicsRun=['r_dmg','r_fire']; relicBuff.damage=2; sector=10;
+            stars={1:3,2:2};
+            resetNgPlusRun();
+            add(ngPlus===4&&relicsRun.length===0&&relicBuff.damage===0&&sector===1,'забег+: ngPlus+1, реликвии и бонусы сброшены, сектор 1');
+            add(sectorStars(1)===3&&sectorStars(2)===2,'забег+: звёзды сохраняются');
+          }catch(e){ add(false,'финал: кнопки/забег+ — '+((e&&e.message)||e)); }
+          done();
+        },4900);
+      };
+      // Картинка грузится асинхронно: ждём, пока sector-10.jpg станет фоном.
+      sector=10;
+      openSectorCard(10);
+      const t0=Date.now();
+      const waitArt=()=>{
+        if(art.style.display==='block'&&/sector-10\.jpg/.test(art.style.backgroundImage)){
+          add(true,'карточка: арт сектора 10 загрузился и виден');
+          closeSectorCard();
+          startChain();
+          return;
+        }
+        if(Date.now()-t0>3000){
+          add(false,'карточка: арт сектора 10 не загрузился');
+          closeSectorCard();
+          startChain();
+          return;
+        }
+        setTimeout(waitArt,60);
+      };
+      waitArt();
+    }catch(e){
+      add(false,'карточка/финал: '+((e&&e.message)||e));
+      done();
+    }
+  });
 }
 
 /* ================= BOOT ================= */
@@ -8834,7 +9052,10 @@ window.addEventListener('load', async ()=>{
     if(co) co.style.display = 'inline-block';
   }
   if(new URLSearchParams(location.search).get('selftest')==='1'){
-    try{ runSelfTest(); }
+    try{
+      const _st=runSelfTest();
+      if(_st&&typeof _st.catch==='function')_st.catch(e=>selftestWrite(['FAIL selftest: '+((e&&e.message)||String(e))]));
+    }
     catch(e){ selftestWrite(['FAIL selftest: '+((e&&e.message)||String(e))]); }
   }
   // Отладка карты: ?sector=N&stars=K — прогресс N и K звёзд, открыть карту.
