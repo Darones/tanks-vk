@@ -1558,6 +1558,46 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
 
 const DEBUG = new URLSearchParams(location.search).has('debug');
 function log(...a){ if(DEBUG) console.log('[TANK]', ...a); }
+/* ?debug: профиль кадра. Копим 300 последних кадров, время draw() по слоям
+   и счётчики сборок кэша карты. В обычном режиме PERF=null и ветки мертвы.
+   __perf.summary(n) → avg/p95 draw(), FPS по rAF, cacheBuilds, память кэша. */
+const PERF=DEBUG?{frames:[],stamps:[],max:300,cacheBuilds:0,cellBakes:0,t0:0,last:0,acc:null}:null;
+if(PERF){
+  PERF.begin=function(){
+    PERF.t0=PERF.last=performance.now();
+    PERF.acc={ground:0,decor:0,rails:0,tiles:0,enemies:0,fx:0,hud:0};
+  };
+  PERF.mark=function(k){
+    const n=performance.now();
+    PERF.acc[k]=(PERF.acc[k]||0)+(n-PERF.last);
+    PERF.last=n;
+  };
+  PERF.end=function(){
+    const n=performance.now();
+    PERF.frames.push({t:n-PERF.t0,l:PERF.acc});
+    PERF.stamps.push(n);
+    while(PERF.frames.length>PERF.max)PERF.frames.shift();
+    while(PERF.stamps.length>PERF.max+1)PERF.stamps.shift();
+  };
+  PERF.summary=function(n){
+    n=Math.min(n||300,PERF.frames.length);
+    const fr=PERF.frames.slice(-n);
+    const stat=a=>{ const v=a.slice().sort((x,y)=>x-y);
+      return {avg:+(v.reduce((s,x)=>s+x,0)/Math.max(1,v.length)).toFixed(2),
+              p95:+(v[Math.min(v.length-1,Math.floor(v.length*0.95))]||0).toFixed(2)}; };
+    const layers={};
+    for(const k of ['ground','decor','rails','tiles','enemies','fx','hud'])
+      layers[k]=stat(fr.map(f=>f.l[k]||0));
+    const st=PERF.stamps.slice(-(n+1));
+    const fps=st.length>1?(st.length-1)*1000/Math.max(1,st[st.length-1]-st[0]):0;
+    const c=MAP_CACHE.c, g=MAP_CACHE.ground;
+    return {frames:fr.length,avg:stat(fr.map(f=>f.t)).avg,p95:stat(fr.map(f=>f.t)).p95,
+      fps:+fps.toFixed(1),cacheBuilds:PERF.cacheBuilds,cellBakes:PERF.cellBakes,
+      cacheMB:+(((c?c.width*c.height:0)+(g?g.width*g.height:0))*4/1048576).toFixed(1),
+      layers:layers};
+  };
+  window.__perf=PERF;
+}
 
 const STATS_URL = (location.hostname === 'localhost' || location.hostname === '127.0.0.1')
   ? 'http://localhost:3000/stats/event'
@@ -3316,7 +3356,7 @@ const MAPS={
     '................................T....................T..................',
     '.................................T....T.................................',
   ]},
-  rails:{name:'Разъезд-7',sparse:true,tiledGround:true,bushStyle:true,track:{y:358,gauge:76,sleeper:50},decor:{seed:55,grass:120,stones:40,stains:26,ruts:[{y:430,amp:8,wl:900,phase:0.3,from:90,to:3700}]},grid:[
+  rails:{name:'Разъезд-7',sparse:true,tiledGround:true,bushStyle:true,track:{y:358,gauge:57,sleeper:71},decor:{seed:55,grass:120,stones:40,stains:26,ruts:[{y:430,amp:8,wl:900,phase:0.3,from:90,to:3700}]},grid:[
     '............................................................................',
     '........SSSS...SSSSS.............SSSSSS.............SSSSS...................',
     '........SSSS...SSSSS....CCCC.....SSSSSS....CCCC.....SSSSS.....SSSS...T......',
@@ -4330,7 +4370,7 @@ function wreckArt(key){
 function onTrainRails(x,y){
   if(playingSector!==5&&!trainBoss)return false;
   const sec=SECTORS[playingSector-1], tr=sec&&MAPS[sec.mapId]&&MAPS[sec.mapId].track;
-  const cy=tr?tr.y:TRAIN_RAIL_Y, gauge=tr?tr.gauge:76;
+  const cy=tr?tr.y:TRAIN_RAIL_Y, gauge=tr?tr.gauge:57;
   return y>cy-gauge/2-34&&y<cy+gauge/2+34;
 }
 function spawnWreck(e){
@@ -5481,7 +5521,7 @@ const TRAIN_SPEED=40/60; // 40 px/с
 const TRAIN_ART_SCALE=TRAIN_LEN/512;
 const TRAIN_ART_W=512, TRAIN_ART_H=78; // спрайт без рельсов и шпал
 const TRAIN_BODY_H=TRAIN_ART_H*TRAIN_ART_SCALE;
-// Корпус стоит МЕЖДУ нитками: колея 76 px (y=320/396), центр состава 358,
+// Корпус стоит МЕЖДУ нитками: колея 57 px (y=329.5/386.5), центр состава 358,
 // корпус 64 px накрывает обе нитки — как в top-down, а не «на одном рельсе».
 const TRAIN_BODY_BOTTOM=TRAIN_RAIL_Y+TRAIN_BODY_H/2;
 const TRAIN_BODY_TOP=TRAIN_BODY_BOTTOM-TRAIN_BODY_H;
@@ -5954,7 +5994,10 @@ function spawnArtillery(){
    в мире тайл 50 px, при ZOOM≈1.6 на экране ≈80 px — 2× заметно чище.
    Сталь неразрушима: она вместе с песочной текстурой запекается в mapCache.
    Кирпич/бетон/воду/кроны рисуем поверх каждый кадр — они рушатся и анимируются. */
-const TILE_RES=2, TILE_PX=TILE_SIZE*TILE_RES;
+const TILE_RES=2, TILE_PX=TILE_SIZE*TILE_RES; // разрешение арт-тайлов (спрайты)
+/* Кэш статики карты: не больше ×1.5 — хватает для сглаживания при блите,
+   а память на самой длинной карте 4200×700 остаётся < 40 МБ. */
+const CACHE_RES=1.5;
 const TILE_ART={ready:false,brick:[],steel:null,concrete:[],water:[],tree:[]};
 let waterFrame=0; // 3 кадра анимации воды, обновляется раз в кадр
 /* ================= СПРАЙТЫ ПРЕПЯТСТВИЙ (Э12) =================
@@ -6476,7 +6519,7 @@ function paintMapDecor(g,def){
   scatter(d.craters||0,(x,y,h)=>paintCrater(g,x,y,h));
 }
 function bakeMapCell(g,i,j){
-  g.save(); g.scale(TILE_RES,TILE_RES);
+  g.save(); g.scale(CACHE_RES,CACHE_RES);
   paintCellBg(g,i,j);
   const st=bakedStageOf(i,j), x=i*TILE_SIZE, y=j*TILE_SIZE;
   const ch=(cellArt&&cellArt[j]&&cellArt[j][i])||'';
@@ -6516,16 +6559,17 @@ function ensureMapCache(){
     MAP_CACHE.ground=document.createElement('canvas');
     MAP_CACHE.baked=new Uint8Array(ROWS*COLS);
     MAP_CACHE.version=-1;
-  } else if(MAP_CACHE.c.width!==W*TILE_RES||MAP_CACHE.c.height!==H*TILE_RES){
+  } else if(MAP_CACHE.c.width!==W*CACHE_RES||MAP_CACHE.c.height!==H*CACHE_RES){
     // Мир сменил размер (у маршрутов 2800–4200 px): кэш и «чистая земля»
     // пересоздаём, иначе блит читает пустоту за старыми границами.
-    MAP_CACHE.c.width=W*TILE_RES; MAP_CACHE.c.height=H*TILE_RES;
+    MAP_CACHE.c.width=W*CACHE_RES; MAP_CACHE.c.height=H*CACHE_RES;
     MAP_CACHE.ctx=MAP_CACHE.c.getContext('2d');
     MAP_CACHE.ground=document.createElement('canvas');
     MAP_CACHE.baked=new Uint8Array(ROWS*COLS);
     MAP_CACHE.version=-1; MAP_CACHE.arenaSig=''; MAP_CACHE.propSig='';
   }
   if(MAP_CACHE.version!==mapVersion || MAP_CACHE.bgReady!==bgOk || MAP_CACHE.arenaSig!==arenaSig || MAP_CACHE.propSig!==propSig){
+    if(PERF)PERF.cacheBuilds++;
     const g=MAP_CACHE.ctx;
     g.setTransform(1,0,0,1,0,0);
     g.clearRect(0,0,MAP_CACHE.c.width,MAP_CACHE.c.height);
@@ -6550,9 +6594,15 @@ function ensureMapCache(){
     // Настилы/мост/бетонная площадка/конвейер + фоновая «одежда»: трава,
     // камни, пятна, воронки, следы гусениц. Всё под танками и без коллизий.
     const curSec=SECTORS[playingSector-1], curDef=curSec&&MAPS[curSec.mapId];
-    if(curDef){ paintMapOverlays(gg,curDef); paintMapDecor(gg,curDef); }
+    if(curDef){
+      paintMapOverlays(gg,curDef);
+      paintMapDecor(gg,curDef);
+      // Рельсы со шпалами — в кэш один раз на карту (было: ~400 fillRect
+      // и pattern-заливка на каждом кадре — главный тормоз сектора 5).
+      paintRails(gg,curDef);
+    }
     gg.restore();
-    g.drawImage(ground,0,0,W,H,0,0,W*TILE_RES,H*TILE_RES);
+    g.drawImage(ground,0,0,W,H,0,0,W*CACHE_RES,H*CACHE_RES);
     MAP_CACHE.baked.fill(255); // всё «устарело»
     for(let j=0;j<ROWS;j++)for(let i=0;i<COLS;i++){
       // Пустые ячейки уже залиты фоном — их перерисовка не нужна.
@@ -6568,9 +6618,18 @@ function ensureMapCache(){
       if(baked[k]===want)continue;
       bakeMapCell(g,i,j);
       baked[k]=want;
+      if(PERF)PERF.cellBakes++;
     }
   }
   return MAP_CACHE.c;
+}
+/* Смена сектора: старый кэш (до 38 МБ на длинной карте) освобождаем,
+   чтобы на телефоне не держать два мира одновременно. */
+function releaseMapCache(){
+  if(!MAP_CACHE.c&&!MAP_CACHE.ground)return;
+  MAP_CACHE.c=null; MAP_CACHE.ctx=null; MAP_CACHE.ground=null; MAP_CACHE.baked=null;
+  MAP_CACHE.version=-1; MAP_CACHE.bgReady=false; MAP_CACHE.arenaSig=''; MAP_CACHE.propSig='';
+  MAP_CACHE.pat=null;
 }
 /* Видимый диапазон тайлов — чтобы не перебирать всю карту каждый кадр. */
 function visibleTileRange(){
@@ -6626,69 +6685,81 @@ function drawMapFog(){
   ctx.fillRect(x0+dx2-512,y0+dy2-512,vw+1024,vh+1024);
   ctx.restore();
 }
-function drawRailsProcedural(){
-  const sec=SECTORS[playingSector-1];
-  const def=sec&&MAPS[sec.mapId];
+/* Рельсы: по-прежнему процедурно, но ОДИН раз в кэш карты (paintRails).
+   Колея уже корпуса поезда: 57 px между нитками, балласт 92 px,
+   шпалы 72 px — состав (64 px) накрывает обе нитки, как в top-down. */
+function paintRails(g,def){
   const tr=def&&def.track;
   if(!tr)return;
-  const y=tr.y, gauge=tr.gauge||76, sleeper=tr.sleeper||50;
-  const vw=viewW(), vh=viewH();
-  const x0=Math.max(0,camX-vw/2), x1=Math.min(W,camX+vw/2);
-  if(x1<=x0)return;
-  // Балластная призма: 124 px — шире шпал, но не «стена» на пол-экрана.
-  const top=y-62, bandH=124;
-  ctx.save();
+  const y=tr.y, gauge=tr.gauge||57, sleeper=tr.sleeper||71;
+  const x0=0, x1=W;
+  // Балластная призма: 92 px — уже корпуса состава, шире шпал.
+  const top=y-46, bandH=92;
+  g.save();
   // Балласт: рваные края по 25-пиксельным сегментам, чтобы не было
   // «наклеенной» полосы и шва между текстурой и землёй.
-  for(let gx=Math.floor(x0/25)*25;gx<x1;gx+=25){
+  for(let gx=x0;gx<x1;gx+=25){
     const h=tileHash(Math.floor(gx/25),3);
     const e=((h>>5)&7)-3, w=Math.min(25,x1-gx);
-    ctx.fillStyle='#8A806B';
-    ctx.fillRect(gx,top+e,w,bandH-e*2);
-    if(MAP_CACHE.pat){ ctx.globalAlpha=0.38; ctx.fillStyle=MAP_CACHE.pat; ctx.fillRect(gx,top+e,w,bandH-e*2); ctx.globalAlpha=1; }
+    g.fillStyle='#8A806B';
+    g.fillRect(gx,top+e,w,bandH-e*2);
+    if(MAP_CACHE.pat){ g.globalAlpha=0.38; g.fillStyle=MAP_CACHE.pat; g.fillRect(gx,top+e,w,bandH-e*2); g.globalAlpha=1; }
   }
   // Гравий: детерминированные крапины по 25-пиксельным ячейкам.
-  for(let gx=Math.floor(x0/25)*25;gx<x1;gx+=25){
+  for(let gx=x0;gx<x1;gx+=25){
     const h=tileHash(Math.floor(gx/25),11);
     for(let k=0;k<4;k++){
       const px=gx+((h>>(k*6))&15), py=top+6+((h>>(k*5+3))%(bandH-12));
-      ctx.fillStyle=(k%2)?'rgba(43,47,38,.24)':'rgba(232,220,192,.20)';
-      ctx.fillRect(px,py,2,2);
+      g.fillStyle=(k%2)?'rgba(43,47,38,.24)':'rgba(232,220,192,.20)';
+      g.fillRect(px,py,2,2);
     }
   }
-  // Шпалы через 50 px: доски выступают за нитки на 8–10 px.
-  for(let sx=Math.floor(x0/sleeper)*sleeper;sx<x1;sx+=sleeper){
+  // Шпалы через 71 px: доски чуть выступают за нитки.
+  for(let sx=0;sx<x1;sx+=sleeper){
     const cx=sx+sleeper/2;
-    ctx.fillStyle='rgba(43,47,38,.22)'; ctx.fillRect(cx-4,y-48,10,97);
-    ctx.fillStyle='#5C4A36'; ctx.fillRect(cx-5,y-50,11,96);
-    ctx.fillStyle='#7A6449'; ctx.fillRect(cx-4,y-48,7,92);
-    ctx.fillStyle='rgba(43,47,38,.28)'; ctx.fillRect(cx+2,y-48,2,92);
+    g.fillStyle='rgba(43,47,38,.22)'; g.fillRect(cx-4,y-36,10,73);
+    g.fillStyle='#5C4A36'; g.fillRect(cx-5,y-38,11,72);
+    g.fillStyle='#7A6449'; g.fillRect(cx-4,y-36,7,68);
+    g.fillStyle='rgba(43,47,38,.28)'; g.fillRect(cx+2,y-36,2,68);
     // Крепёж на головке рельса.
-    ctx.fillStyle='#39342B'; ctx.fillRect(cx+4,y-gauge/2-4,3,8); ctx.fillRect(cx+4,y+gauge/2-4,3,8);
+    g.fillStyle='#39342B'; g.fillRect(cx+4,y-gauge/2-4,3,8); g.fillRect(cx+4,y+gauge/2-4,3,8);
   }
   // Две нитки: тёмная подошва, светлая головка.
   for(const ry of [y-gauge/2,y+gauge/2]){
-    ctx.fillStyle='#3B362D'; ctx.fillRect(x0,ry-4,x1-x0,9);
-    ctx.fillStyle='#8E8B80'; ctx.fillRect(x0,ry-3,x1-x0,4);
-    ctx.fillStyle='#D9D4C6'; ctx.fillRect(x0,ry-2,x1-x0,1.5);
-    for(let sx=Math.floor(x0/sleeper)*sleeper;sx<x1;sx+=sleeper){
-      ctx.fillStyle='#2B2F26'; ctx.fillRect(sx+sleeper/2-2,ry-5,4,3);
+    g.fillStyle='#3B362D'; g.fillRect(x0,ry-4,x1-x0,9);
+    g.fillStyle='#8E8B80'; g.fillRect(x0,ry-3,x1-x0,4);
+    g.fillStyle='#D9D4C6'; g.fillRect(x0,ry-2,x1-x0,1.5);
+    for(let sx=0;sx<x1;sx+=sleeper){
+      g.fillStyle='#2B2F26'; g.fillRect(sx+sleeper/2-2,ry-5,4,3);
     }
   }
-  ctx.restore();
+  g.restore();
 }
 // Выход сектора-маршрута: ворота/шлагбаум из спрайтов + тёплая подсветка.
+// Свечение — один запечённый спрайт: createRadialGradient в кадре стоил
+// десятые доли мс на каждом кадре у выхода.
+let EXIT_GLOW=null;
+function exitGlowSprite(){
+  if(EXIT_GLOW)return EXIT_GLOW;
+  const S=220, c=document.createElement('canvas'); c.width=c.height=S;
+  const g=c.getContext('2d');
+  const grad=g.createRadialGradient(S/2,S/2,8,S/2,S/2,110);
+  grad.addColorStop(0,'rgba(224,184,0,1)');
+  grad.addColorStop(0.5,'rgba(224,184,0,0.40)');
+  grad.addColorStop(1,'rgba(224,184,0,0)');
+  g.fillStyle=grad; g.fillRect(0,0,S,S);
+  EXIT_GLOW=c;
+  return c;
+}
 function drawRouteExit(){
   const sec=SECTORS[playingSector-1];
   if(!sec||!sec.route||!sec.exit)return;
   const x=sec.exit.x, y=sec.exit.y;
   const pulse=0.5+0.5*Math.sin(Date.now()/330);
   ctx.save();
-  const grad=ctx.createRadialGradient(x,y,8,x,y,110);
-  grad.addColorStop(0,'rgba(224,184,0,'+(0.30+pulse*0.16)+')');
-  grad.addColorStop(0.5,'rgba(224,184,0,0.12)');
-  grad.addColorStop(1,'rgba(224,184,0,0)');
-  ctx.fillStyle=grad; ctx.fillRect(x-110,y-110,220,220);
+  ctx.globalAlpha=0.62+pulse*0.22;
+  ctx.drawImage(exitGlowSprite(),x-110,y-110,220,220);
+  ctx.globalAlpha=1;
   // Столбы из стальных спрайтов (верх/низ), проём посередине свободен.
   paintProp(ctx,'steel',x-25,y-95,49,1);
   paintProp(ctx,'steel',x-25,y+45,49,3);
@@ -8248,11 +8319,12 @@ function drawWorld(){
   ctx.imageSmoothingEnabled=false;
   const sx0=Math.max(0,vx), sy0=Math.max(0,vy), sx1=Math.min(W,vx+vw), sy1=Math.min(H,vy+vh);
   if(sx1>sx0&&sy1>sy0){
-    ctx.drawImage(cache, sx0*TILE_RES, sy0*TILE_RES, (sx1-sx0)*TILE_RES, (sy1-sy0)*TILE_RES, sx0, sy0, sx1-sx0, sy1-sy0);
+    ctx.drawImage(cache, sx0*CACHE_RES, sy0*CACHE_RES, (sx1-sx0)*CACHE_RES, (sy1-sy0)*CACHE_RES, sx0, sy0, sx1-sx0, sy1-sy0);
   } else {
     ctx.fillStyle='#E8DCC0'; ctx.fillRect(vx,vy,vw,vh);
   }
   ctx.imageSmoothingEnabled=true;
+  if(PERF)PERF.mark('ground'); // фон + декор + рельсы + статика — один блит кэша
   const r=visibleTileRange();
   if(tiles&&tiles.length){
     for(let j=r.j0;j<=r.j1;j++)for(let i=r.i0;i<=r.i1;i++){
@@ -8261,18 +8333,26 @@ function drawWorld(){
       drawTile(tile,i*TILE_SIZE,j*TILE_SIZE,i,j);
     }
   }
-  drawRailsProcedural();
   drawMapFog();
   drawRouteExit();
+  if(PERF)PERF.mark('tiles');
 
   for(const w of wrecks)w.draw();
   for(const p of powerups)p.draw();
   for(const c of crates)c.draw();
   for(const m of mines)m.draw();
   for(const m of groundMines)m.draw();
+  if(PERF)PERF.mark('rails');
   if(trainBoss)trainBoss.draw();
   for(const p of players)p.draw();
-  for(const e of enemies)e.draw();
+  // За кадром врагов не рисуем: на маршруте 3800 px их до двух десятков,
+  // а видно 2–3. Мир не меняется, экономия прямая (сектор 5).
+  const em=140;
+  for(const e of enemies){
+    if(e.x<vx-em||e.x>vx+vw+em||e.y<vy-em||e.y>vy+vh+em)continue;
+    e.draw();
+  }
+  if(PERF)PERF.mark('enemies');
   drawVfxLayer('back'); // дымный след ракеты — под снарядом
   for(const b of bullets)b.draw();
   for(const b of enemyBullets)b.draw();
@@ -8282,6 +8362,7 @@ function drawWorld(){
   for(const l of laserBeams)l.draw();
   for(const f of floaters)f.draw();
   for(const dn of damageNumbers)dn.draw();
+  if(PERF)PERF.mark('fx');
 }
 /* Лёгкая вигнетка 0.12 к краям — заранее отрисованный слой в размер экрана.
    Градиент в реальном времени стоил ~11 мс на кадр; блит 1:1 — 0.9 мс. */
@@ -8337,6 +8418,7 @@ function drawOffscreenIndicators(){
   }
 }
 function draw(){
+  if(PERF)PERF.begin();
   updateCamera();
   ctx.setTransform(canvasDpr,0,0,canvasDpr,0,0);
   ctx.fillStyle='#E8DCC0'; ctx.fillRect(0,0,canvasCssW,canvasCssH);
@@ -8345,9 +8427,12 @@ function draw(){
   ctx.translate(viewW()/2-camX, viewH()/2-camY);
   drawWorld();
   ctx.restore();
+  if(PERF)PERF.mark('hud');
   drawTrainBossBar();
   drawVignette();
   if(canvasCssW<480)drawOffscreenIndicators();
+  if(PERF)PERF.mark('hud');
+  if(PERF)PERF.end();
 }
 const FORCE_TOUCH = /[?&]touch=1(?:&|$)/.test(location.search);
 const IS_TOUCH = FORCE_TOUCH || matchMedia('(pointer: coarse) and (hover: none)').matches;
@@ -9653,6 +9738,7 @@ function startSector(id){
   damageFlashTime=0; streakCount=0; streakTimer=0; firstBloodDone=false; mouseFireHeld=false;
   artillerySpawnedThisLevel=0; keys={};
   camSnap=true; // новый сектор — камера сразу на игроке, без «пролёта»
+  releaseMapCache();
   if(!loadMap(sec.mapId))loadMap('hangar');
   ensureArenaArt(sid, !!(MAPS[sec.mapId]&&MAPS[sec.mapId].tiledGround));
   spawnCratesForSector(sec);
@@ -10473,8 +10559,8 @@ function runSelfTest(){
   const railLaneFree=railsGrid2[6].split('').every(ch=>ch==='.')&&railsGrid2[7].split('').every(ch=>ch==='.');
   const railProbe=new TrainBoss(500,TRAIN_HALF_LEN,W-TRAIN_HALF_LEN);
   railProbe.update(1);
-  add(railLaneFree&&railsTrack2&&railsTrack2.gauge===76&&railProbe.y===358&&railProbe.maxX>3000,
-    'рельсы: колея 76 на всю длину, путь свободен, поезд ходит по всей карте');
+  add(railLaneFree&&railsTrack2&&railsTrack2.gauge>=56&&railsTrack2.gauge<=58&&railsTrack2.sleeper>=70&&railsTrack2.sleeper<=72&&railProbe.y===358&&railProbe.maxX>3000,
+    'рельсы: колея 56–58 (уже поезда), шпалы 70–72, путь свободен, поезд ходит по всей карте');
   // Сектор 9: мины на земле взрываются от гусеницы и снимают 15 HP.
   loadMap('mines');
   const bakMinePlayers=players, bakMineMines=groundMines, bakMineArmor=skillTree.armor;
@@ -10813,8 +10899,8 @@ function runSelfTest(){
     'боссы: хитбокс = ширина корпуса спрайта / 2 (radius '+siegeProbe.radius.toFixed(1)+')');
   add(TRAIN_LEN===420&&TRAIN_RAIL_Y===358&&Math.abs(TRAIN_MIN_X-TRAIN_HALF_LEN)<0.01,'бронепоезд: длина 420, колея y=358');
   const railTrack=MAPS.rails.track;
-  add(railTrack&&railTrack.gauge===76&&railTrack.sleeper===50,'рельсы: колея 76 px, шпалы через 50 px (две нитки)');
-  add(TRAIN_ART_W===512&&TRAIN_ART_H===78&&Math.abs((TRAIN_BODY_TOP+TRAIN_BODY_BOTTOM)/2-TRAIN_RAIL_Y)<0.01&&TRAIN_BODY_H>=railTrack.gauge-16,'бронепоезд: корпус 512×78 стоит между нитками, без зеркалирования');
+  add(railTrack&&railTrack.gauge>=56&&railTrack.gauge<=58&&railTrack.sleeper>=70&&railTrack.sleeper<=72,'рельсы: колея 56–58 px (уже корпуса состава), шпалы 70–72 px');
+  add(TRAIN_ART_W===512&&TRAIN_ART_H===78&&Math.abs((TRAIN_BODY_TOP+TRAIN_BODY_BOTTOM)/2-TRAIN_RAIL_Y)<0.01&&TRAIN_BODY_H>=railTrack.gauge+2,'бронепоезд: корпус 512×78 стоит между нитками, нитки не шире корпуса');
   const railGrid=MAPS.rails.grid;
   const laneFree=railGrid[6].split('').every(ch=>ch==='.')&&railGrid[7].split('').every(ch=>ch==='.');
   add(laneFree,'rails: полоса рядов 6–7 свободна под бронепоезд');
