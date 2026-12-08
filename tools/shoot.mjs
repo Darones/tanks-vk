@@ -2,17 +2,19 @@
 // Real time (no --virtual-time-budget): that flag starves the harness page's timers
 // once the game's rAF loop starts, so battle screens never settled.
 //
-// usage: node tools/shoot.mjs "<chrome.exe>" <port> <url> <out.png> <w> <h> [timeoutMs] [touch]
+// usage: node tools/shoot.mjs "<chrome.exe>" <port> <url> <out.png> <w> <h> [timeoutMs] [touch] [settleMs] [dsf]
+// dsf (deviceScaleFactor) defaults to 1; dsf=2 turns a 360x640 window into a 720x1280 file.
 
 import { spawn } from 'node:child_process';
 import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-const [chromePath, portArg, url, outFile, wArg, hArg, toArg, touchArg, settleArg] = process.argv.slice(2);
+const [chromePath, portArg, url, outFile, wArg, hArg, toArg, touchArg, settleArg, dsfArg] = process.argv.slice(2);
 const port = Number(portArg || 9222);
 const W = Number(wArg || 360), H = Number(hArg || 640);
 const timeoutMs = Number(toArg || 60000);
+const DSF = Number(dsfArg || 1) || 1;
 const udd = path.join(tmpdir(), `cdp-shot-${process.pid}-${Date.now()}`);
 
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -62,7 +64,7 @@ try {
   client = await wsConnect(t.webSocketDebuggerUrl);
   await client.send('Page.enable');
   await client.send('Runtime.enable');
-  await client.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+  await client.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: DSF, mobile: false });
   if(touchArg === '1'){
     await client.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   }
