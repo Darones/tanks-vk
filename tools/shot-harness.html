@@ -666,6 +666,29 @@
           if(s.stars !== 12 || s.nodes !== 10 || s.cur !== 1) throw new Error('map4 state wrong: ' + JSON.stringify(s));
         });
     },
+    // Сектор 8, 21 звезда, прокрутка вверх — в кадр попадает узел 10 под туманом.
+    map8fog: function(){
+      return boot()
+        .then(function(){
+          stage.contentWindow.eval('sector=8; stars={1:3,2:3,3:3,4:3,5:3,6:3,7:3}; coins=6400; save.journal={}; for(var i=1;i<=7;i++)save.journal[String(i)]=SECTORS[i-1].journal; showCampaignMap()');
+          hlog('sector=8 stars=21');
+        })
+        .then(function(){ return waitFor(function(){ return vs('#campaignMap') && all('#cmRoute .cmNode').length === 10; }, 10000, 'campaignMap 10 nodes'); })
+        .then(function(){ return waitGameMs(450); })
+        .then(function(){
+          stage.contentWindow.eval('var _w=document.getElementById("cmRouteWrap"); _w.scrollTop=Math.max(0,_w.scrollTop-150); var _d=document.getElementById("dailyBtn"); if(_d)_d.classList.remove("ready"); "scroll"');
+          hlog('scrollTop -150');
+          return waitGameMs(300);
+        })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({sector:sector,stars:totalStars(),fog:(function(){var f=document.querySelector("#cmRoute .cmFog");return !!f&&getComputedStyle(f).display!=="none";})(),unknown:document.querySelectorAll("#cmRoute .cmNode.unknown").length,cur:(document.querySelector("#cmRoute .cmNode.current")||{dataset:{}}).dataset.sector,label:document.getElementById("cmStars").textContent,fogBlobs:document.querySelectorAll("#cmRoute .cmFogBlob").length})'));
+          hlog('map8fog ' + JSON.stringify(s));
+          if(s.sector !== 8 || s.stars !== 21) throw new Error('map8fog state wrong: ' + JSON.stringify(s));
+          if(s.cur !== '8') throw new Error('current node ' + s.cur);
+          if(s.label !== '21/30') throw new Error('stars label ' + s.label);
+          if(!s.fog || s.fogBlobs < 1 || s.unknown < 1) throw new Error('fog/unknown missing: ' + JSON.stringify(s));
+        });
+    },
     // РљР°СЂС‚РѕС‡РєР° СЃРµРєС‚РѕСЂР° 1 (РЅРѕРІС‹Р№ РёРіСЂРѕРє): РёР»Р»СЋСЃС‚СЂР°С†РёСЏ Рё В«Р’ Р±РѕР№В».
     mapcard1: function(){
       return scenarios.map()
@@ -799,6 +822,41 @@
           stage.contentWindow.eval('enemies=[]; var _p=players[0]; var _o=[[-60,-80,0],[70,-70,2],[-80,70,4],[80,80,6]]; for(var i=0;i<_o.length;i++){ var _e=new EnemyTank(_p.x+_o[i][0],_p.y+_o[i][1],_o[i][2]); _e.spawnTime=0; enemies.push(_e); } "spawned"');
           hlog('enemy squad spawned');
           return waitGameMs(350);
+        });
+    },
+    // Сектор 3, арена «Мельница»: игрок в центре, три врага с полосами HP,
+    // волна 2/4. Выстрел и пауза через 60 мс — дульная вспышка и снаряд в полёте.
+    battlemill: function(){
+      return startBattleAt(3, {1:3,2:3})
+        .then(function(){
+          // Ждём арт арены и спрайт врага: иначе кадр ловит fallback-силуэты.
+          return waitFor(function(){
+            var w = stage.contentWindow;
+            try{ return w.eval('!!(ARENA_BG.ready)&&spriteReady("medium")'); }catch(e){ return false; }
+          }, 15000, 'mill art');
+        })
+        .then(function(){
+          var w = stage.contentWindow;
+          w.eval('save.seenRicochetTip=true; save.seenEnemies={artillery:true,spook:true,pt:true,fast:true,flanker:true,boss:true,heavy:true}; var _n=document.getElementById("notifColumn"); if(_n)_n.innerHTML=""; enemies=[]; enemiesToSpawn=0; spawning=false; waveTimer=999; wave=2; waveTotal=SECTORS[2].waves.length; bullets=[]; enemyBullets=[]; particles=[]; floaters=[]; damageNumbers=[]; var _p=players[0]; _p.x=500; _p.y=500; _p.bodyAngle=-Math.PI/2; _p.invincible=0; _p.fireCooldown=0; camSnap=true; var _pts=[[445,420],[558,425],[500,368]]; for(var i=0;i<3;i++){var _e=new EnemyTank(_pts[i][0],_pts[i][1],1,false,1,null); _e.spawnTime=0; _e.speed=0; _e.shootCooldown=99999; _e.aimTimer=0; _e.hasFired=true; enemies.push(_e);} currentWeaponIds[0]="cannon"; updateUI(); "battlemill"');
+          hlog('battlemill setup wave 2');
+          return waitGameMs(450);
+        })
+        .then(function(){
+          stage.contentWindow.eval('players[0].fireCooldown=0; players[0].fire(); "shot"');
+          return waitGameMs(60);
+        })
+        .then(function(){
+          stage.contentWindow.eval('platformPaused=true; "frozen"');
+          hlog('battlemill shot frozen');
+          return waitGameMs(150);
+        })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({wave:document.getElementById("waveNum").textContent+"/"+document.getElementById("waveTotal").textContent,enemies:enemies.length,bullets:bullets.length,hearts:document.querySelectorAll("#livesDisplay .ico.on").length,paused:platformPaused})'));
+          hlog('battlemill ' + JSON.stringify(s));
+          if(s.wave !== '2/4') throw new Error('wave label ' + s.wave);
+          if(s.enemies !== 3) throw new Error('enemies ' + s.enemies);
+          if(s.bullets < 1) throw new Error('no shell in flight');
+          if(s.hearts !== 3) throw new Error('hearts ' + s.hearts);
         });
     },
     // Р’СЃРїР»С‹РІР°СЋС‰РёРµ РєР°СЂС‚РѕС‡РєРё СЃРїСЂР°РІР° СЃРІРµСЂС…Сѓ: РЅРѕРІС‹Р№ РІСЂР°Рі + РЅР°РіСЂР°РґР°, Р±РѕР№ РЅРµ РЅР° РїР°СѓР·Рµ.
@@ -960,6 +1018,23 @@
         .then(function(){ return waitGameMs(2500); })   // 2.5s of game time so HUD is drawn
         .then(function(){ return clickWhenVisible('#shopOpenBtn', 6000, 'shopOpenBtn click'); })
         .then(function(){ return waitFor(function(){ return vs('#shopPanel'); }, 8000, 'shopPanel'); });
+    },
+    // Магазин середины забега: 6400 монет, навыки 4/3/2/1/0, рывок и щит в слотах.
+    shopmid: function(){
+      return scenarios.shop()
+        .then(function(){
+          stage.contentWindow.eval('coins=6400; skillTree.damage=4; skillTree.speed=3; skillTree.maxHp=2; skillTree.armor=1; skillTree.regen=0; save.abilities={owned:["dash","shield","salvo"],slots:["dash","shield"]}; renderShop(); updateUI(); updateAbilityBar(); "shopmid"');
+          hlog('shopmid coins=6400 skills=4/3/2/1/0');
+          return waitGameMs(400);
+        })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({coins:document.getElementById("shopCoins").textContent,skills:[skillTree.damage,skillTree.speed,skillTree.maxHp,skillTree.armor,skillTree.regen],slots:save.abilities.slots.slice(),cards:document.querySelectorAll("#shopCards .shop-card").length})'));
+          hlog('shopmid ' + JSON.stringify(s));
+          if(s.cards !== 5) throw new Error('shop cards ' + s.cards);
+          if(String(s.skills) !== '4,3,2,1,0') throw new Error('skills ' + String(s.skills));
+          if(String(s.slots) !== 'dash,shield') throw new Error('slots ' + String(s.slots));
+          if(s.coins !== '6400') throw new Error('coins ' + s.coins);
+        });
     },
     // Магазин 2.0: покупка улучшения (монеты, сегмент, подпрыгивание танка).
     shopbuy: function(){
