@@ -3323,7 +3323,8 @@ function getStats(){
     hpBonus:(skillTree.maxHp||0)*20+(relicBuff.maxHp||0)*30,
     armorBonus:Math.round((skillTree.armor||0)*4),
     critBonus:Math.round(((skillTree.crit||0)*5+(relicBuff.crit||0)*10)),
-    regenBonus:((skillTree.regen||0)*0.6+(relicBuff.regen||0)*0.5).toFixed(1),
+    // Регенерация: 0.15 HP/с за сегмент навыка + 0.5 HP/с за реликвию (2 знака — шаг 0.15).
+    regenBonus:((skillTree.regen||0)*0.15+(relicBuff.regen||0)*0.5).toFixed(2),
     coinBonus:Math.round(((skillTree.coinBonus||0)*15+(relicBuff.coinBonus||0)*25)),
     pierceBonus:(skillTree.pierce||0)+(relicBuff.pierce||0),
     bulletSpdBonus:((skillTree.bulletSpeed||0)*0.3+(relicBuff.bulletSpeed||0)).toFixed(1)
@@ -4116,7 +4117,8 @@ class Tank{
     if(this.fireCooldown>0)this.fireCooldown-=dt;
     if(this.stunTimer>0)this.stunTimer-=dt;
     if(this.burstCooldown>0)this.burstCooldown-=dt;
-    const regenTotal=(skillTree.regen||0)*0.6+relicBuff.regen*0.5;
+    // Регенерация: 0.15 HP/с за сегмент навыка (12 сегментов = 1.8 HP/с) + реликвия.
+    const regenTotal=(skillTree.regen||0)*0.15+relicBuff.regen*0.5;
     if(regenTotal>0&&this.hp<this.maxHp)this.hp=Math.min(this.hp+regenTotal*dt/60,this.maxHp);
     // Танковое управление (Э9): W/S — ход по текущему курсу, A/D — поворот
     // корпуса. Курс больше не задаётся вектором ввода: при реверсе он
@@ -5242,7 +5244,8 @@ class ArtilleryShell{
   impact(){
     if(this.dead)return; this.dead=true; sfxArtilleryImpact();
     for(const p of players){ if(!p||!p.alive)continue; if(dist(this.tx,this.ty,p.x,p.y)<this.splashR+p.radius){ p.takeDamage(this.damage);
-      if(p.alive){ const d=getDifficulty(); const st=d==='easy'?120:d==='hard'?240:120; p.stunTimer=st; } } }
+      // Оглушение от разрыва одинаковое на всех сложностях: 120 кадров (2 с).
+      if(p.alive){ p.stunTimer=120; } } }
     for(let i=0;i<60;i++){ const a=Math.random()*Math.PI*2,r=Math.random()*this.splashR;
       particles.push(new Particle(this.tx+Math.cos(a)*r,this.ty+Math.sin(a)*r,5,i%2?'#ff8800':'#ffdd44',1.5,Math.cos(a)*3,Math.sin(a)*3)); }
     for(let i=0;i<20;i++)particles.push(new Particle(this.tx,this.ty,6,'#ff4400',2.0,rand(-4,4),rand(-6,-1)));
@@ -9494,8 +9497,8 @@ function runSelfTest(){
   skillTree.damage=1; skillTree.maxHp=1; skillTree.armor=1; skillTree.regen=1;
   const oneStats=getStats();
   add(oneStats.dmgBonus-zeroStats.dmgBonus===8&&oneStats.hpBonus-zeroStats.hpBonus===20&&
-    oneStats.armorBonus-zeroStats.armorBonus===4&&Math.abs(Number(oneStats.regenBonus)-Number(zeroStats.regenBonus)-0.6)<0.001,
-    'баланс: эффекты +8 урон / +20 HP / +4% броня / +0.6 реген');
+    oneStats.armorBonus-zeroStats.armorBonus===4&&Math.abs(Number(oneStats.regenBonus)-Number(zeroStats.regenBonus)-0.15)<0.001,
+    'баланс: эффекты +8 урон / +20 HP / +4% броня / +0.15 реген');
   skillTree={...bakSkillTree};
   const bakLvl=level, bakEnemiesB=enemies, bakRnd=Math.random, bakDiff=lastDifficulty;
   lastDifficulty='normal';
@@ -9714,6 +9717,7 @@ function runSelfTest(){
       const shell=artilleryShells[0];
       for(let i=0;i<260&&shell&&!shell.dead;i++)shell.update(1);
       add(dummy.hp<100,'артиллерия: разрыв снаряда бьёт по площади (цель получила урон)');
+      add(dummy.stunTimer===120,'артиллерия: оглушение 120 кадров на всех сложностях');
       artilleryShells=[]; players=[];
     }
     save.seenEnemies.artillery=bakSeenArt;
