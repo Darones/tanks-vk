@@ -463,7 +463,7 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 .cmNode.done .cmNum{background:var(--khaki-deep)}
 .cmNode.current .cmNum{background:var(--rust-ink)}
 .cmNode.unknown .cmNum{background:#6B6450}
-.cmName{width:92px;max-width:92px;margin-top:3px;font-size:11px;line-height:1.2;font-weight:700;color:var(--ink);text-align:center;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:13px;padding:0 1px;
+.cmName{width:auto;max-width:100px;margin-top:3px;font-size:12px;line-height:1.2;font-weight:700;color:var(--ink);text-align:center;display:block;white-space:nowrap;min-height:14px;padding:0 2px;
   text-shadow:0 1px 0 rgba(245,239,224,.95),0 0 4px rgba(245,239,224,.95),1px 1px 0 rgba(245,239,224,.85)}
 .cmStars{display:flex;gap:2px;margin-top:2px;line-height:1;color:#A79C82}
 .cmStars .ico{width:12px;height:12px;stroke-width:2.2;fill:none}
@@ -2114,7 +2114,7 @@ const TIER_FLAGS=[
 ];
 const SECTORS=[
   {
-    id:1, name:'Брошенный ангар', mapId:'hangar', boss:null,
+    id:1, name:'Брошенный ангар', short:'Ангар', mapId:'hangar', boss:null,
     waves:[
       {count:1,tierMin:0,tierMax:1},
       {count:2,tierMin:0,tierMax:1},
@@ -2126,7 +2126,7 @@ const SECTORS=[
     star3:{id:'crates',text:'Оба груза'}
   },
   {
-    id:2, name:'Сосновая гать', mapId:'swamp', boss:null,
+    id:2, name:'Сосновая гать', short:'Гать', mapId:'swamp', boss:null,
     waves:[
       {count:3,tierMin:0,tierMax:2},
       {count:4,tierMin:0,tierMax:2},
@@ -2138,7 +2138,7 @@ const SECTORS=[
     star3:{id:'crates',text:'Оба груза'}
   },
   {
-    id:3, name:'Мельница на отшибе', mapId:'mill', boss:null,
+    id:3, name:'Мельница на отшибе', short:'Мельница', mapId:'mill', boss:null,
     waves:[
       {count:4,tierMin:1,tierMax:3},
       {count:4,tierMin:1,tierMax:3},
@@ -2151,7 +2151,7 @@ const SECTORS=[
     star3:{id:'crates',text:'Оба груза'}
   },
   {
-    id:4, name:'Мост через Каменку', mapId:'bridge', boss:null,
+    id:4, name:'Мост через Каменку', short:'Мост', mapId:'bridge', boss:null,
     waves:[
       {count:4,tierMin:1,tierMax:4},
       {count:5,tierMin:1,tierMax:4},
@@ -2164,7 +2164,7 @@ const SECTORS=[
     star3:{id:'crates',text:'Оба груза'}
   },
   {
-    id:5, name:'Разъезд-7', mapId:'rails', boss:'train',
+    id:5, name:'Разъезд-7', short:'Разъезд', mapId:'rails', boss:'train',
     waves:[
       {count:5,tierMin:2,tierMax:4},
       {count:5,tierMin:2,tierMax:4},
@@ -2178,7 +2178,7 @@ const SECTORS=[
     star3:{id:'crates',text:'Оба груза'}
   },
   {
-    id:6, name:'Топливный склад', mapId:'depot', boss:null,
+    id:6, name:'Топливный склад', short:'Склад', mapId:'depot', boss:null,
     waves:[
       {count:5,tierMin:2,tierMax:5},
       {count:6,tierMin:2,tierMax:5},
@@ -2192,7 +2192,7 @@ const SECTORS=[
     star3:{id:'crates',text:'Оба груза'}
   },
   {
-    id:7, name:'Туманный перевал', mapId:'pass', boss:null,
+    id:7, name:'Туманный перевал', short:'Перевал', mapId:'pass', boss:null,
     waves:[
       {count:5,tierMin:3,tierMax:6},
       {count:6,tierMin:3,tierMax:6},
@@ -2206,7 +2206,7 @@ const SECTORS=[
     star3:{id:'crates',text:'Оба груза'}
   },
   {
-    id:8, name:'Заброшенный завод', mapId:'factory', boss:null,
+    id:8, name:'Заброшенный завод', short:'Завод', mapId:'factory', boss:null,
     waves:[
       {count:5,tierMin:3,tierMax:7},
       {count:6,tierMin:3,tierMax:7},
@@ -2221,7 +2221,7 @@ const SECTORS=[
     star3:{id:'crates',text:'Оба груза'}
   },
   {
-    id:9, name:'Минное поле', mapId:'mines', boss:'siege',
+    id:9, name:'Минное поле', short:'Минное поле', mapId:'mines', boss:'siege',
     waves:[
       {count:6,tierMin:4,tierMax:8},
       {count:6,tierMin:4,tierMax:8},
@@ -2236,7 +2236,7 @@ const SECTORS=[
     star3:{id:'crates',text:'Оба груза'}
   },
   {
-    id:10, name:'Родной рубеж', mapId:'front', boss:'double',
+    id:10, name:'Родной рубеж', short:'Рубеж', mapId:'front', boss:'double',
     waves:[
       {count:6,tierMin:4,tierMax:9},
       {count:7,tierMin:4,tierMax:9},
@@ -6975,7 +6975,7 @@ function renderCampaignMap(){
       '<span class="cmDot"><img class="cmArt" alt="" draggable="false" src="'+cmNodeArt(id,unknown)+'"><span class="cmNum">'+id+'</span><span class="cmStamp" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><use href="#i-check"/></svg></span>'+
       '<span class="cmLock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>'+
       '<span class="cmIco" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#'+(SECTOR_ICONS[id]||'i-star')+'"/></svg></span></span>'+
-      '<span class="cmName">'+(unknown?'':sec.name)+'</span>'+
+      '<span class="cmName">'+(unknown?'':(sec.short||sec.name))+'</span>'+
       '<span class="cmStars" aria-hidden="true">'+(unknown?'':starsHtml)+'</span>'+
       '</button>';
   }
@@ -8199,7 +8199,7 @@ function runSelfTest(){
   sector=4; stars={'1':3,'2':2,'3':1}; save.journal={};
   const mapNodes=renderCampaignMap();
   add(mapNodes.length===10,'карта: узлов 10');
-  add(mapNodes.length===SECTORS.length&&mapNodes.every((n,i)=>Number(n.dataset.sector)===SECTORS[i].id&&(Number(SECTORS[i].id)>sector+1?n.querySelector('.cmName').textContent==='':n.querySelector('.cmName').textContent===SECTORS[i].name)),'карта: узлы соответствуют SECTORS');
+  add(mapNodes.length===SECTORS.length&&mapNodes.every((n,i)=>Number(n.dataset.sector)===SECTORS[i].id&&(Number(SECTORS[i].id)>sector+1?n.querySelector('.cmName').textContent==='':n.querySelector('.cmName').textContent===SECTORS[i].short)),'карта: узлы соответствуют SECTORS');
   add(mapNodes[0].classList.contains('done')&&mapNodes[0].querySelectorAll('.cmStar.on').length===3,'карта: сектор 1 пройден, 3 звезды');
   add(mapNodes[1].querySelectorAll('.cmStar.on').length===2,'карта: сектор 2 — 2 звезды');
   add(mapNodes[3].classList.contains('current')&&!mapNodes[3].classList.contains('done'),'карта: сектор 4 текущий, пульсирует');
@@ -8219,12 +8219,14 @@ function runSelfTest(){
   const unknownNodes=mapNodes.filter(n=>n.classList.contains('unknown'));
   add(unknownNodes.length===5&&unknownNodes.every(n=>Number(n.dataset.sector)>sector+1),'карта: туман скрывает сектора 6–10');
   add(unknownNodes.every(n=>!n.querySelector('.cmStar')&&n.querySelector('.cmName').textContent===''),'карта: у скрытых узлов нет звёзд и названий');
-  add(mapNodes[4].classList.contains('locked')&&!mapNodes[4].classList.contains('unknown')&&mapNodes[4].querySelector('.cmName').textContent===SECTORS[4].name,'карта: сектор 5 виден полностью и подписан');
-  add(mapNodes[3].classList.contains('current')&&!mapNodes[3].classList.contains('unknown')&&mapNodes[3].querySelector('.cmName').textContent===SECTORS[3].name,'карта: текущий узел виден и подписан');
-  // Подписи: одна строка, многоточие; вертикальный шаг не даёт им наезжать.
+  add(mapNodes[4].classList.contains('locked')&&!mapNodes[4].classList.contains('unknown')&&mapNodes[4].querySelector('.cmName').textContent===SECTORS[4].short,'карта: сектор 5 виден полностью и подписан');
+  add(mapNodes[3].classList.contains('current')&&!mapNodes[3].classList.contains('unknown')&&mapNodes[3].querySelector('.cmName').textContent===SECTORS[3].short,'карта: текущий узел виден и подписан');
+  // Короткие имена на карте, полные — в карточке. Подпись в одну строку, 12px, без многоточия.
+  add(SECTORS.every(s=>typeof s.short==='string'&&s.short.length>0&&s.short.length<=s.name.length),'карта: у всех секторов есть короткое имя');
+  add(SECTORS.map(s=>s.short).join('|')==='Ангар|Гать|Мельница|Мост|Разъезд|Склад|Перевал|Завод|Минное поле|Рубеж','карта: короткие имена по списку');
   const nameEl=mapNodes[0].querySelector('.cmName');
   const nameCs=nameEl?getComputedStyle(nameEl):null;
-  add(!!nameCs&&nameCs.whiteSpace==='nowrap'&&nameCs.textOverflow==='ellipsis'&&parseFloat(nameCs.fontSize)<=11.5,'карта: подписи в одну строку с многоточием');
+  add(!!nameCs&&nameCs.whiteSpace==='nowrap'&&nameCs.textOverflow!=='ellipsis'&&parseFloat(nameCs.fontSize)>=12,'карта: подпись в одну строку, 12px, без многоточия');
   add(CM_LAYOUT.every((p,i)=>i===0||CM_LAYOUT[i-1][1]-p[1]>=8),'карта: вертикальный шаг узлов ≥ 8% (token+46)');
   // Туман: клочья только у скрытых узлов, sector+1 и текущий не накрыты.
   const fog=UI.cmRoute.querySelector('.cmFog');
