@@ -1,0 +1,537 @@
+{
+ "generated": "2026-12-08",
+ "preview": "shots/ui-kit-preview.png",
+ "note": "9-slice insets are in 1x pixels; multiply by 2 for the @2x file. Every PNG is RGBA, cropped to its alpha bbox with a 2 px margin. Assets without nine_slice are drawn 1:1.",
+ "palette": {
+  "sand": "#E8DCC0",
+  "khaki": "#6B7A4F",
+  "ink": "#2B2F26",
+  "rust": "#C0553A",
+  "gold": "#E0B800"
+ },
+ "assets": {
+  "panel-parchment": {
+   "file": "assets/ui-kit/panel-parchment.png",
+   "size": [
+    210,
+    210
+   ],
+   "size2x": [
+    420,
+    420
+   ],
+   "bytes": 55561,
+   "bytes2x": 194200,
+   "nine_slice": {
+    "left": 34,
+    "top": 35,
+    "right": 34,
+    "bottom": 35
+   },
+   "usage": "main parchment panel / journal",
+   "source": "itch:panel_plain (9-slice 40, nails added)"
+  },
+  "panel-wood": {
+   "file": "assets/ui-kit/panel-wood.png",
+   "size": [
+    210,
+    210
+   ],
+   "size2x": [
+    420,
+    420
+   ],
+   "bytes": 16383,
+   "bytes2x": 55276,
+   "nine_slice": {
+    "left": 34,
+    "top": 35,
+    "right": 34,
+    "bottom": 35
+   },
+   "usage": "dark wooden modal panel",
+   "source": "itch:backgrounds/wood_1280x720 + panel_plain alpha (nails added)"
+  },
+  "button-normal": {
+   "file": "assets/ui-kit/button-normal.png",
+   "size": [
+    210,
+    50
+   ],
+   "size2x": [
+    420,
+    100
+   ],
+   "bytes": 684,
+   "bytes2x": 3521,
+   "nine_slice": {
+    "left": 19,
+    "top": 19,
+    "right": 19,
+    "bottom": 19
+   },
+   "usage": "button normal",
+   "source": "itch:button_normal"
+  },
+  "button-hover": {
+   "file": "assets/ui-kit/button-hover.png",
+   "size": [
+    210,
+    50
+   ],
+   "size2x": [
+    420,
+    100
+   ],
+   "bytes": 652,
+   "bytes2x": 4058,
+   "nine_slice": {
+    "left": 19,
+    "top": 19,
+    "right": 19,
+    "bottom": 19
+   },
+   "usage": "button hover",
+   "source": "itch:button_hover"
+  },
+  "button-pressed": {
+   "file": "assets/ui-kit/button-pressed.png",
+   "size": [
+    210,
+    50
+   ],
+   "size2x": [
+    420,
+    100
+   ],
+   "bytes": 671,
+   "bytes2x": 2912,
+   "nine_slice": {
+    "left": 19,
+    "top": 19,
+    "right": 19,
+    "bottom": 19
+   },
+   "usage": "button pressed",
+   "source": "itch:button_pressed"
+  },
+  "button-disabled": {
+   "file": "assets/ui-kit/button-disabled.png",
+   "size": [
+    210,
+    50
+   ],
+   "size2x": [
+    420,
+    100
+   ],
+   "bytes": 552,
+   "bytes2x": 2735,
+   "nine_slice": {
+    "left": 19,
+    "top": 19,
+    "right": 19,
+    "bottom": 19
+   },
+   "usage": "button disabled",
+   "source": "itch:button_disabled"
+  },
+  "slot": {
+   "file": "assets/ui-kit/slot.png",
+   "size": [
+    76,
+    76
+   ],
+   "size2x": [
+    152,
+    152
+   ],
+   "bytes": 621,
+   "bytes2x": 4417,
+   "nine_slice": {
+    "left": 17,
+    "top": 17,
+    "right": 17,
+    "bottom": 17
+   },
+   "usage": "inventory slot (empty)",
+   "source": "itch:slot"
+  },
+  "slot-selected": {
+   "file": "assets/ui-kit/slot-selected.png",
+   "size": [
+    76,
+    76
+   ],
+   "size2x": [
+    152,
+    152
+   ],
+   "bytes": 263,
+   "bytes2x": 2310,
+   "nine_slice": {
+    "left": 17,
+    "top": 17,
+    "right": 17,
+    "bottom": 17
+   },
+   "usage": "inventory slot (selected)",
+   "source": "itch:slot_selected"
+  },
+  "bar-frame": {
+   "file": "assets/ui-kit/bar-frame.png",
+   "size": [
+    124,
+    20
+   ],
+   "size2x": [
+    248,
+    40
+   ],
+   "bytes": 151,
+   "bytes2x": 1092,
+   "nine_slice": {
+    "left": 7,
+    "top": 7,
+    "right": 7,
+    "bottom": 7
+   },
+   "usage": "health bar frame",
+   "source": "itch:bar_track"
+  },
+  "bar-fill": {
+   "file": "assets/ui-kit/bar-fill.png",
+   "size": [
+    120,
+    14
+   ],
+   "size2x": [
+    240,
+    28
+   ],
+   "bytes": 175,
+   "bytes2x": 1053,
+   "nine_slice": {
+    "left": 5,
+    "top": 5,
+    "right": 5,
+    "bottom": 5
+   },
+   "usage": "health bar fill (stretch horizontally)",
+   "source": "itch:bar_fill_hp"
+  },
+  "sword": {
+   "file": "assets/ui-kit/icons/sword.png",
+   "size": [
+    64,
+    64
+   ],
+   "size2x": [
+    128,
+    128
+   ],
+   "bytes": 4108,
+   "bytes2x": 14313,
+   "nine_slice": null,
+   "usage": "ink icon 64 px",
+   "source": "itch:icons/sword"
+  },
+  "shield": {
+   "file": "assets/ui-kit/icons/shield.png",
+   "size": [
+    64,
+    64
+   ],
+   "size2x": [
+    128,
+    128
+   ],
+   "bytes": 7401,
+   "bytes2x": 24182,
+   "nine_slice": null,
+   "usage": "ink icon 64 px",
+   "source": "itch:icons/shield"
+  },
+  "flask": {
+   "file": "assets/ui-kit/icons/flask.png",
+   "size": [
+    64,
+    64
+   ],
+   "size2x": [
+    128,
+    128
+   ],
+   "bytes": 5515,
+   "bytes2x": 17412,
+   "nine_slice": null,
+   "usage": "ink icon 64 px",
+   "source": "itch:icons/flask"
+  },
+  "key": {
+   "file": "assets/ui-kit/icons/key.png",
+   "size": [
+    64,
+    64
+   ],
+   "size2x": [
+    128,
+    128
+   ],
+   "bytes": 2875,
+   "bytes2x": 9932,
+   "nine_slice": null,
+   "usage": "ink icon 64 px",
+   "source": "itch:icons/key"
+  },
+  "coins": {
+   "file": "assets/ui-kit/icons/coins.png",
+   "size": [
+    64,
+    64
+   ],
+   "size2x": [
+    128,
+    128
+   ],
+   "bytes": 5577,
+   "bytes2x": 18382,
+   "nine_slice": null,
+   "usage": "ink icon 64 px",
+   "source": "itch:icons/coins"
+  },
+  "heart": {
+   "file": "assets/ui-kit/icons/heart.png",
+   "size": [
+    64,
+    64
+   ],
+   "size2x": [
+    128,
+    128
+   ],
+   "bytes": 6004,
+   "bytes2x": 19507,
+   "nine_slice": null,
+   "usage": "ink icon 64 px",
+   "source": "itch:icons/heart"
+  },
+  "panel-paper": {
+   "file": "assets/ui-kit/panel-paper.png",
+   "size": [
+    68,
+    68
+   ],
+   "size2x": [
+    136,
+    136
+   ],
+   "bytes": 881,
+   "bytes2x": 3323,
+   "nine_slice": {
+    "left": 12,
+    "top": 12,
+    "right": 12,
+    "bottom": 12
+   },
+   "usage": "cream panel for service lists",
+   "source": "kenney:panel_brown"
+  },
+  "scroll-track": {
+   "file": "assets/ui-kit/scroll-track.png",
+   "size": [
+    68,
+    68
+   ],
+   "size2x": [
+    136,
+    136
+   ],
+   "bytes": 641,
+   "bytes2x": 2330,
+   "nine_slice": {
+    "left": 7,
+    "top": 7,
+    "right": 7,
+    "bottom": 7
+   },
+   "usage": "scrollbar track (stretch vertically)",
+   "source": "kenney:panel_grey_dark"
+  },
+  "scroll-thumb": {
+   "file": "assets/ui-kit/scroll-thumb.png",
+   "size": [
+    20,
+    68
+   ],
+   "size2x": [
+    40,
+    136
+   ],
+   "bytes": 652,
+   "bytes2x": 2662,
+   "nine_slice": {
+    "left": 3,
+    "top": 7,
+    "right": 3,
+    "bottom": 7
+   },
+   "usage": "scrollbar thumb",
+   "source": "kenney:scrollbar_brown"
+  },
+  "progress-frame": {
+   "file": "assets/ui-kit/progress-frame.png",
+   "size": [
+    36,
+    20
+   ],
+   "size2x": [
+    72,
+    40
+   ],
+   "bytes": 602,
+   "bytes2x": 2302,
+   "nine_slice": {
+    "left": 9,
+    "top": 3,
+    "right": 9,
+    "bottom": 3
+   },
+   "usage": "progress bar frame (horizontal)",
+   "source": "kenney:progress_red_border (rotated 90)"
+  },
+  "progress-fill": {
+   "file": "assets/ui-kit/progress-fill.png",
+   "size": [
+    36,
+    20
+   ],
+   "size2x": [
+    72,
+    40
+   ],
+   "bytes": 665,
+   "bytes2x": 2944,
+   "nine_slice": {
+    "left": 9,
+    "top": 3,
+    "right": 9,
+    "bottom": 3
+   },
+   "usage": "progress bar fill (stretch horizontally)",
+   "source": "kenney:progress_red (rotated 90)"
+  },
+  "ring": {
+   "file": "assets/ui-kit/ring.png",
+   "size": [
+    132,
+    132
+   ],
+   "size2x": [
+    264,
+    264
+   ],
+   "bytes": 8791,
+   "bytes2x": 45889,
+   "nine_slice": null,
+   "usage": "minimap ring",
+   "source": "kenney:minimap_ring_brown"
+  },
+  "compass": {
+   "file": "assets/ui-kit/compass.png",
+   "size": [
+    96,
+    96
+   ],
+   "size2x": [
+    192,
+    192
+   ],
+   "bytes": 3756,
+   "bytes2x": 7764,
+   "nine_slice": null,
+   "usage": "minimap compass NESW",
+   "source": "kenney:minimap_compass_future_n/e/s/w (composed)"
+  },
+  "map-arrow-1": {
+   "file": "assets/ui-kit/map-arrow-1.png",
+   "size": [
+    20,
+    20
+   ],
+   "size2x": [
+    40,
+    40
+   ],
+   "bytes": 560,
+   "bytes2x": 2683,
+   "nine_slice": null,
+   "usage": "map marker arrow",
+   "source": "kenney:minimap_arrow_a.png"
+  },
+  "map-arrow-2": {
+   "file": "assets/ui-kit/map-arrow-2.png",
+   "size": [
+    20,
+    20
+   ],
+   "size2x": [
+    40,
+    40
+   ],
+   "bytes": 588,
+   "bytes2x": 2708,
+   "nine_slice": null,
+   "usage": "map marker arrow",
+   "source": "kenney:minimap_arrow_b.png"
+  },
+  "map-arrow-3": {
+   "file": "assets/ui-kit/map-arrow-3.png",
+   "size": [
+    16,
+    20
+   ],
+   "size2x": [
+    32,
+    40
+   ],
+   "bytes": 477,
+   "bytes2x": 1999,
+   "nine_slice": null,
+   "usage": "map marker arrow",
+   "source": "kenney:minimap_arrow_c.png"
+  },
+  "map-dot-1": {
+   "file": "assets/ui-kit/map-dot-1.png",
+   "size": [
+    20,
+    20
+   ],
+   "size2x": [
+    40,
+    40
+   ],
+   "bytes": 625,
+   "bytes2x": 3058,
+   "nine_slice": null,
+   "usage": "map marker dot",
+   "source": "kenney:minimap_icon_star_yellow.png"
+  },
+  "map-dot-2": {
+   "file": "assets/ui-kit/map-dot-2.png",
+   "size": [
+    20,
+    20
+   ],
+   "size2x": [
+    40,
+    40
+   ],
+   "bytes": 611,
+   "bytes2x": 3065,
+   "nine_slice": null,
+   "usage": "map marker dot",
+   "source": "kenney:minimap_icon_jewel_yellow.png"
+  }
+ }
+}
