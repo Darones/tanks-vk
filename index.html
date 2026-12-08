@@ -1206,8 +1206,8 @@ function setupPlatformPauseHandlers(){
 
 /* ===== Реклама (Э11) =====
    Гейт по требованию ВК одинаков для VK и Пикабу:
-   - до конца 3-го сектора рекламы нет вообще (adsUnlocked);
-   - интерстишил — только после экрана итога сектора и не чаще 1 раза в 3 минуты;
+   - до конца 2-го сектора рекламы нет вообще (adsUnlocked);
+   - первый интерстишил — только после экрана итога 3-го сектора и не чаще 1 раза в 3 минуты;
    - rewarded — только по кнопке, награда только за полный просмотр;
    - remove_ads (Пикабу) выключает интерстишил;
    - нет филла — игра продолжается, ничего не блокируется. */
@@ -1221,7 +1221,7 @@ function adsAvailable(){
 const AD_UNLOCK_SECTOR = 3;
 function adsUnlocked(){
   const cleared = Math.max(Number(stats && stats.sectorsCleared) || 0, (Number(sector) || 1) - 1);
-  return cleared >= AD_UNLOCK_SECTOR;
+  return cleared >= AD_UNLOCK_SECTOR - 1;
 }
 
 const AD_INTERSTITIAL_COOLDOWN = 3 * 60 * 1000;
