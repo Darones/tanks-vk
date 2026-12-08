@@ -697,6 +697,10 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
    Без звука. Водяной знак кадра закрыт затемнением угла и полосой. */
 #sceneOverlay{position:fixed;inset:0;z-index:950;display:none;overflow:hidden;background:#141612;cursor:pointer;isolation:isolate}
 #sceneOverlay.show{display:block}
+/* Закрытые оверлеи не перехватывают ввод, даже если остались в DOM:
+   .show снят, но элемент без этого правила мог бы участвовать в hit-testing. */
+#levelIntro:not(.show),#exitConfirm:not(.show),#cmCard:not(.show),
+#campaignVictory:not(.show),#sceneOverlay:not(.show),#roadDone:not(.show){pointer-events:none!important}
 #sceneOverlay .sceneImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;
   transform:scale(1.02) translate3d(0,0,0);transform-origin:52% 58%;
   animation:scenePush var(--scene-dur,11s) linear forwards;will-change:transform}
@@ -1345,6 +1349,72 @@ function finishAd(){
   }
   adMusicWasPlaying = false;
   gameplayStart();
+  /* Реклама закрылась вне страницы: гасим «догоняющий» клик по игре. */
+  armModalCloseGuard('ad');
+}
+
+/* ================= ГЛУШИТЕЛЬ КЛИКА ПОСЛЕ МОДАЛКИ =================
+   Нативные окна оплаты (VKWebAppShowOrderBox, окно покупки Пикабу) и реклама
+   закрываются вне DOM. После них браузер/платформа иногда доставляет клик по
+   той точке экрана, где была кнопка закрытия, — он попадал в кнопку под окном
+   (например, «Настройки»). После закрытия модалки на MODAL_GUARD_MS гасим
+   ровно один жест: pointerdown/mousedown и парный ему click. Следующий клик
+   игрока проходит как обычно. */
+const MODAL_GUARD_MS = 250;
+let _modalGuardUntil = 0;
+let _modalGuardPendingTap = false;    // ждём первое нажатие после закрытия
+let _modalGuardSwallowClick = false;  // нажатие проглотили — глотаем его click
+let _modalGuardArms = 0;
+let _modalGuardSwallowed = 0;
+let _modalGuardReason = '';
+
+function _modalGuardNow(){
+  return (window.performance && performance.now) ? performance.now() : Date.now();
+}
+function modalGuardStatus(){
+  return {
+    armed: _modalGuardPendingTap || _modalGuardSwallowClick,
+    arms: _modalGuardArms,
+    swallowed: _modalGuardSwallowed,
+    reason: _modalGuardReason
+  };
+}
+function armModalCloseGuard(reason){
+  _modalGuardUntil = _modalGuardNow() + MODAL_GUARD_MS;
+  _modalGuardPendingTap = true;
+  _modalGuardSwallowClick = false;
+  _modalGuardArms++;
+  _modalGuardReason = reason || 'modal';
+  window.__modalGuard = modalGuardStatus();
+}
+function modalGuardHandler(e){
+  if(!_modalGuardPendingTap && !_modalGuardSwallowClick) return;
+  if(_modalGuardNow() > _modalGuardUntil){
+    /* Окно истекло — это уже обычный клик игрока. */
+    _modalGuardPendingTap = false;
+    _modalGuardSwallowClick = false;
+    return;
+  }
+  e.preventDefault();
+  e.stopPropagation();
+  if(e.stopImmediatePropagation) e.stopImmediatePropagation();
+  _modalGuardSwallowed++;
+  if(e.type === 'click'){
+    /* Пара «нажатие → click» закрыта, следующий жест — уже игрока. */
+    _modalGuardPendingTap = false;
+    _modalGuardSwallowClick = false;
+  } else {
+    /* pointerdown/mousedown проглочен — гасим click этого же жеста. */
+    _modalGuardPendingTap = false;
+    _modalGuardSwallowClick = true;
+  }
+  window.__modalGuard = modalGuardStatus();
+}
+function installModalCloseGuard(){
+  /* touchstart тоже: на телефоне способность и огонь включены в touch-обработчике. */
+  ['pointerdown','touchstart','mousedown','click'].forEach(type=>{
+    document.addEventListener(type, modalGuardHandler, true);
+  });
 }
 
 function showRewarded(cb){
@@ -2101,7 +2171,12 @@ function sfxUi(name, throttleMs){
   return true;
 }
 /* Окно оплаты (showOrderBox / Platform.purchase): тишина до закрытия. */
-function uiSfxPayment(open){ _sfxPaymentOpen = !!open; }
+function uiSfxPayment(open){
+  const wasOpen = _sfxPaymentOpen;
+  _sfxPaymentOpen = !!open;
+  /* Окно оплаты закрылось (VK/OK order box или Пикабу): не пропускаем клик под ним. */
+  if(!open && wasOpen) armModalCloseGuard('order-box');
+}
 /* Чернильный всплеск главных кнопок: точка нажатия → CSS-переменные --tx/--ty. */
 const UI_INK_SELECTOR = '.bigBtn,.coinPack,.cmBtn.primary,#cmCardAction,#welcomePlayBtn';
 function uiButtonInk(btn, e){
@@ -5637,6 +5712,7 @@ function toggleShop(force,fromMap){
   if(next&&!wantMap&&!gameRunning)return;
   if(next&&!wantMap&&UI.levelIntro&&UI.levelIntro.classList.contains('show'))return;
   if(next)shopFromMap=wantMap&&!gameRunning;
+  const wasOpen=shopOpen;
   shopOpen=next;
   gamePaused=shopOpen&&gameRunning;
   UI.shopPanel.style.display=shopOpen?'flex':'none';
@@ -5668,6 +5744,8 @@ function toggleShop(force,fromMap){
       if(!pad)continue;
       _edgeCache['gPW_P1']=btn(pad,padCfg.gp1.prevW); _edgeCache['gNW_P1']=btn(pad,padCfg.gp1.nextW);
     }
+    /* Магазин закрылся: клик, которым закрывали, не должен попасть в бой. */
+    if(wasOpen)armModalCloseGuard('shop');
   }
   updateAbilityBar();
 }
@@ -5993,7 +6071,14 @@ function renderAchievements(){
   }
   UI.achList.innerHTML=html;
 }
-function closePanel(id){ document.getElementById(id).style.display='none'; gamepadCooldown = Math.max(gamepadCooldown, 15); }
+function closePanel(id){
+  const el=document.getElementById(id);
+  if(!el)return;
+  const wasOpen=getComputedStyle(el).display!=='none';
+  el.style.display='none';
+  gamepadCooldown = Math.max(gamepadCooldown, 15);
+  if(wasOpen)armModalCloseGuard('panel:'+id);
+}
 function showToast(msg, ok){
   const card=document.createElement('div');
   if(!ok)card.classList.add('fail');
@@ -6433,7 +6518,14 @@ function updateRecordBox(){
   if(UI.recKills)UI.recKills.textContent=(stats.totalKills||0).toLocaleString(loc);
 }
 function openExitConfirm(){ if(!UI.exitConfirm)return; UI.exitConfirm.classList.add('show'); gamePaused=true; gamepadCooldown = 15; }
-function closeExitConfirm(){ if(!UI.exitConfirm)return; UI.exitConfirm.classList.remove('show'); gamePaused=shopOpen; gamepadCooldown = 15; }
+function closeExitConfirm(){
+  if(!UI.exitConfirm)return;
+  const wasOpen=UI.exitConfirm.classList.contains('show');
+  UI.exitConfirm.classList.remove('show');
+  gamePaused=shopOpen;
+  gamepadCooldown = 15;
+  if(wasOpen)armModalCloseGuard('exit-confirm');
+}
 function doExitToMenu(){
   if(UI.levelIntro) UI.levelIntro.classList.remove('show');
   if(UI.exitConfirm)UI.exitConfirm.classList.remove('show');
@@ -7390,6 +7482,7 @@ function closeScene(skipped){
   }
   gamePaused=st.wasPaused;
   try{ Stats.track('scene_'+st.kind,{skipped:!!skipped}); }catch(e){}
+  armModalCloseGuard('scene');
   st.onDone();
 }
 /* ---------------- Победа кампании: «Вышел к своим» ---------------- */
@@ -7793,10 +7886,12 @@ function openSectorCard(id){
 }
 function closeSectorCard(){
   if(!UI.cmCard)return;
+  const wasOpen=UI.cmCard.classList.contains('show');
   UI.cmCard.classList.remove('show');
   const id=Number(UI.cmCard.dataset.sector)||sector;
   const node=UI.cmRoute&&UI.cmRoute.querySelector('.cmNode[data-sector="'+id+'"]');
   if(node)node.focus({preventScroll:true});
+  if(wasOpen)armModalCloseGuard('sector-card');
 }
 function mapOpen(){ return !!(UI.campaignMap&&UI.campaignMap.style.display!=='none'); }
 // Кнопки «меню» и «звук» принадлежат бою: на карте и итоговом экране их нет.
@@ -8099,6 +8194,20 @@ const COIN_PACKS = {
   medium: { id:'tanks_coins_medium', title:'25 000 монет', description:'Пакет монет для Танкового Рубежа', price:10, amount:25000, photo_url:'https://raw.githubusercontent.com/Darones/assets/main/coin.png' },
   large:  { id:'tanks_coins_large',  title:'60 000 монет', description:'Пакет монет для Танкового Рубежа', price:20, amount:60000, photo_url:'https://raw.githubusercontent.com/Darones/assets/main/coin.png' }
 };
+/* Панель «Пополнение монет»: при закрытии она не должна ловить ввод и
+   пропускать «догоняющий» клик в кнопку под окном. */
+function openBuyCoinsPanel(){
+  if(!UI.buyCoinsPanel) return;
+  UI.buyCoinsPanel.style.pointerEvents = '';
+  UI.buyCoinsPanel.style.display = 'flex';
+}
+function closeBuyCoinsPanel(reason){
+  if(!UI.buyCoinsPanel) return;
+  const wasOpen = UI.buyCoinsPanel.style.display !== 'none';
+  UI.buyCoinsPanel.style.display = 'none';
+  UI.buyCoinsPanel.style.pointerEvents = 'none';
+  if(wasOpen) armModalCloseGuard(reason || 'buy-coins');
+}
 function handleBuy(packKey, btn){
   const pack = COIN_PACKS[packKey];
   if(!pack) return;
@@ -8120,7 +8229,7 @@ function handleBuy(packKey, btn){
       sfxUi('coin'); sfxUi('confirm');
       showToast(t('buySuccess'), true);
       try { Stats.track('purchase', { item: pack.id, currency: isOK() ? 'OK' : 'votes', amount: pack.amount }); } catch(e){}
-      if(UI.buyCoinsPanel) UI.buyCoinsPanel.style.display = 'none';
+      closeBuyCoinsPanel('buy-coins');
     } else {
       sfxUi('error');
       const em = res && res.error_data && res.error_data.error_msg;
@@ -8318,7 +8427,7 @@ async function pikabuBuyProduct(productId, btn){
     }
     showToast(productId === 'tanks_remove_ads' ? 'Реклама отключена' : t('buySuccess'), true);
     try { Stats.track('purchase', { item:productId, currency:'RUB' }); } catch(e){}
-    if(UI.buyCoinsPanel && productId !== 'tanks_remove_ads') UI.buyCoinsPanel.style.display = 'none';
+    if(productId !== 'tanks_remove_ads') closeBuyCoinsPanel('buy-coins');
   }catch(e){
     _uiFailed = true;
     log('[Pikabu] purchase error:', e && e.message || e);
@@ -8365,6 +8474,8 @@ async function recoverPikabuPurchases(){
 }
 
 function bindUI(){
+  /* Глушитель клика после закрытия модалок/рекламы — один раз на страницу. */
+  installModalCloseGuard();
   const _shopOpenBtn=document.getElementById('shopOpenBtn');
   if(_shopOpenBtn){
     _shopOpenBtn.addEventListener('click', e=>{
@@ -8382,13 +8493,13 @@ function bindUI(){
       if(UI.achievementPanel) UI.achievementPanel.style.display='none';
       if(UI.settingsPanel) UI.settingsPanel.style.display='none';
       if(isPikabu()) renderPikabuCoinShop(); // свежие цены/флаг remove_ads
-      if(UI.buyCoinsPanel) UI.buyCoinsPanel.style.display = 'flex';
+      openBuyCoinsPanel();
     });
   }
   if(UI.buyCoinsCloseBtn){
     UI.buyCoinsCloseBtn.addEventListener('click', e=>{
       e.preventDefault();
-      if(UI.buyCoinsPanel) UI.buyCoinsPanel.style.display = 'none';
+      closeBuyCoinsPanel('buy-coins');
     });
   }
   document.querySelectorAll('.coinPack').forEach(b=>{
@@ -8396,7 +8507,7 @@ function bindUI(){
   });
   if(UI.buyCoinsPanel){
     UI.buyCoinsPanel.addEventListener('click', e=>{
-      if(e.target === UI.buyCoinsPanel) UI.buyCoinsPanel.style.display = 'none';
+      if(e.target === UI.buyCoinsPanel) closeBuyCoinsPanel('buy-coins');
     });
   }
 
@@ -9281,6 +9392,49 @@ function runSelfTest(){
     add(PROP_SHADOW_DY===2,'тень: смещение +2 px вниз');
     add(ARENA_LUMA_REF.length===10&&arenaIsDark(5)&&arenaIsDark(9)&&!arenaIsDark(4)&&!arenaIsDark(8),
       'бетон: тёмные арены 5/9 затемняются на 8%, мост 4 и завод 8 — без изменений');
+  }
+
+  // 15. Глушитель клика после закрытия модалки/рекламы: первый клик гасится,
+  // второй проходит. Проверка на реальном DOM-событии, не на моках.
+  {
+    const probe=document.createElement('button');
+    probe.type='button';
+    probe.style.cssText='position:fixed;left:-9999px;top:0;width:8px;height:8px';
+    let hits=0;
+    probe.addEventListener('click',()=>{ hits++; });
+    document.body.appendChild(probe);
+    const click=()=>probe.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+    try{
+      const armsBefore=(window.__modalGuard&&window.__modalGuard.arms)||0;
+      finishAd(); // реклама закрылась — должен взвестись глушитель
+      add(!!window.__modalGuard&&window.__modalGuard.arms===armsBefore+1&&window.__modalGuard.reason==='ad'&&window.__modalGuard.armed,
+        'глушитель: finishAd() взводит защиту после рекламы');
+      click();
+      add(hits===0,'глушитель: первый клик после закрытия модалки игнорируется');
+      click();
+      add(hits===1,'глушитель: второй клик проходит');
+      add(!modalGuardStatus().armed,'глушитель: после пары кликов снят');
+      // Панель: closePanel тоже взводит защиту.
+      const armsBeforePanel=window.__modalGuard.arms;
+      openSettings();
+      closePanel('settingsPanel');
+      add(!!window.__modalGuard&&window.__modalGuard.arms===armsBeforePanel+1&&/panel/.test(window.__modalGuard.reason),
+        'глушитель: closePanel() взводит защиту после закрытия панели');
+      click();
+      const panelFirst=hits;
+      click();
+      add(panelFirst===1&&hits===2,'глушитель: панель — первый клик скрыт, второй проходит');
+      // Окно покупки после закрытия не должно оставаться поверх кнопок.
+      openBuyCoinsPanel();
+      const buyOpened=UI.buyCoinsPanel.style.display==='flex'&&UI.buyCoinsPanel.style.pointerEvents==='';
+      closeBuyCoinsPanel('buy-coins');
+      add(buyOpened&&UI.buyCoinsPanel.style.display==='none'&&UI.buyCoinsPanel.style.pointerEvents==='none',
+        'окно покупки: после закрытия display:none и pointer-events:none');
+    } finally {
+      probe.remove();
+      _modalGuardPendingTap=false; _modalGuardSwallowClick=false;
+      if(UI.settingsPanel)UI.settingsPanel.style.display='none';
+    }
   }
 
   return finaleSelftest(lines);
