@@ -336,6 +336,7 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 .ctrl-row b{color:var(--paper);background:var(--ink);padding:2px 8px;border-radius:5px;font-family:var(--font);font-size:var(--fs-cap);font-weight:700;min-width:58px;text-align:center}
 .ctrl-row.binding{background:#FBF3D8;border-color:var(--gold-ink);animation:pulseC .8s infinite alternate}
 .ctrl-row.binding b{color:var(--paper);background:var(--rust)}
+.ctrl-hint{font-size:var(--fs-cap);color:var(--ink);opacity:.8;line-height:1.35;margin-top:6px}
 .set-tabs{display:flex;gap:6px;border-bottom:none;margin-bottom:6px}
 .set-tabs .tab{flex:1;padding:8px;background:var(--paper);border:1px solid var(--paper-dark);color:var(--khaki-ink);font-weight:700;cursor:pointer;font-size:var(--fs-cap);border-radius:8px;transition:.15s}
 .set-tabs .tab.active{background:var(--khaki-dark);border-color:var(--khaki-deep);color:var(--paper)}
@@ -1600,6 +1601,7 @@ const AUTO_FULLSCREEN = false;
 
 function resetLiveInput(){
   keys = {}; mouseFireHeld = false;
+  if(typeof mobileResetMove==='function')mobileResetMove();
   for(const p of players){ if(!p) continue; p.input.fireHeld=false; p.input.firePressed=false; p.wasFiring=false; }
 }
 function setPlatformPaused(v){
@@ -1977,7 +1979,7 @@ easy:'Легкий', normal:'Средний', hard:'Тяжелый',
 langAuto:'Авто', langRu:'Русский', langEn:'English',
 newGame:'НОВАЯ ИГРА', continueGame:'ПРОДОЛЖИТЬ', achBtn:'Достижения', settingsBtn:'Настройки',
 recLevel:'Сектор:', recCoins:'Всего:', recKills:'Убийств:',
-hintText:'W/S — вперёд-назад · A/D — поворот · ЛКМ — огонь · Q/E — способности · Tab — магазин',
+hintText:'WASD/стик — движение, корпус доворачивается в сторону движения · ЛКМ — огонь · Q/E — способности · Tab — магазин',
 shop:'МАГАЗИН', statsBtn:' Статистика', statsBtnHide:' Скрыть',
 shopBtn:'Магазин', shopEquipTitle:'СНАРЯЖЕНИЕ', shopArsenalTitle:'АРСЕНАЛ',
 shopUnlocked:'открыто', shopNewWeapon:'Новое орудие',
@@ -2000,7 +2002,8 @@ achTitle:'ДОСТИЖЕНИЯ',
 close:'ЗАКРЫТЬ',
 settingsTitle:'НАСТРОЙКИ', tabControls:'Управление', tabSound:'Звук',
 volMaster:'Общая громкость:', volStreak:'Серии убийств:',
-ctrl_up:'Вперёд', ctrl_down:'Назад', ctrl_left:'Поворот влево', ctrl_right:'Поворот вправо', ctrl_fire:'Огонь',
+ctrl_up:'Вперёд', ctrl_down:'Назад', ctrl_left:'Влево', ctrl_right:'Вправо', ctrl_fire:'Огонь',
+ctrlHint:'WASD или стрелки — движение, корпус сам доворачивается в сторону движения; стик на телефоне делает то же. Орудие закреплено в корпусе, мышь не целится.',
 lvlDone:'УРОВЕНЬ ПРОЙДЕН!', chooseRelic:'Выбери реликвию:',
 nextLvl:'Следующий уровень:',
 gameOverTitle:'ИГРА ОКОНЧЕНА', noCoinsReason:'Не хватает монет для возрождения', reviveBtn:'Переиграть волну', toMenuBtn:'На карту',
@@ -2073,7 +2076,7 @@ easy:'Easy', normal:'Normal', hard:'Hard',
 langAuto:'Auto', langRu:'Russian', langEn:'English',
 newGame:'NEW GAME', continueGame:'CONTINUE', achBtn:'Achievements', settingsBtn:'Settings',
 recLevel:'Sector:', recCoins:'Total:', recKills:'Kills:',
-hintText:'W/S — forward/reverse · A/D — turn · LMB — fire · Q/E — abilities · Tab — shop',
+hintText:'WASD/stick — movement, hull turns toward it · LMB — fire · Q/E — abilities · Tab — shop',
 shop:'МАГАЗИН', statsBtn:'Статистика', statsBtnHide:'Скрыть',
 shopBtn:'Shop', shopEquipTitle:'EQUIPMENT', shopArsenalTitle:'ARSENAL',
 shopUnlocked:'unlocked', shopNewWeapon:'New weapon',
@@ -2096,7 +2099,8 @@ achTitle:'ACHIEVEMENTS',
 close:'CLOSE',
 settingsTitle:'SETTINGS', tabControls:'Controls', tabSound:'Sound',
 volMaster:'Master volume:', volStreak:'Kill streak:',
-ctrl_up:'Forward', ctrl_down:'Reverse', ctrl_left:'Turn left', ctrl_right:'Turn right', ctrl_fire:'Fire',
+ctrl_up:'Forward', ctrl_down:'Reverse', ctrl_left:'Left', ctrl_right:'Right', ctrl_fire:'Fire',
+ctrlHint:'WASD or arrows — movement, the hull turns toward it by itself; the phone stick does the same. The gun is fixed to the hull, the mouse does not aim.',
 lvlDone:'LEVEL COMPLETE!', chooseRelic:'Choose a relic:',
 nextLvl:'Next level:',
 gameOverTitle:'GAME OVER', noCoinsReason:'Not enough coins to revive', reviveBtn:'Replay Wave', toMenuBtn:'To map',
@@ -3264,11 +3268,14 @@ const gamepadState={
   relicFocus:0, goFocus:0
 };
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-// Э9: танковое управление. Поворот корпуса — 3.2 рад/с (~0.053 рад за кадр
-// при 60 FPS), масштабируется dt в Tank.update. Задний ход медленнее и курс
-// не меняет: орудие в корпусе всегда смотрит по bodyAngle.
-const BODY_TURN_RATE=3.2/60;
+// Э14: направленное управление. Вектор стика/клавиш задаёт желаемый курс,
+// корпус доворачивается к нему со скоростью 4.5 рад/с (масштабируется dt в
+// Tank.update), без фиксированных 8 направлений. Если цель почти напротив
+// (>135°) — танк едет назад, курс не меняется: орудие в корпусе остаётся
+// на цели. Задний ход медленнее.
+const BODY_TURN_RATE=4.5/60;
 const REVERSE_SPEED_FACTOR=0.65;
+const BACKWARD_ANGLE=135*Math.PI/180;
 const rand=(a,b)=>Math.random()*(b-a)+a;
 const randInt=(a,b)=>Math.floor(rand(a,b+1));
 const dist=(x1,y1,x2,y2)=>Math.hypot(x2-x1,y2-y1);
@@ -4211,26 +4218,35 @@ class Tank{
     // Регенерация: 0.15 HP/с за сегмент навыка (12 сегментов = 1.8 HP/с) + реликвия.
     const regenTotal=(skillTree.regen||0)*0.15+relicBuff.regen*0.5;
     if(regenTotal>0&&this.hp<this.maxHp)this.hp=Math.min(this.hp+regenTotal*dt/60,this.maxHp);
-    // Танковое управление (Э9): W/S — ход по текущему курсу, A/D — поворот
-    // корпуса. Курс больше не задаётся вектором ввода: при реверсе он
-    // сохраняется, а орудие стреляет строго по bodyAngle.
-    // Джойстик: вертикаль — газ (вперёд/назад), горизонталь — поворот.
-    let throttle=0,steer=0;
+    // Направленное управление (Э14): вектор стика или клавиш задаёт желаемый
+    // курс, корпус плавно доворачивается к нему на любой угол (4.5 рад/с).
+    // В мёртвой зоне танк стоит, курс сохраняется. Если цель почти напротив
+    // (>135°) — задний ход без разворота: орудие остаётся на цели.
+    let dirX=0,dirY=0;
     if(this.stunTimer<=0){
-      if(IS_TOUCH&&this.id===0){ throttle=-mobileMoveY; steer=mobileMoveX; }
+      if(this.id===0&&mobileMoveTouch!==null){ dirX=mobileMoveX; dirY=mobileMoveY; }
       else {
-        if(this.input.up)throttle+=1;
-        if(this.input.down)throttle-=1;
-        if(this.input.left)steer-=1;
-        if(this.input.right)steer+=1;
+        if(this.input.up)dirY-=1;
+        if(this.input.down)dirY+=1;
+        if(this.input.left)dirX-=1;
+        if(this.input.right)dirX+=1;
       }
     }
-    throttle=clamp(throttle,-1,1); steer=clamp(steer,-1,1);
+    // Длина вектора 0..1 (стик) задаёт скорость; клавиши всегда дают 1.
+    const moveMag=Math.min(1,Math.hypot(dirX,dirY));
     const px0=this.x, py0=this.y;
-    if(steer!==0)this.bodyAngle+=steer*BODY_TURN_RATE*dt;
-    if(throttle!==0){
-      const rev=throttle<0?REVERSE_SPEED_FACTOR:1;
-      const sp=this.baseSpeed*rev*throttle*dt;
+    if(moveMag>0){
+      const want=Math.atan2(dirY,dirX);
+      const da=Math.atan2(Math.sin(want-this.bodyAngle),Math.cos(want-this.bodyAngle));
+      let speed=this.baseSpeed*moveMag;
+      if(Math.abs(da)>=BACKWARD_ANGLE-1e-9){
+        speed=-speed*REVERSE_SPEED_FACTOR;
+      } else {
+        // Шаг ограничен и углом до цели, и скоростью доворота — без рывков.
+        const step=Math.min(Math.abs(da),BODY_TURN_RATE*dt);
+        this.bodyAngle+=Math.sign(da)*step;
+      }
+      const sp=speed*dt;
       const nx=this.x+Math.cos(this.bodyAngle)*sp,ny=this.y+Math.sin(this.bodyAngle)*sp;
       if(!this.collidesAny(nx,ny)){ this.x=nx; this.y=ny; }
       else { if(!this.collidesAny(nx,this.y))this.x=nx; if(!this.collidesAny(this.x,ny))this.y=ny; }
@@ -6606,6 +6622,7 @@ function renderControls(){
   html+=bindRow('p1','right',t('ctrl_right'),keyCfg.p1.right,'key');
   html+=bindRow('p1','fire',t('ctrl_fire'),keyCfg.p1.fire,'key');
   html+=`</div>`;
+  html+=`<div class="ctrl-hint">${t('ctrlHint')}</div>`;
   UI.controlsList.innerHTML=html;
   UI.controlsList.querySelectorAll('.ctrl-row').forEach(row=>{
     row.addEventListener('click',()=>{
@@ -7524,6 +7541,7 @@ const FORCE_TOUCH = /[?&]touch=1(?:&|$)/.test(location.search);
 const IS_TOUCH = FORCE_TOUCH || matchMedia('(pointer: coarse) and (hover: none)').matches;
 /* ================= MOBILE TOUCH ================= */
 let mobileMoveX=0, mobileMoveY=0;
+const MOBILE_STICK_RADIUS=52, MOBILE_STICK_DEADZONE=15;
 let mobileMoveTouch=null, mobileFireTouch=null, mobileEdgeVibrated=false, mobileFireAlpha=0;
 let MOBILE_MOVE_CENTER={x:0,y:0};
 let MOBILE_FIRE_CENTER={x:0,y:0};
@@ -7565,8 +7583,10 @@ function mobileVibrate(pattern){
 }
 function mobileSetMove(pt){
   const dx=pt.x-MOBILE_MOVE_CENTER.x,dy=pt.y-MOBILE_MOVE_CENTER.y,len=Math.hypot(dx,dy);
-  if(len<15){ mobileMoveX=0; mobileMoveY=0; return; }
-  mobileMoveX=dx/len; mobileMoveY=dy/len;
+  if(len<MOBILE_STICK_DEADZONE){ mobileMoveX=0; mobileMoveY=0; return; }
+  // Вектор хранится длиной 0…1: направление задаёт курс, длина — скорость.
+  const mag=Math.min(1,(len-MOBILE_STICK_DEADZONE)/(MOBILE_STICK_RADIUS-MOBILE_STICK_DEADZONE));
+  mobileMoveX=dx/len*mag; mobileMoveY=dy/len*mag;
   if(len>80&&!mobileEdgeVibrated){ mobileVibrate(5); mobileEdgeVibrated=true; }
 }
 function mobileAbilityCenters(){
@@ -7675,7 +7695,7 @@ function drawMobileUI(){
   uiCtx.clearRect(0,0,overlayW,overlayH);
   syncOverlayPointer();
   if(shopOpen||gamePaused||levelCompleteOpen||adPlaying)return;
-  const mdx=mobileMoveX*52,mdy=mobileMoveY*52;
+  const mdx=mobileMoveX*MOBILE_STICK_RADIUS,mdy=mobileMoveY*MOBILE_STICK_RADIUS;
   drawMobileStick(MOBILE_MOVE_CENTER,{x:MOBILE_MOVE_CENTER.x+(mobileMoveTouch===null?0:mdx),y:MOBILE_MOVE_CENTER.y+(mobileMoveTouch===null?0:mdy)});
   const cx=MOBILE_FIRE_CENTER.x,cy=MOBILE_FIRE_CENTER.y;
   uiCtx.save();
@@ -9658,40 +9678,101 @@ function runSelfTest(){
   add(Math.abs(tbBack.turretX-(tbBack.x-TRAIN_CAR_OFFSET))<0.01&&tbBack.turretX<tbBack.x,'бронепоезд: задний ход — спрайт не зеркалится, башня остаётся на вагоне');
   players=bakPlayers;
 
-  // 10. Управление Э9: танковые клавиши, реверс без разворота, курс в корпусе.
-  // Проба на id=1, чтобы не зависеть от тач-режима (у id=0 джойстик).
+  // 10. Управление Э14: направление стика/клавиш задаёт курс, корпус плавно
+  // доворачивается на любой угол, цель за 135° — задний ход без разворота.
   const bakEnemiesCtrl=enemies, bakPlayersCtrl=players;
   enemies=[]; players=[];
-  const turnProbe=new Tank(1,W/2,H/2,'#fff');
-  turnProbe.bodyAngle=0; turnProbe.invincible=0; turnProbe.input.left=true;
-  for(let i=0;i<60;i++)turnProbe.update(1);
-  const turned=Math.abs(turnProbe.bodyAngle);
-  add(Math.abs(turned-3.2)<0.15,'управление: A за 1 с поворачивает корпус на '+turned.toFixed(2)+' рад (~3.2)');
 
-  // Свободная площадка: танк и дуга W+A (радиус ~19 px) помещаются целиком.
+  // 10а. Скорость доворота: стик вправо (цель 0°), корпус смотрит вверх.
+  const rateProbe=new Tank(0,W/2,H/2,'#fff');
+  rateProbe.bodyAngle=-Math.PI/2; rateProbe.invincible=0;
+  mobileMoveTouch=1; mobileMoveX=1; mobileMoveY=0;
+  let rateMaxStep=0, ratePrev=rateProbe.bodyAngle;
+  for(let i=0;i<10;i++){
+    rateProbe.update(1);
+    const st=Math.abs(Math.atan2(Math.sin(rateProbe.bodyAngle-ratePrev),Math.cos(rateProbe.bodyAngle-ratePrev)));
+    if(st>rateMaxStep)rateMaxStep=st;
+    ratePrev=rateProbe.bodyAngle;
+  }
+  const ratePerSec=rateMaxStep*60;
+  add(Math.abs(ratePerSec-4.5)<0.1&&Math.abs(rateProbe.bodyAngle-(0.75-Math.PI/2))<1e-6,
+    'управление: стик вправо — доворот '+rateMaxStep.toFixed(4)+' рад/кадр = '+ratePerSec.toFixed(2)+' рад/с (ждали 4.5)');
+
+  // 10б. 8 направлений стика: плавный ход к цели без скачков на оси.
+  // 135°…225° от курса — задний ход, курс не меняется.
+  let dirOk=true, dirMsg='';
+  const maxStepAllowed=BODY_TURN_RATE+1e-9;
+  for(let k=0;k<8;k++){
+    const want=k*Math.PI/4;
+    const tp=new Tank(0,W/2,H/2,'#fff');
+    tp.bodyAngle=0; tp.invincible=0;
+    mobileMoveTouch=1; mobileMoveX=Math.cos(want); mobileMoveY=Math.sin(want);
+    let prev=tp.bodyAngle, maxStep=0;
+    for(let f=0;f<60;f++){
+      tp.update(1);
+      const st=Math.abs(Math.atan2(Math.sin(tp.bodyAngle-prev),Math.cos(tp.bodyAngle-prev)));
+      if(st>maxStep)maxStep=st;
+      prev=tp.bodyAngle;
+    }
+    const rest=Math.atan2(Math.sin(want-tp.bodyAngle),Math.cos(want-tp.bodyAngle));
+    if(k===3||k===4||k===5){
+      if(Math.abs(tp.bodyAngle)>1e-9){ dirOk=false; dirMsg='направление '+k*45+'°: курс изменился при заднем ходе'; }
+    } else if(Math.abs(rest)>2*Math.PI/180){
+      dirOk=false; dirMsg='направление '+k*45+'°: курс '+ (tp.bodyAngle*180/Math.PI).toFixed(1)+'°, цель '+k*45+'°';
+    } else if(maxStep>maxStepAllowed){
+      dirOk=false; dirMsg='направление '+k*45+'°: скачок '+maxStep.toFixed(3)+' рад за кадр';
+    }
+  }
+  add(dirOk,'управление: 8 направлений стика — плавный доворот, без скачков на 0/90/180/270'+(dirMsg?' ('+dirMsg+')':''));
+  mobileMoveTouch=null; mobileMoveX=0; mobileMoveY=0;
+
+  // Свободная площадка: танк, дуга W+D и задний ход помещаются целиком.
   let ctrlSpot=null;
   for(let j=4;j<ROWS-4&&!ctrlSpot;j++)for(let i=4;i<COLS-4;i++){
     const px=i*TILE_SIZE+TILE_SIZE/2, py=j*TILE_SIZE+TILE_SIZE/2;
-    let free=!collidesWithTiles(px,py,20)&&!collidesWithTiles(px-50,py,20)&&!collidesWithTiles(px+50,py,20);
+    let free=!collidesWithTiles(px,py,20)&&!collidesWithTiles(px-50,py,20)&&!collidesWithTiles(px+50,py,20)&&
+      !collidesWithTiles(px,py-50,20)&&!collidesWithTiles(px,py+50,20);
     for(let a=0;a<Math.PI*2&&free;a+=Math.PI/8)free=!collidesWithTiles(px+Math.cos(a)*55,py+Math.sin(a)*55,20);
     if(free){ ctrlSpot={x:px,y:py}; break; }
   }
   let revOk=false, revMsg='нет свободной площадки для пробы';
   if(ctrlSpot){
+    // S при курсе вверх — задний ход: курс сохраняется, танк едет кормой вперёд.
     const rev=new Tank(1,ctrlSpot.x,ctrlSpot.y,'#fff');
-    rev.bodyAngle=0; rev.invincible=0; rev.input.down=true;
-    const rx0=rev.x, ra0=rev.bodyAngle;
+    rev.bodyAngle=-Math.PI/2; rev.invincible=0; rev.input.down=true;
+    const ry0=rev.y, ra0=rev.bodyAngle;
     for(let i=0;i<60;i++)rev.update(1);
-    const movedBack=rx0-rev.x;
-    revOk=(rev.bodyAngle===ra0)&&movedBack>10;
-    revMsg='S за 1 с: курс '+(rev.bodyAngle===ra0?'не изменился':'ИЗМЕНИЛСЯ')+', назад '+movedBack.toFixed(1)+' px (ждали ~39)';
-    // W+A: едет по дуге, корпус поворачивает вместе с ходом.
-    const arc=new Tank(1,ctrlSpot.x,ctrlSpot.y,'#fff');
-    arc.bodyAngle=0; arc.invincible=0; arc.input.up=true; arc.input.right=true;
-    const ax0=arc.x, ay0=arc.y;
-    for(let i=0;i<60;i++)arc.update(1);
-    const arcMoved=Math.hypot(arc.x-ax0,arc.y-ay0);
-    add(Math.abs(arc.bodyAngle-3.2)<0.15&&arcMoved>5,'управление: W+A за 1 с — дуга, поворот '+arc.bodyAngle.toFixed(2)+' рад, путь '+arcMoved.toFixed(1)+' px');
+    const movedBack=rev.y-ry0;
+    revOk=(Math.abs(rev.bodyAngle-ra0)<1e-12)&&movedBack>10;
+    revMsg='S за 1 с: курс '+(Math.abs(rev.bodyAngle-ra0)<1e-12?'не изменился':'ИЗМЕНИЛСЯ')+', назад '+movedBack.toFixed(1)+' px (ждали ~39)';
+
+    // W+D: цель 45° вправо от вертикали, корпус доворачивается и едет вперёд.
+    const diag=new Tank(1,ctrlSpot.x,ctrlSpot.y,'#fff');
+    diag.bodyAngle=-Math.PI/2; diag.invincible=0; diag.input.up=true; diag.input.right=true;
+    const dx0=diag.x, dy0=diag.y;
+    for(let i=0;i<60;i++)diag.update(1);
+    const diagMoved=Math.hypot(diag.x-dx0,diag.y-dy0);
+    add(Math.abs(diag.bodyAngle+Math.PI/4)<2*Math.PI/180&&diag.x>dx0&&diag.y<dy0&&diagMoved>10,
+      'управление: W+D за 1 с — курс '+ (diag.bodyAngle*180/Math.PI).toFixed(1)+'° (ждали -45°), путь '+diagMoved.toFixed(1)+' px');
+
+    // D: цель 90° вправо, корпус ровно на 90° (0 рад).
+    const rightTurn=new Tank(1,ctrlSpot.x,ctrlSpot.y,'#fff');
+    rightTurn.bodyAngle=-Math.PI/2; rightTurn.invincible=0; rightTurn.input.right=true;
+    for(let i=0;i<60;i++)rightTurn.update(1);
+    add(Math.abs(rightTurn.bodyAngle)<2*Math.PI/180&&rightTurn.x>ctrlSpot.x,
+      'управление: D за 1 с — курс '+ (rightTurn.bodyAngle*180/Math.PI).toFixed(1)+'° (ждали 0°)');
+
+    // Стик 45°: корпус ровно на 45°, танк едет по текущему курсу, доворачивая.
+    const stickDiag=new Tank(0,ctrlSpot.x,ctrlSpot.y,'#fff');
+    stickDiag.bodyAngle=0; stickDiag.invincible=0;
+    mobileMoveTouch=1;
+    mobileMoveX=Math.cos(-Math.PI/4); mobileMoveY=Math.sin(-Math.PI/4);
+    const sx0=stickDiag.x, sy0=stickDiag.y;
+    for(let i=0;i<60;i++)stickDiag.update(1);
+    const stickMoved=Math.hypot(stickDiag.x-sx0,stickDiag.y-sy0);
+    add(Math.abs(stickDiag.bodyAngle+Math.PI/4)<2*Math.PI/180&&stickMoved>10&&stickDiag.x>sx0&&stickDiag.y<sy0,
+      'управление: стик на 45° — курс '+ (stickDiag.bodyAngle*180/Math.PI).toFixed(1)+'° (допуск 2°), путь '+stickMoved.toFixed(1)+' px');
+    mobileMoveTouch=null; mobileMoveX=0; mobileMoveY=0;
   }
   add(revOk,'управление: '+revMsg);
   // Курс не привязан к вектору ввода: после реверса стрельба идёт по bodyAngle.
@@ -9751,7 +9832,7 @@ function runSelfTest(){
     const eBul2=new Bullet(250,300,0,6,20,'enemy',0,1,false,0,180,false);
     for(let k=0;k<20&&eBul2.life>0;k++)eBul2.update(1);
     add(eBul2.life>0&&eBul2.x>300,'остов: пуля врага тоже пролетает');
-    const wallT=new Tank(1,230,300,'#fff'); wallT.bodyAngle=0; wallT.invincible=0; wallT.input.up=true;
+    const wallT=new Tank(1,230,300,'#fff'); wallT.bodyAngle=0; wallT.invincible=0; wallT.input.right=true;
     players=[wallT];
     for(let i=0;i<80;i++)wallT.update(1);
     add(wallT.x>305,'остов: не блокирует танк игрока (проезжает сквозь)');
