@@ -80,10 +80,17 @@ p,span,div,label,b{font-family:inherit}
 /* Э11: на Пикабу «Поддержка» и «Оценить» скрыты (нет адресов, внешние ссылки нельзя). */
 body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 /* Ежедневная награда — обычная кнопка хаба (.cmBtn), стоит в общем ряду.
-   Свой стиль нужен только для бейджа доступности и гейта до 3-го сектора. */
-#dailyBtn{position:relative;justify-content:center;align-items:center}
+   Свой стиль нужен только для бейджа доступности и гейта до 3-го сектора.
+   Подпись короткая («Награда дня»), в одну строку; если локаль длиннее —
+   текст обрезается многоточием внутри span, а не вылезает из кнопки. */
+#dailyBtn{position:relative;justify-content:center;align-items:center;padding:0 6px;
+  white-space:nowrap;overflow:visible}
+#dailyBtn>span{display:block;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #dailyBtn,#dailyPanel{display:none!important}
-#dailyBtn.ready::after{content:'';position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:var(--gold);border:1px solid rgba(43,47,38,.7);box-shadow:0 0 0 2px rgba(245,239,224,.92)}
+/* Бейдж доступности — золотая точка на кромке в правом верхнем углу кнопки.
+   ::after позиционируется от padding-box, а рамка-арт 9-slice занимает 14 px:
+   отрицательный offset выносит точку на кромку, текст (отступ 14 px) она не задевает. */
+#dailyBtn.ready::after{content:'';position:absolute;top:-11px;right:-11px;width:9px;height:9px;border-radius:50%;background:var(--gold);border:1px solid rgba(43,47,38,.7);box-shadow:0 0 0 2px rgba(245,239,224,.92);z-index:2}
 @keyframes pulse{from{transform:scale(0.92);opacity:0.75}to{transform:scale(1.12);opacity:1}}
 /* ---- HUD в бою: цвета в палитре, геометрию Э7 не трогаем ---- */
 #ui{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;justify-content:center;pointer-events:none;font-size:var(--fs-cap);z-index:10;gap:6px;max-width:98vw}
@@ -132,6 +139,38 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
   #fireBtn .ico{width:27px;height:27px}
   #fireBtn .lbl{font-size:9px}
 }
+/* ---- Способности (Э3б): крупные кнопки 64 px, на узких экранах 60 px.
+   На телефоне те же размеры и состояния рисуются на canvas (drawMobileUI),
+   на десктопе — этот DOM-бар. */
+#abilityBar{position:absolute;right:14px;bottom:14px;display:none;gap:10px;z-index:36;pointer-events:auto}
+.abBtn{position:relative;flex:0 0 auto;width:64px;height:64px;padding:0;border-radius:50%;
+  border:3px solid var(--ink);background:var(--paper) url('assets/ui-kit/panel-parchment@2x.png') center/cover no-repeat;
+  color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  box-shadow:inset 0 0 0 3px var(--gold),0 3px 0 rgba(43,47,38,.35),0 0 10px rgba(224,184,0,.35);
+  transition:transform .08s ease,box-shadow .12s ease,opacity .12s ease}
+@media (max-width:380px){.abBtn{width:60px;height:60px}}
+.abBtn .abKey{position:absolute;top:2px;left:6px;font-size:10px;font-weight:800;line-height:1.1;color:var(--ink);z-index:2}
+.abBtn .abIco{display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding-top:4px;position:relative;z-index:1}
+.abBtn .abIco svg{width:30px;height:30px}
+@media (max-width:380px){.abBtn .abIco svg{width:28px;height:28px}}
+.abBtn .abMask{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(43,47,38,.45);pointer-events:none;z-index:2}
+.abBtn .abSec{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+  font:800 19px/1 Arial,sans-serif;color:#7E6000;text-shadow:0 1px 0 var(--paper),0 0 3px var(--paper);pointer-events:none;z-index:3}
+/* Доступна: заметная золотая подсветка по кромке + мягкий свет. */
+.abBtn.ab-ready{box-shadow:inset 0 0 0 3px var(--gold),0 3px 0 rgba(43,47,38,.35),0 0 18px rgba(224,184,0,.9)}
+/* Кулдаун: приглушена, маска снизу + цифра и дуга (canvas/DOM). */
+.abBtn.cd{opacity:.7}
+.abBtn.cd .abIco{opacity:.7}
+.abBtn:active{transform:translateY(2px)}
+/* Первое появление способности: мигает, как кнопка магазина, пока не нажмут
+   (не дольше ABILITY_TIP_MS = 8 с). */
+.abBtn.flash{animation:abFlash .9s ease-in-out infinite}
+.abBtn.ab-tip{box-shadow:inset 0 0 0 3px var(--gold),0 3px 0 rgba(43,47,38,.35),0 0 20px rgba(224,184,0,.95)}
+@keyframes abFlash{
+  0%,100%{transform:scale(1);box-shadow:inset 0 0 0 3px var(--gold),0 3px 0 rgba(43,47,38,.35),0 0 8px rgba(224,184,0,.55)}
+  50%{transform:scale(1.08);box-shadow:inset 0 0 0 3px var(--gold),0 3px 0 rgba(43,47,38,.25),0 0 24px rgba(224,184,0,1)}
+}
+@media (prefers-reduced-motion: reduce){.abBtn.flash{animation:none}}
 #bossWarning{position:absolute;top:38%;left:50%;transform:translate(-50%,-50%);color:var(--rust);font-size:clamp(28px,7vw,48px);font-weight:800;letter-spacing:2px;text-shadow:0 2px 0 var(--paper);display:none;pointer-events:none;z-index:25;animation:pulseB .8s infinite alternate}
 @keyframes pulseB{from{opacity:.6;transform:translate(-50%,-50%) scale(.94)}to{opacity:1;transform:translate(-50%,-50%) scale(1.06)}}
 /* ---- магазин: один экран на бумажных панелях UI-кита ---- */
@@ -615,7 +654,9 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 .cmBtn:active{transform:translateY(2px);box-shadow:var(--shadow-press)}
 .cmBtn.primary{grid-column:1/-1;background:linear-gradient(180deg,#56743B,var(--khaki-dark));border-color:var(--khaki-deep);color:var(--paper);box-shadow:0 4px 0 rgba(43,47,38,.25);padding:12px}
 .cmBtn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
-#dailyBtn{min-width:0}
+/* Подпись ежедневки в ряду хаба: 13 px на широких экранах (запись на две
+   строки не нужна), 12 px — на узких (см. медиазапрос ниже). */
+#cmHub #dailyBtn{min-width:0;font-size:13px}
 @media(min-width:820px){
   #cmHub{grid-template-columns:repeat(3,minmax(0,1fr));max-width:760px;padding-bottom:16px}
   .cmBtn.primary{grid-column:1/-1}
@@ -624,11 +665,11 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
   .cmDot.fb{font-size:24px}
 }
 /* Широкий экран: хаб в один ряд. Пока ежедневка закрыта (секторы 1–2),
-   ряд из 6 кнопок; с 3-го сектора добавляется 7-я, и колонки пересчитываются
-   под её длинную подпись, чтобы nowrap-текст не обрезался. */
+   ряд из 6 кнопок; с 3-го сектора добавляется 7-я. Колонка ежедневки —
+   обычной ширины (подпись короткая), чтобы ряд выглядел ровно. */
 @media(min-width:1140px){
   #cmHub{grid-template-columns:1.3fr repeat(5,minmax(0,1fr));max-width:1120px}
-  #cmHub.has-daily{grid-template-columns:minmax(0,1.25fr) minmax(0,.85fr) minmax(0,.95fr) minmax(0,1.1fr) minmax(0,1.3fr) minmax(0,.95fr) minmax(0,1.5fr);max-width:1180px}
+  #cmHub.has-daily{grid-template-columns:minmax(0,1.25fr) minmax(0,.85fr) minmax(0,.95fr) minmax(0,1.1fr) minmax(0,1.3fr) minmax(0,.95fr) minmax(0,.95fr);max-width:1180px}
   .cmBtn.primary{grid-column:auto}
 }
 @media(max-width:400px){
@@ -1206,8 +1247,8 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
   .set-tabs .tab{padding:0 6px;font-size:12px}
   .daily-cell{padding:2px 0}
   #cmHub .cmBtn{padding:0 8px;font-size:13px}
-  /* Ежедневка: длинная подпись в половинной колонке 360 — 12 px и узкие поля,
-     бейдж-точка в углу, чтобы не наезжать на текст. */
+  /* Ежедневка: короткая подпись в половинной колонке 360 — 12 px и узкие поля,
+     бейдж-точка в углу кнопки на кромке, чтобы не наезжать на текст. */
   #cmHub #dailyBtn{padding:0 4px !important;font-size:12px}
 }
 
@@ -1560,7 +1601,7 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
     <button id="achBtn" class="cmBtn" data-i18n="achBtn">Достижения</button>
     <button id="buyCoinsBtn" class="cmBtn" data-i18n="buyCoinsBtn">Купить монеты</button>
     <button id="supportBtn" class="cmBtn" data-i18n="supportBtn">Поддержка</button>
-    <button class="cmBtn" id="dailyBtn" style="display:none" data-i18n="dailyBtn">Ежедневная награда</button>
+    <button class="cmBtn" id="dailyBtn" style="display:none"><span data-i18n="dailyBtn">Награда дня</span></button>
   </div>
   <div id="cmCard" role="dialog" aria-modal="true" aria-labelledby="cmCardTitle">
     <div class="cmCardBox">
@@ -2151,7 +2192,7 @@ ach_b1:'Без царапины', ach_b1_d:'Босс без потери жиз�
 ach_b2:'Охотник на бронепоезда', ach_b2_d:'10 боссов',
 ach_w1:'Арсенал', ach_w1_d:'Все 6 пушек куплены',
 ach_n1:'Круг второй', ach_n1_d:'Забег+ пройден',
-dailyBtn:'Ежедневная награда', dailyTitle:'ЕЖЕДНЕВНАЯ НАГРАДА',
+dailyBtn:'Награда дня', dailyTitle:'ЕЖЕДНЕВНАЯ НАГРАДА',
 claimDaily:'ЗАБРАТЬ', dailyClaimed:'УЖЕ ЗАБРАНО', dayLbl:'День',
 cratesLbl:'Грузы', bonus_shield:'Щит 5 с', bonus_fury:'Ярость 8 с', bonus_boost:'Ускорение 10 с',
 bonus_health:'Ремонт +25', bonus_freeze:'Заморозка 4 с', bonus_bomb:'Бомба', bonus_coins:'+150',
@@ -3758,7 +3799,7 @@ let metaCoins=0;
 // Кампания v2: звёзды по секторам, текущий сектор, забег+ и реликвии забега.
 let stars={}, sector=1, ngPlus=0, relicsRun=[];
 let playingSector=1, mapFocus=-1;
-let save={tutorialDone:false,pendingBonus:0,money:0,lastFreeBonusDay:'',seenIntro:false,seenFinale:false,showScenes:true,seenEnemies:{artillery:false,spook:false,pt:false,fast:false,flanker:false,boss:false,heavy:false},seenDeathTip:false,seenBossTip:false,seenRicochetTip:false,seenControlTip:false,purchasedWeapons:{},removeAds:false,abilities:{owned:[],slots:[null,null]},journal:{}};
+let save={tutorialDone:false,pendingBonus:0,money:0,lastFreeBonusDay:'',seenIntro:false,seenFinale:false,showScenes:true,seenEnemies:{artillery:false,spook:false,pt:false,fast:false,flanker:false,boss:false,heavy:false},seenDeathTip:false,seenBossTip:false,seenRicochetTip:false,seenControlTip:false,seenAbilityTip:{},purchasedWeapons:{},removeAds:false,abilities:{owned:[],slots:[null,null]},journal:{}};
 let savedRun=null;
 let gamepadCooldown=0;
 let _uiTick=0;
@@ -5176,6 +5217,10 @@ function activateAbility(slot){
   if(abilityCd[slot]>0)return false;
   const def=getAbilityDef(id); if(!def||def.cd<=0)return false;
   abilityCd[slot]=def.cd;
+  // Нажали — подсказка-мигание больше не нужна и в сейве помечается seen.
+  markAbilityTipSeen(id);
+  abilityTipStart[slot]=0;
+  if(abilityTipTimer[slot]){ clearTimeout(abilityTipTimer[slot]); abilityTipTimer[slot]=0; }
   if(id==='dash'){
     p.ab.dash=0.8;
     for(let k=0;k<12;k++)particles.push(new Particle(p.x,p.y,3,'#ffe680',0.35));
@@ -5209,21 +5254,63 @@ const ABILITY_SVG={
   repair:'<path d="M12 5v14M5 12h14"/>',
   mines:'<circle cx="7" cy="16" r="2.4"/><circle cx="15" cy="17" r="2.4"/><circle cx="12" cy="8" r="2.4"/>'
 };
+/* Кнопка способности: 64 px, на узких экранах (≤380) — 60 px. Один размер
+   для canvas-кнопок телефона и DOM-бара десктопа, чтобы HUD не «прыгал». */
+const ABILITY_BTN_SIZE=64, ABILITY_BTN_SIZE_NARROW=60;
+function abilityBtnDiameter(w){ return (Number(w)||window.innerWidth||0)<=380?ABILITY_BTN_SIZE_NARROW:ABILITY_BTN_SIZE; }
+/* Мигание при первом появлении способности: как flash у кнопки магазина,
+   не дольше 8 с, один раз на способность (флаг в сейве). */
+const ABILITY_TIP_MS=8000;
+let abilityTipStart=[0,0], abilityTipId=[null,null], abilityTipTimer=[0,0];
+function nowMs(){ return (typeof performance!=='undefined'&&performance.now)?performance.now():Date.now(); }
+function shouldBlinkAbility(id,seenMap){ return !!id && !(seenMap&&seenMap[id]); }
+function markAbilityTipSeen(id){
+  if(!id)return false;
+  if(!save.seenAbilityTip||typeof save.seenAbilityTip!=='object')save.seenAbilityTip={};
+  if(save.seenAbilityTip[id])return false;
+  save.seenAbilityTip[id]=true;
+  try{ saveAll(); }catch(e){}
+  return true;
+}
+function abilityTipActive(i,id,now){
+  if(abilityTipId[i]!==id){
+    abilityTipId[i]=id;
+    if(abilityTipTimer[i]){ clearTimeout(abilityTipTimer[i]); abilityTipTimer[i]=0; }
+    abilityTipStart[i]=shouldBlinkAbility(id,save.seenAbilityTip)?now:0;
+    if(abilityTipStart[i]){
+      // Страховка для DOM-бара: окно мигания закрывается само и больше не вернётся.
+      abilityTipTimer[i]=setTimeout(()=>{
+        const cur=abilityTipId[i];
+        abilityTipStart[i]=0; abilityTipTimer[i]=0;
+        markAbilityTipSeen(cur);
+        const bar=document.getElementById('abilityBar');
+        const btn=bar&&bar.children[i];
+        if(btn)btn.classList.remove('flash','ab-tip');
+      },ABILITY_TIP_MS);
+    }
+  }
+  if(abilityTipStart[i]&&now-abilityTipStart[i]>=ABILITY_TIP_MS){
+    abilityTipStart[i]=0;
+    markAbilityTipSeen(id);
+  }
+  return abilityTipStart[i]>0;
+}
 function abilitySvg(id){
   const body=ABILITY_SVG[id]||ABILITY_SVG.repair;
-  return '<svg viewBox="0 0 24 24" fill="none" stroke="#2B2F26" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:22px;height:22px">'+body+'</svg>';
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="#2B2F26" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+body+'</svg>';
 }
 function ensureAbilityBar(){
   let bar=document.getElementById('abilityBar');
   if(bar)return bar;
   bar=document.createElement('div');
   bar.id='abilityBar';
-  bar.style.cssText='position:absolute;right:14px;bottom:14px;display:none;gap:8px;z-index:36;pointer-events:auto';
   for(let i=0;i<2;i++){
     const btn=document.createElement('button');
-    btn.type='button'; btn.dataset.slot=String(i); btn.setAttribute('aria-label',i===0?'Q':'E');
-    btn.style.cssText='position:relative;width:44px;height:44px;padding:0;border-radius:50%;border:2px solid #2B2F26;background:#E8DCC0 url("assets/ui-kit/panel-parchment@2x.png") center/cover no-repeat;color:#2B2F26;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px #E0B800,0 3px 0 rgba(43,47,38,.35);overflow:hidden';
-    btn.innerHTML='<span class="abKey" style="position:absolute;top:0;left:4px;font-size:9px;font-weight:700;color:#2B2F26;line-height:1.2;text-shadow:none;z-index:2">'+(i===0?'Q':'E')+'</span><span class="abIco" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding-top:6px"></span><span class="abMask" style="position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(43,47,38,.5);pointer-events:none"></span><span class="abSec" style="position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#2B2F26;text-shadow:0 1px 0 rgba(245,239,224,.65);pointer-events:none"></span>';
+    btn.type='button'; btn.className='abBtn'; btn.dataset.slot=String(i); btn.setAttribute('aria-label',i===0?'Q':'E');
+    btn.innerHTML='<span class="abKey">'+(i===0?'Q':'E')+'</span>'+
+      '<span class="abIco"></span>'+
+      '<span class="abMask"></span>'+
+      '<span class="abSec"></span>';
     btn.addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation(); activateAbility(i); });
     bar.appendChild(btn);
   }
@@ -5234,11 +5321,17 @@ function ensureAbilityBar(){
 function updateAbilityBar(){
   const bar=ensureAbilityBar();
   const slots=abilitySlots();
+  const now=nowMs();
+  const inBattle=gameRunning&&!levelCompleteOpen&&!adPlaying&&!shopOpen;
   let shown=0;
   for(let i=0;i<2;i++){
     const btn=bar.children[i];
     const id=slots[i], def=id?getAbilityDef(id):null;
-    if(!def){ btn.style.display='none'; continue; }
+    if(!def){
+      btn.style.display='none';
+      btn.classList.remove('flash','ab-tip','ab-ready','cd');
+      continue;
+    }
     shown++;
     btn.style.display=IS_TOUCH?'none':'flex';
     btn.querySelector('.abIco').innerHTML=abilitySvg(id);
@@ -5247,10 +5340,13 @@ function updateAbilityBar(){
     const sec=btn.querySelector('.abSec');
     sec.style.display=left>0?'flex':'none';
     sec.textContent=left>0?String(Math.ceil(left)):'';
-    btn.style.opacity=left>0?0.72:1;
+    const blink=inBattle&&abilityTipActive(i,id,now);
+    btn.classList.toggle('cd',left>0);
+    btn.classList.toggle('ab-ready',left<=0);
+    btn.classList.toggle('flash',blink&&!isPerfLite());
+    btn.classList.toggle('ab-tip',blink&&isPerfLite());
     btn.title=t('ab_'+id)+' · '+t('abCd')+' '+def.cd;
   }
-  const inBattle=gameRunning&&!levelCompleteOpen&&!adPlaying&&!shopOpen;
   bar.style.display=(shown>0&&!IS_TOUCH&&inBattle)?'flex':'none';
 }
 function drawAbilityGlyph(c,id,x,y,s,color){
@@ -7981,6 +8077,14 @@ function normalizeSaveBoolMap(src){
   }
   return out;
 }
+// Подсказка-мигание способности: флаг на каждый id, чтобы мигала один раз.
+function normalizeSaveAbilityTips(src){
+  const out={};
+  if(src&&typeof src==='object'){
+    for(const id of ABILITY_IDS)if(src[id]===true)out[id]=true;
+  }
+  return out;
+}
 function normalizeSaveStats(src){
   const out={weaponKills:{...SAVE_STATS_DEFAULTS.weaponKills}};
   const s=(src&&typeof src==='object')?src:{};
@@ -8093,7 +8197,8 @@ function buildSaveV2(){
       seenDeathTip:!!save.seenDeathTip,
       seenBossTip:!!save.seenBossTip,
       seenRicochetTip:!!save.seenRicochetTip,
-      seenControlTip:!!save.seenControlTip
+      seenControlTip:!!save.seenControlTip,
+      seenAbilityTip:normalizeSaveAbilityTips(save.seenAbilityTip)
     },
     daily:{lastClaim:Math.max(0,Math.floor(saveNum(daily.lastClaim,0))),streak:Math.max(0,Math.floor(saveNum(daily.streak,0)))},
     savedRun:savedRun?{...savedRun}:null,
@@ -8125,6 +8230,8 @@ function migrateSave(raw){
   const seenEnemies={};
   for(const k of ['artillery','spook','pt','fast','flanker','boss','heavy'])seenEnemies[k]=seenSrc[k]===true;
   const dailySrc=(src.daily&&typeof src.daily==='object')?src.daily:{};
+  const tipsSrc=(tutSrc.seenAbilityTip&&typeof tutSrc.seenAbilityTip==='object')?tutSrc.seenAbilityTip:
+    ((src.seenAbilityTip&&typeof src.seenAbilityTip==='object')?src.seenAbilityTip:{});
   const controls=normalizeSaveControls(src.controls,src);
   const sectorOut=saveIntClamp(src.sector,1,10,1);
   return {
@@ -8151,7 +8258,8 @@ function migrateSave(raw){
       seenDeathTip:(tutSrc.seenDeathTip!==undefined?tutSrc.seenDeathTip===true:src.seenDeathTip===true),
       seenBossTip:(tutSrc.seenBossTip!==undefined?tutSrc.seenBossTip===true:src.seenBossTip===true),
       seenRicochetTip:(tutSrc.seenRicochetTip!==undefined?tutSrc.seenRicochetTip===true:src.seenRicochetTip===true),
-      seenControlTip:(tutSrc.seenControlTip!==undefined?tutSrc.seenControlTip===true:src.seenControlTip===true)
+      seenControlTip:(tutSrc.seenControlTip!==undefined?tutSrc.seenControlTip===true:src.seenControlTip===true),
+      seenAbilityTip:normalizeSaveAbilityTips(tipsSrc)
     },
     daily:{lastClaim:Math.max(0,Math.floor(saveNum(dailySrc.lastClaim,0))),streak:Math.max(0,Math.floor(saveNum(dailySrc.streak,0)))},
     savedRun:(src.savedRun&&typeof src.savedRun==='object')?{...src.savedRun}:null,
@@ -8197,6 +8305,7 @@ function applySaveV2(s){
   save.seenBossTip=tut.seenBossTip;
   save.seenRicochetTip=tut.seenRicochetTip;
   save.seenControlTip=tut.seenControlTip;
+  save.seenAbilityTip={...tut.seenAbilityTip};
   daily={...v2.daily};
   savedRun=v2.savedRun?JSON.parse(JSON.stringify(v2.savedRun)):null;
   save.pendingBonus=v2.pendingBonus;
@@ -8853,19 +8962,29 @@ function mobileSetMove(pt){
   if(len>80&&!mobileEdgeVibrated){ mobileVibrate(5); mobileEdgeVibrated=true; }
 }
 function mobileAbilityCenters(){
-  // Два круглых слота 54 px столбиком НАД кнопкой «Огонь», справа.
-  // В ландшафте сдвигаем столбик чуть левее, чтобы не залезть на иконки
-  // оружия у правого края; над огнём остаётся зазор.
+  // Кнопки способностей 64 px (≤380 — 60 px). В портрете — столбиком справа
+  // над «Огнём»; в горизонтали (640×360) столбик не помещается между верхними
+  // кнопками и «Огнём», поэтому там две кнопки в ряд над «Огнём».
   const cx=MOBILE_FIRE_CENTER.x, cy=MOBILE_FIRE_CENTER.y;
+  const R=abilityBtnDiameter(overlayW)/2;
+  const fireR=(overlayW<=380?76:84)/2;
+  const gap=8;
   const landscape=overlayW>overlayH;
-  const x=landscape?cx-46:cx;
-  return [{x,y:cy-72},{x,y:cy-134}];
+  if(landscape){
+    const y=cy-fireR-gap-R;
+    const dx=R*2+gap;
+    const both=!!abilitySlots()[0]&&!!abilitySlots()[1];
+    return [{x:both?cx-dx:cx,y},{x:cx,y}];
+  }
+  const y1=cy-fireR-gap-R;
+  return [{x:cx,y:y1},{x:cx,y:y1-(R*2+gap)}];
 }
 function mobileAbilityHit(pt){
   const centers=mobileAbilityCenters(), slots=abilitySlots();
+  const R=abilityBtnDiameter(overlayW)/2;
   for(let i=0;i<2;i++){
     if(!slots[i])continue;
-    if(Math.hypot(pt.x-centers[i].x,pt.y-centers[i].y)<=30)return i;
+    if(Math.hypot(pt.x-centers[i].x,pt.y-centers[i].y)<=R+2)return i;
   }
   return -1;
 }
@@ -8999,29 +9118,59 @@ function drawMobileUI(){
     if(selected){ uiCtx.strokeStyle='rgba(224,184,0,0.95)'; uiCtx.lineWidth=2; uiCtx.beginPath(); uiCtx.roundRect(wx-8,w.y-8,16,16,3); uiCtx.stroke(); }
     uiCtx.globalAlpha=owned?1:0.55; uiCtx.fillStyle=selected?'#F5EFE0':'#2B2F26'; uiCtx.fillText(String(i+1),wx,w.y); uiCtx.globalAlpha=1;
   }
-  // Активные способности: два круглых слота над «Огнём».
+  // Активные способности: крупные кнопки 64 px (60 px на ≤380) над «Огнём».
   const abSlots=abilitySlots(), abCenters=mobileAbilityCenters();
+  const abR=abilityBtnDiameter(overlayW)/2;
+  const tipNow=nowMs(), lite=isPerfLite();
   for(let i=0;i<2;i++){
     const id=abSlots[i]; if(!id)continue;
     const def=getAbilityDef(id); if(!def)continue;
-    const ac=abCenters[i], R=27, left=abilityCd[i]||0;
+    const ac=abCenters[i], left=abilityCd[i]||0;
+    const tip=abilityTipActive(i,id,tipNow);
+    // Мигание: пульс рамки и лёгкий «вдох» кнопки, в perf-lite — только подсветка.
+    const pulse=(tip&&!lite)?(0.5+0.5*Math.sin(tipNow/1000*Math.PI*2*1.15)):0;
+    const scale=(tip&&!lite)?(1+0.05*pulse):1;
     uiCtx.save();
-    uiCtx.globalAlpha=left>0?0.82:1;
-    uiCtx.fillStyle='#E8DCC0';
-    uiCtx.beginPath(); uiCtx.arc(ac.x,ac.y,R,0,Math.PI*2); uiCtx.fill();
-    uiCtx.strokeStyle='#2B2F26'; uiCtx.lineWidth=3; uiCtx.stroke();
-    uiCtx.strokeStyle='rgba(224,184,0,0.92)'; uiCtx.lineWidth=2;
-    uiCtx.beginPath(); uiCtx.arc(ac.x,ac.y,R-3,0,Math.PI*2); uiCtx.stroke();
+    uiCtx.translate(ac.x,ac.y);
+    uiCtx.scale(scale,scale);
+    // Доступна: золотое свечение вокруг; на кулдауне — приглушённое тело.
+    if(left<=0){
+      uiCtx.save();
+      uiCtx.shadowColor='rgba(224,184,0,'+(tip&&!lite?0.55+0.45*pulse:0.9)+')';
+      uiCtx.shadowBlur=tip&&!lite?10+14*pulse:15;
+      uiCtx.fillStyle='#FBF3D8';
+      uiCtx.beginPath(); uiCtx.arc(0,0,abR,0,Math.PI*2); uiCtx.fill();
+      uiCtx.restore();
+    }
+    if(tip){
+      uiCtx.strokeStyle='rgba(224,184,0,'+(lite?0.95:0.4+0.55*pulse)+')';
+      uiCtx.lineWidth=lite?4:4+2*pulse;
+      uiCtx.beginPath(); uiCtx.arc(0,0,abR+4+(lite?0:3*pulse),0,Math.PI*2); uiCtx.stroke();
+    }
+    // Тело: тёмная чернильная обводка + золотая кромка внутри.
+    const g=uiCtx.createRadialGradient(0,-abR*0.35,abR*0.15,0,0,abR);
+    if(left>0){ g.addColorStop(0,'#D9CFB6'); g.addColorStop(1,'#B9AD92'); }
+    else { g.addColorStop(0,'#FCF6E4'); g.addColorStop(1,'#E6D9BC'); }
+    uiCtx.globalAlpha=left>0?0.8:1;
+    uiCtx.fillStyle=g;
+    uiCtx.beginPath(); uiCtx.arc(0,0,abR,0,Math.PI*2); uiCtx.fill();
     uiCtx.globalAlpha=1;
+    uiCtx.strokeStyle='#2B2F26'; uiCtx.lineWidth=3.5;
+    uiCtx.beginPath(); uiCtx.arc(0,0,abR-1.5,0,Math.PI*2); uiCtx.stroke();
+    uiCtx.strokeStyle=left>0?'rgba(126,96,0,0.5)':'#E0B800'; uiCtx.lineWidth=3;
+    uiCtx.beginPath(); uiCtx.arc(0,0,abR-5,0,Math.PI*2); uiCtx.stroke();
+    // Крупная иконка: в кулдауне приглушена, цифра и дуга читаются поверх.
+    drawAbilityGlyph(uiCtx,id,0,0,Math.round(abR*0.95),left>0?'rgba(43,47,38,0.62)':'#2B2F26');
     if(left>0){
       const frac=Math.min(1,left/def.cd);
-      uiCtx.strokeStyle='rgba(126,96,0,0.95)'; uiCtx.lineWidth=5;
-      uiCtx.beginPath(); uiCtx.arc(ac.x,ac.y,R-2,-Math.PI/2,-Math.PI/2+Math.PI*2*frac); uiCtx.stroke();
-    }
-    drawAbilityGlyph(uiCtx,id,ac.x,ac.y,26,left>0?'rgba(43,47,38,0.55)':'#2B2F26');
-    if(left>0){
-      uiCtx.fillStyle='#7E6000'; uiCtx.font='bold 16px Arial'; uiCtx.textAlign='center'; uiCtx.textBaseline='middle';
-      uiCtx.fillText(String(Math.ceil(left)),ac.x,ac.y);
+      uiCtx.strokeStyle='#8A6A00'; uiCtx.lineWidth=6;
+      uiCtx.beginPath(); uiCtx.arc(0,0,abR-6,-Math.PI/2,-Math.PI/2+Math.PI*2*frac); uiCtx.stroke();
+      const secTxt=String(Math.ceil(left));
+      uiCtx.textAlign='center'; uiCtx.textBaseline='middle';
+      uiCtx.font='800 '+Math.round(abR*0.62)+'px Arial,sans-serif';
+      uiCtx.lineWidth=4; uiCtx.strokeStyle='rgba(245,239,224,0.92)';
+      uiCtx.strokeText(secTxt,0,1);
+      uiCtx.fillStyle='#6B5200'; uiCtx.fillText(secTxt,0,1);
     }
     uiCtx.restore();
   }
@@ -10216,6 +10365,7 @@ function newCampaign(){
   sector=1; ngPlus=0; coins=getStartCoins();
   reviveUsedThisRun=false;
   save.abilities={owned:[],slots:[null,null]};
+  save.seenAbilityTip={};
   abilityCd=[0,0]; mines=[];
   savedRun=null;
   gamepadState.menuFocus=0; gamepadState.shopFocusZone='items';
@@ -11920,9 +12070,10 @@ function runSelfTest(){
     });
     add(stripeBad.length===0,'кнопки: без полос — 9-slice без fill, кромка +2px, лицо-градиент ('+kit.length+' шт.)'
       +(stripeBad.length?'; '+stripeBad.slice(0,3).join('; '):''));
-    const dailyEls=Array.from(document.querySelectorAll('[data-i18n="dailyBtn"],#dailyBtn'));
     const d=UI.dailyBtn||document.getElementById('dailyBtn');
-    add(dailyEls.length===1&&dailyEls[0]===d,'ежедневка: в DOM ровно одна кнопка (найдено '+dailyEls.length+')');
+    const dailyBtns=Array.from(document.querySelectorAll('button#dailyBtn'));
+    add(dailyBtns.length===1&&dailyBtns[0]===d,'ежедневка: в DOM ровно одна кнопка (найдено '+dailyBtns.length+')');
+    add(!!d&&!!d.querySelector('[data-i18n="dailyBtn"]'),'ежедневка: подпись — span с i18n-ключом dailyBtn');
     add(!!d&&d.parentElement&&d.parentElement.id==='cmHub','ежедневка: стоит в общем ряду #cmHub');
     add(!!d&&d.classList.contains('cmBtn'),'ежедневка: стиль UI-кита (.cmBtn), без своей жёлтой плашки');
     const gc=d?getComputedStyle(d).gridColumn:'';
@@ -11936,13 +12087,62 @@ function runSelfTest(){
         c.style.cssText='position:fixed;left:-9999px;top:0;display:flex;';
         document.body.appendChild(c);
         const a=getComputedStyle(c,'::after');
-        const res={content:a.content,width:a.width};
+        const res={content:a.content,width:a.width,top:a.top,right:a.right};
         c.remove();
         return res;
       };
       const a1=mkClone('cmBtn ready'), a2=mkClone('cmBtn');
       add(a1.content!=='none'&&parseFloat(a1.width)>0&&(a2.content==='none'||a2.width==='auto'||a2.width==='0px'),
         'ежедневка: золотая точка только при доступной награде');
+      // Бейдж — на кромке правого верхнего угла (отрицательные offsets), не на тексте.
+      add(parseFloat(a1.top)<0&&parseFloat(a1.right)<0&&parseFloat(a1.top)>=-16&&parseFloat(a1.right)>=-16,
+        'ежедневка: бейдж в правом верхнем углу, на кромке (top '+a1.top+', right '+a1.right+')');
+      // Подпись «Награда дня» / Daily reward и одна строка с многоточием.
+      add(L.ru.dailyBtn==='Награда дня'&&L.en.dailyBtn==='Daily reward',
+        'ежедневка: подпись «Награда дня» (RU) / Daily reward (EN)');
+      const span=d.querySelector('[data-i18n="dailyBtn"]');
+      if(span){
+        const sc=getComputedStyle(span);
+        add(sc.whiteSpace==='nowrap'&&sc.textOverflow==='ellipsis'&&sc.overflow==='hidden',
+          'ежедневка: подпись в одну строку, обрезка многоточием как страховка');
+      }
+      // Влезает ли подпись в половинную колонку 360 (164 px, поля 4 px, рамка 14 px).
+      const fit=document.createElement('button');
+      fit.className='cmBtn';
+      fit.style.cssText='position:fixed;left:-9999px;top:0;width:164px;display:flex;padding:0 4px;font-size:12px;';
+      fit.innerHTML='<span>Награда дня</span>';
+      document.body.appendChild(fit);
+      const fitSpan=fit.firstChild;
+      const fitCs=getComputedStyle(fitSpan);
+      const fits=fitSpan.scrollWidth<=fit.clientWidth-2&&fitSpan.scrollHeight<=Math.ceil(parseFloat(fitCs.lineHeight||fitCs.fontSize)*1.5);
+      const fitW=fitSpan.scrollWidth, fitBox=fit.clientWidth;
+      fit.remove();
+      add(fits,'ежедневка: «Награда дня» влезает в колонку 360 в одну строку ('+fitW+'/'+fitBox+' px)');
+    }
+    // Кнопки способностей: 64 px, на узких экранах 60 px, крупная иконка.
+    {
+      const probe=document.createElement('button');
+      probe.className='abBtn';
+      probe.style.cssText='position:fixed;left:-9999px;top:0;';
+      document.body.appendChild(probe);
+      const cs=getComputedStyle(probe);
+      const w=parseFloat(cs.width), h=parseFloat(cs.height);
+      probe.remove();
+      add(ABILITY_BTN_SIZE===64&&ABILITY_BTN_SIZE_NARROW===60&&abilityBtnDiameter(360)===60&&abilityBtnDiameter(412)===64&&w>=60&&h>=60,
+        'способности: кнопка '+w+'×'+h+' px (64, на ≤380 — 60), замер при '+window.innerWidth+' px');
+      // Мигание один раз: флаг seenAbilityTip в сейве снимает подсказку.
+      const tips={};
+      const first=shouldBlinkAbility('dash',tips);
+      tips.dash=true;
+      add(first&&!shouldBlinkAbility('dash',tips)&&!shouldBlinkAbility(null,{}),
+        'способности: мигание один раз — новый id да, после seenAbilityTip нет');
+      const bakTips={...(save.seenAbilityTip||{})};
+      save.seenAbilityTip={dash:true};
+      const builtTips=buildSaveV2().tutorialFlags.seenAbilityTip;
+      const migratedTips=migrateSave({v:2,tutorialFlags:{seenAbilityTip:{dash:true}}}).tutorialFlags.seenAbilityTip;
+      save.seenAbilityTip=bakTips;
+      add(builtTips&&builtTips.dash===true&&migratedTips&&migratedTips.dash===true&&!migratedTips.hack,
+        'способности: флаг seenAbilityTip пишется в сейв и переживает миграцию');
     }
   }catch(e){ add(false,'кнопки/ежедневка: '+(e&&e.message||e)); }
 
