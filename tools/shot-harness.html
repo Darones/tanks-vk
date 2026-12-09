@@ -86,6 +86,53 @@
       .then(function(el){ hlog('click ' + sel); el.click(); return el; });
   }
 
+  /* Слой хаба: реально ли элемент сверху. Синтетический el.click() проходит
+     сквозь любой слой, поэтому кнопки проверяем hit-тестом elementFromPoint. */
+  function hitOk(sel){
+    var el=$(sel), d=doc();
+    if(!el||!isVisible(el)||!d) return false;
+    var r=el.getBoundingClientRect();
+    var top=d.elementFromPoint(Math.round(r.left+r.width/2), Math.round(r.top+r.height/2));
+    return !!(top && (top===el || el.contains(top) || (top.closest && top.closest(sel))));
+  }
+  function layerState(){
+    var w=stage.contentWindow, d=doc();
+    function cs(id){
+      var e=d.getElementById(id); if(!e) return {miss:true};
+      var c=w.getComputedStyle(e), r=e.getBoundingClientRect();
+      return {d:c.display,v:c.visibility,z:c.zIndex,pe:c.pointerEvents,cls:String(e.className),w:Math.round(r.width),h:Math.round(r.height)};
+    }
+    /* let-переменные игры не висят на window — читаем их через eval. */
+    var flags={shopOpen:false,levelOpen:false,running:false};
+    try{ flags=JSON.parse(w.eval('JSON.stringify({shopOpen:shopOpen,levelOpen:levelCompleteOpen,running:gameRunning})')); }catch(e){}
+    return {
+      map:cs('campaignMap'), shop:cs('shopPanel'), shopBackdrop:cs('shopBackdrop'),
+      lc:cs('levelComplete'), cmCard:cs('cmCard'), scene:cs('sceneOverlay'), exit:cs('exitConfirm'),
+      buyCoins:cs('buyCoinsPanel'), victory:cs('campaignVictory'), road:cs('roadDone'),
+      shopOpen:!!flags.shopOpen, levelOpen:!!flags.levelOpen, running:!!flags.running,
+      fight:hitOk('#cmFight'), shopBtn:hitOk('#cmShopBtn'), settings:hitOk('#ctrlBtn'),
+      ach:hitOk('#achBtn'), coins:hitOk('#buyCoinsBtn'),
+      top:(function(){var t=d.elementFromPoint(Math.round(W/2),Math.round(H/2));return t?(t.id||'')+'.'+(String(t.className)||''):'null';})()
+    };
+  }
+  /* Карта обязана быть сверху и без остатков магазина/карточки/сцены/итога. */
+  function assertMapClean(label){
+    var s=layerState();
+    hlog('MAP ' + label + ' ' + JSON.stringify(s));
+    if(s.map.d==='none') throw new Error(label + ': campaignMap hidden');
+    if(s.shop.d!=='none' || s.shop.pe!=='none') throw new Error(label + ': shopPanel left over ' + JSON.stringify(s.shop));
+    if(s.shopBackdrop.d!=='none' || /show/.test(s.shopBackdrop.cls)) throw new Error(label + ': shopBackdrop covers map ' + JSON.stringify(s.shopBackdrop));
+    if(/show/.test(s.cmCard.cls)) throw new Error(label + ': sector card open');
+    if(/show/.test(s.scene.cls)) throw new Error(label + ': scene overlay open');
+    if(/show/.test(s.exit.cls)) throw new Error(label + ': exit confirm open');
+    if(s.lc.d!=='none') throw new Error(label + ': levelComplete visible');
+    if(s.shopOpen || s.levelOpen || s.running) throw new Error(label + ': state is not map ' + JSON.stringify({shopOpen:s.shopOpen,levelOpen:s.levelOpen,running:s.running}));
+    ['fight','shopBtn','settings','ach','coins'].forEach(function(k){
+      if(!s[k]) throw new Error(label + ': hub button not clickable: ' + k);
+    });
+    return s;
+  }
+
   // let real game frames run: accumulates rAF deltas, so it tracks game time
   function waitGameMs(ms){
     return new Promise(function(resolve){
@@ -813,7 +860,7 @@
         .then(function(){
           var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({open:document.getElementById("cmCard").classList.contains("show"),act:document.getElementById("cmCardAction").textContent,dis:document.getElementById("cmCardAction").disabled})'));
           hlog('locked card ' + JSON.stringify(s));
-          if(!s.open || s.act !== 'Р—Р°РєСЂС‹С‚Рѕ' || s.dis !== true) throw new Error('locked card wrong');
+          if(!s.open || s.act !== 'Закрыто' || s.dis !== true) throw new Error('locked card wrong');
           key('Escape'); return waitGameMs(150);
         })
         .then(function(){
@@ -824,7 +871,7 @@
         .then(function(){
           var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({open:document.getElementById("cmCard").classList.contains("show"),act:document.getElementById("cmCardAction").textContent})'));
           hlog('current card ' + JSON.stringify(s));
-          if(!s.open || s.act !== 'Р’ Р±РѕР№') throw new Error('current card wrong: ' + JSON.stringify(s));
+          if(!s.open || s.act !== 'В бой') throw new Error('current card wrong: ' + JSON.stringify(s));
         });
     },
     // РџРѕСЃР»Рµ СЃРµРєС‚РѕСЂР°: РёС‚РѕРі в†’ СЂРµР»РёРєРІРёСЏ в†’ В«РќР° РєР°СЂС‚СѓВ» в†’ РєР°СЂС‚Р°, СЃР»РµРґСѓСЋС‰РёР№ СѓР·РµР» С‚РµРєСѓС‰РёР№.
@@ -980,7 +1027,7 @@
         })
         .then(function(){
           var act = stage.contentWindow.eval('document.getElementById("cmCardAction").textContent');
-          if(act !== 'РџРѕРІС‚РѕСЂРёС‚СЊ') throw new Error('replay card action=' + act);
+          if(act !== 'Повторить') throw new Error('replay card action=' + act);
           stage.contentWindow.eval('closeSectorCard(); startSector(2)');
         })
         .then(function(){
@@ -2577,6 +2624,113 @@
           return true;
         })
         .then(function(){ hlog('AUDIT ' + JSON.stringify(R)); return waitGameMs(150); });
+    },
+    /* ===== Карта поверх оверлеев: баг «после сектора вижу мастерскую» ===== */
+    // Сектор 1 → итог → реликвия → «На карту»: хаб сверху, магазин не перекрывает.
+    mapaftersector: function(){
+      return startBattle()
+        .then(function(){ return waitGameMs(700); })
+        .then(function(){ stage.contentWindow.eval('cratesOpened=2; sectorDeaths=0; sectorComplete()'); hlog('sectorComplete(1)'); })
+        .then(function(){ return waitFor(function(){ return vs('#levelComplete'); }, 8000, 'levelComplete'); })
+        .then(function(){ stage.contentWindow.eval('pickRelic(RELIC_IDS[0])'); hlog('relic picked'); })
+        .then(function(){ return clickWhenVisible('#lcNextBtn', 6000, 'lcNextBtn'); })
+        .then(function(){ return waitFor(function(){ return vs('#campaignMap'); }, 10000, 'campaignMap'); })
+        .then(function(){ return waitGameMs(450); })
+        .then(function(){ assertMapClean('after sector 1'); return true; });
+    },
+    // Бой → магазин → «НА КАРТУ» → подтверждение: фон магазина не остаётся поверх хаба.
+    mapaftershopexit: function(){
+      return startBattle()
+        .then(function(){ return waitGameMs(700); })
+        .then(function(){ return clickWhenVisible('#shopOpenBtn', 6000, 'shopOpenBtn'); })
+        .then(function(){ return waitFor(function(){ return vs('#shopPanel'); }, 8000, 'shopPanel'); })
+        .then(function(){ return clickWhenVisible('#shopExitBtn', 6000, 'shopExitBtn'); })
+        .then(function(){ return waitFor(function(){ return vs('#exitConfirm'); }, 6000, 'exitConfirm'); })
+        .then(function(){ return clickWhenVisible('#exitConfirmYes', 6000, 'exitConfirmYes'); })
+        .then(function(){ return waitFor(function(){ return vs('#campaignMap'); }, 10000, 'campaignMap'); })
+        .then(function(){ return waitGameMs(350); })
+        .then(function(){ assertMapClean('after shop exit'); return true; });
+    },
+    // Провал сектора → кнопка меню на экране провала → карта без остатков.
+    mapafterfail: function(){
+      return startBattle()
+        .then(function(){ return waitGameMs(600); })
+        .then(function(){ stage.contentWindow.eval('sectorDeaths=2; players[0].die()'); hlog('third death'); })
+        .then(function(){ return waitFor(function(){ return vs('#gameOver'); }, 8000, 'gameOver'); })
+        .then(function(){ return clickWhenVisible('#menuBtn', 6000, 'menuBtn'); })
+        .then(function(){ return waitFor(function(){ return vs('#campaignMap'); }, 10000, 'campaignMap'); })
+        .then(function(){ return waitGameMs(350); })
+        .then(function(){ assertMapClean('after fail'); return true; });
+    },
+    // Финал → «Вышел к своим» → «На карту»: победа и вставка уходят.
+    mapafterfinale: function(){
+      return scenarios.victory()
+        .then(function(){ return clickWhenVisible('#cvToMap', 6000, 'cvToMap'); })
+        .then(function(){ return waitFor(function(){ return vs('#campaignMap') && !vs('#campaignVictory'); }, 12000, 'map after finale'); })
+        .then(function(){ return waitGameMs(350); })
+        .then(function(){ assertMapClean('after finale'); return true; });
+    },
+    // Карта при открытых магазине/карточке/сцене/подтверждении: showCampaignMap()
+    // гасит всё, кнопки хаба кликабельны.
+    mapoverlays: function(){
+      return scenarios.map()
+        .then(function(){
+          stage.contentWindow.eval(
+            'openSectorCard(1);' +
+            'toggleShop(true,true);' +
+            'UI.sceneOverlay.classList.add("show"); UI.sceneOverlay.setAttribute("aria-hidden","false");' +
+            'UI.exitConfirm.classList.add("show");' +
+            '"overlays"'
+          );
+          hlog('overlays forced: shop+card+scene+confirm');
+          return waitGameMs(250);
+        })
+        .then(function(){
+          var s=layerState();
+          hlog('before showCampaignMap ' + JSON.stringify({shop:s.shop.d,card:s.cmCard.cls,scene:s.scene.cls,exit:s.exit.cls}));
+          if(s.shop.d!=='flex'||!/show/.test(s.cmCard.cls)||!/show/.test(s.scene.cls)) throw new Error('overlays did not open');
+          stage.contentWindow.eval('showCampaignMap()');
+          hlog('showCampaignMap() with overlays open');
+          return waitGameMs(400);
+        })
+        .then(function(){ assertMapClean('overlays closed'); return true; });
+    },
+    // Вставка в момент перехода на карту: сцена гаснет, её onDone не зовётся.
+    mapscenemid: function(){
+      return scenarios.map()
+        .then(function(){
+          stage.contentWindow.eval('save.showScenes=true; window.__sceneDone=0; showScene("finale", function(){ window.__sceneDone=(window.__sceneDone||0)+1; })');
+          hlog('scene finale started');
+          return waitFor(function(){ return vs('#sceneOverlay'); }, 10000, 'scene overlay');
+        })
+        .then(function(){ return waitGameMs(700); })
+        .then(function(){
+          stage.contentWindow.eval('showCampaignMap()');
+          hlog('showCampaignMap() during scene');
+          return waitGameMs(450);
+        })
+        .then(function(){
+          assertMapClean('scene aborted');
+          var done=stage.contentWindow.eval('window.__sceneDone||0');
+          hlog('scene onDone fired=' + done);
+          if(done!==0) throw new Error('scene onDone fired on map (' + done + ')');
+          return true;
+        });
+    },
+    // «Забег+»: экран победы и фон магазина не остаются поверх боя сектора 1.
+    ngplusclean: function(){
+      return scenarios.victory()
+        .then(function(){ return clickWhenVisible('#cvNgPlus', 6000, 'cvNgPlus'); })
+        .then(function(){ return waitFor(function(){ return vs('#shopOpenBtn'); }, 10000, 'sector 1 battle'); })
+        .then(function(){ return waitGameMs(450); })
+        .then(function(){
+          var s=layerState();
+          hlog('NGPLUS ' + JSON.stringify({victory:s.victory.cls,road:/show/.test(s.road.cls),shopBackdrop:s.shopBackdrop.d,scene:s.scene.cls,running:s.running}));
+          if(/show/.test(s.victory.cls)) throw new Error('victory screen left after ng+');
+          if(s.shopBackdrop.d!=='none') throw new Error('shop backdrop left after ng+');
+          if(/show/.test(s.scene.cls)) throw new Error('scene left after ng+');
+          return true;
+        });
     },
     /* Кадр всех четырёх состояний одной кнопки подряд. */
     btnstates: function(){

@@ -6873,7 +6873,7 @@ function updateHpBar(el,p){ const hp=p.alive?p.hp:0, pct=clamp(hp/p.maxHp*100,0,
 function sectorFail(){
   if(!gameRunning||sectorFailed)return;
   sectorFailed=true;
-  gameRunning=false; gamePaused=false; shopOpen=false; gameplayStop();
+  gameRunning=false; gamePaused=false; closeShopChrome(); gameplayStop();
   hideControlTip();
   // Экран итога (провал) — спокойная меню-тема тише обычного.
   playBgm(bgmMenu, {scale:0.6});
@@ -7059,6 +7059,15 @@ function showControlTip(force){
   saveAll();
   return true;
 }
+/* Магазин держит отдельный фон #shopBackdrop (z-index 9998) — он выше карты
+   (z-index 100). Раньше «на карту» в обход toggleShop гасил только панель,
+   и фон мастерской оставался поверх хаба: ни секторов, ни кнопок. */
+function closeShopChrome(){
+  shopOpen=false;
+  if(UI.shopPanel){ UI.shopPanel.style.display='none'; UI.shopPanel.style.pointerEvents='none'; }
+  const shopBd=document.getElementById('shopBackdrop');
+  if(shopBd){ shopBd.classList.remove('show'); shopBd.style.display=''; shopBd.setAttribute('aria-hidden','true'); }
+}
 function toggleShop(force,fromMap){
   if(levelCompleteOpen||adPlaying)return;
   const wantMap=fromMap===true;
@@ -7070,8 +7079,14 @@ function toggleShop(force,fromMap){
   shopOpen=next;
   gamePaused=shopOpen&&gameRunning;
   UI.shopPanel.style.display=shopOpen?'flex':'none';
+  UI.shopPanel.style.pointerEvents=shopOpen?'':'none';
   const shopBd=document.getElementById('shopBackdrop');
-  if(shopBd)shopBd.classList.toggle('show',shopOpen);
+  if(shopBd){
+    // Инлайн display мог остаться от принудительного закрытия — снять его.
+    shopBd.style.display='';
+    shopBd.classList.toggle('show',shopOpen);
+    shopBd.setAttribute('aria-hidden',shopOpen?'false':'true');
+  }
   if(shopOpen){
     mouseFireHeld=false; keys={};
     players.forEach(p=>{ if(!p||!p.input)return; p.input.fireHeld=false; p.input.firePressed=false; p.wasFiring=false; });
@@ -7889,7 +7904,7 @@ function doExitToMenu(){
   if(UI.exitConfirm)UI.exitConfirm.classList.remove('show');
   sfxUi('back');
   saveAll(); flushCloudNow(); shopOpen=false; gamePaused=false; levelCompleteOpen=false;
-  UI.shopPanel.style.display='none'; UI.levelComplete.style.display='none'; gameRunning=false; gameplayStop();
+  closeShopChrome(); UI.levelComplete.style.display='none'; gameRunning=false; gameplayStop();
   keys={}; mouseFireHeld=false;
   players.forEach(p=>{ p.input.fireHeld=false; p.input.firePressed=false; p.wasFiring=false; });
   enemies=[]; bullets=[]; enemyBullets=[]; particles=[]; floaters=[];
@@ -8161,7 +8176,7 @@ function setupKeyboard(){
     if(mapOpen() && UI.achievementPanel.style.display!=='flex' && UI.settingsPanel.style.display!=='flex' &&
        !(UI.buyCoinsPanel&&UI.buyCoinsPanel.style.display!=='none') && !(UI.dailyPanel&&UI.dailyPanel.style.display==='flex')){
       const cardOpen=!!(UI.cmCard&&UI.cmCard.classList.contains('show'));
-      if(e.code==='Escape'){ if(cardOpen)closeSectorCard(); return; }
+      if(e.code==='Escape'){ if(cardOpen)closeSectorCard(true); return; }
       if(e.code==='Tab'){ mapMoveFocus(e.shiftKey?-1:1); return; }
       if(e.code==='Enter'||e.code==='Space'){
         const a=document.activeElement;
@@ -8711,6 +8726,7 @@ function renderRelicChoices(){
 function sectorComplete(){
   if(!gameRunning)return;
   const finished=playingSector, sec=SECTORS[finished-1];
+  closeShopChrome();   // фон/панель магазина не должны лечь поверх итога
   levelCompleteOpen=true; gameRunning=false; gamePaused=true;
   UI.bossWarning.style.display='none';
   hideControlTip();
@@ -9079,6 +9095,21 @@ function closeScene(skipped){
   armModalCloseGuard('scene');
   st.onDone();
 }
+/* Вставка не досматривается: карта/хаб закрывают её молча. onDone не зовём —
+   у финальной цепочки он открыл бы «Вышел к своим» поверх карты. */
+function abortScene(){
+  const st=sceneOpen;
+  sceneOpen=null;
+  if(st){
+    st.tmrs.forEach(t=>clearTimeout(t));
+    if(st.voiceEl){ st.voiceEl.onerror=null; st.voiceEl=null; }
+    sceneAudioStop(st,0);
+    sceneRestoreBgm(st,SCENE_UNDUCK_MS);
+  }
+  sceneHaltAll();
+  if(UI.sceneSub){ UI.sceneSub.classList.remove('on'); UI.sceneSub.textContent=''; }
+  if(UI.sceneOverlay){ UI.sceneOverlay.classList.remove('show'); UI.sceneOverlay.setAttribute('aria-hidden','true'); }
+}
 /* ---------------- Победа кампании: «Вышел к своим» ---------------- */
 const ROAD_FADE_MS=800;    // затемнение «ДОРОГА ПРОЙДЕНА»: вход/выход
 const ROAD_HOLD_MS=2200;   // держится под надписью
@@ -9140,7 +9171,7 @@ function showCampaignVictory(finished,reward){
   }
   if(UI.cvSub && reward>0)UI.cvSub.textContent='Кампания пройдена. За сектор +'+reward+' монет. Звёзды и монеты остаются с тобой, реликвии — на новый забег.';
   UI.campaignVictory.classList.add('show');
-  UI.shopPanel.style.display='none';
+  closeShopChrome();
   setBattleChromeVisible(false);
   playBgm(bgmMenu, {scale:0.6});
   clearGamepadFocus();
@@ -9391,20 +9422,44 @@ function initMapBackground(){
   probe('assets/art/map-bg.jpg','assets/art/map-bg.png',src=>apply(mapEl,src,MAP_BG_OVERLAY));
   probe('assets/art/victory-bg.jpg','assets/art/map-bg.jpg',src=>apply(vicEl,src,VICTORY_BG_OVERLAY));
 }
+/* Карта — верхний слой хаба. Всё, что могло остаться от боя, магазина, итога
+   сектора, подтверждения выхода или вставки, обязано закрыться: иначе хаб
+   окажется под чужим слоем (фон магазина, карточка, сцена) без кнопок. */
+function hideMapOverlays(){
+  abortScene();
+  closeShopChrome();
+  levelCompleteOpen=false;
+  if(UI.levelComplete)UI.levelComplete.style.display='none';
+  if(UI.cmCard)UI.cmCard.classList.remove('show');
+  if(UI.exitConfirm)UI.exitConfirm.classList.remove('show');
+  if(UI.gameOver)hideGameOver();
+  if(UI.campaignVictory)UI.campaignVictory.classList.remove('show');
+  hideVictoryButtons();
+  hideRoadDone();
+  if(UI.levelIntro)UI.levelIntro.classList.remove('show');
+  if(UI.buyCoinsPanel){ UI.buyCoinsPanel.style.display='none'; UI.buyCoinsPanel.style.pointerEvents='none'; }
+  if(UI.achievementPanel)UI.achievementPanel.style.display='none';
+  if(UI.settingsPanel)UI.settingsPanel.style.display='none';
+  if(UI.dailyPanel)UI.dailyPanel.style.display='none';
+  const volPopup=document.getElementById('volumePopup');
+  if(volPopup)volPopup.style.display='none';
+  if(UI.bossWarning)UI.bossWarning.style.display='none';
+  if(UI.flash)UI.flash.classList.remove('on');
+  if(UI.upgradeFlash)UI.upgradeFlash.classList.remove('on');
+  if(UI.winOverlay)UI.winOverlay.classList.remove('on');
+  hideControlTip();
+  gamePaused=false;
+  setBattleChromeVisible(false);
+  syncOverlayPointer();
+}
 function showCampaignMap(){
-  sceneHaltAll();   // звук вставки не должен дотянуться до карты
+  hideMapOverlays();   // магазин/карточка/сцена/выход — вон: карта сверху
   gameRunning=false; gamePaused=false; levelCompleteOpen=false; shopOpen=false; shopFromMap=false;
   gameplayStop();
   keys={}; mouseFireHeld=false;
   if(players[0]){ players[0].input.fireHeld=false; players[0].input.firePressed=false; }
-  if(UI.shopPanel)UI.shopPanel.style.display='none';
-  if(UI.levelComplete)UI.levelComplete.style.display='none';
-  if(UI.campaignVictory)UI.campaignVictory.classList.remove('show');
-  hideVictoryButtons();
-  hideGameOver();
   clearGamepadFocus();
   if(UI.welcomeScreen)UI.welcomeScreen.style.display='none';
-  setBattleChromeVisible(false);
   if(UI.campaignMap)UI.campaignMap.style.display='flex';
   renderCampaignMap();
   playBgm(bgmMenu, {fadeMs: SCENE_UNDUCK_MS});
@@ -9484,14 +9539,17 @@ function openSectorCard(id){
   if(act&&!act.disabled)act.focus();
   initAudio();
 }
-function closeSectorCard(){
+function closeSectorCard(skipGuard){
   if(!UI.cmCard)return;
   const wasOpen=UI.cmCard.classList.contains('show');
   UI.cmCard.classList.remove('show');
   const id=Number(UI.cmCard.dataset.sector)||sector;
   const node=UI.cmRoute&&UI.cmRoute.querySelector('.cmNode[data-sector="'+id+'"]');
   if(node)node.focus({preventScroll:true});
-  if(wasOpen)armModalCloseGuard('sector-card');
+  /* Глушитель нужен только после закрытия мышью/тапом: иначе тот же клик
+     попадёт в узел под карточкой. Esc и геймпад закрывают клавишей — там
+     следующий Enter не должен глотаться. */
+  if(wasOpen&&!skipGuard)armModalCloseGuard('sector-card');
 }
 function mapOpen(){ return !!(UI.campaignMap&&UI.campaignMap.style.display!=='none'); }
 // Кнопки «меню» и «звук» принадлежат бою: на карте и итоговом экране их нет.
@@ -9526,11 +9584,11 @@ function mapMoveFocus(delta){
 }
 function updateMapNav(pad,pi){
   if(UI.cmCard&&UI.cmCard.classList.contains('show')){
-    if(edge(pad,1,'mpCB_'+pi)||edge(pad,9,'mpCS_'+pi))closeSectorCard();
+    if(edge(pad,1,'mpCB_'+pi)||edge(pad,9,'mpCS_'+pi))closeSectorCard(true);
     else if(edge(pad,0,'mpCA_'+pi)){
       const a=document.activeElement;
       if(a&&a.closest&&a.closest('#cmCard'))a.click();
-      else closeSectorCard();
+      else closeSectorCard(true);
     }
     return;
   }
@@ -9778,8 +9836,9 @@ function startSector(id){
     for(const h of (sec.hazards||[]))groundMines.push(new HazardMine(h.x,h.y));
   }
   hideGameOver();
-  UI.shopPanel.style.display='none'; UI.levelComplete.style.display='none'; UI.bossWarning.style.display='none';
-  UI.exitConfirm.classList.remove('show'); UI.flash.classList.remove('on');
+  hideMapOverlays();
+  UI.bossWarning.style.display='none';
+  UI.flash.classList.remove('on');
   UI.menu.style.display='none'; if(UI.welcomeScreen)UI.welcomeScreen.style.display='none';
   setBattleChromeVisible(true);
   if(UI.restartBtn)UI.restartBtn.textContent=t('toMenuBtn');
@@ -10340,7 +10399,7 @@ function bindUI(){
       UI.reviveAdBtn.style.display = 'none';
       sectorDeaths = Math.max(0, sectorLives - 1);
       sectorFailed = false;
-      levelCompleteOpen = false; shopOpen = false; gamePaused = false; gameRunning = true;
+      levelCompleteOpen = false; closeShopChrome(); gamePaused = false; gameRunning = true;
       hideGameOver();
       players.forEach(p=>{ if(p && !p.alive) p.respawnAtFree(); });
       updateUI(); updateShopOpenBtnVisibility(); updateWeaponBar();
@@ -10831,6 +10890,63 @@ function runSelfTest(){
   add(fullLen<4000,'сейв: '+fullLen+' байт с полным журналом (<4000)');
   sector=bakSector; stars=bakStars; save.journal=bakJournal;
   renderCampaignMap();
+
+  // 8б. Карта поверх магазина и оверлеев: showCampaignMap() гарантированно
+  //     гасит магазин (вместе с фоном z-index 9998), карточку, вставку,
+  //     подтверждение выхода и итог сектора, а кнопки хаба кликабельны.
+  {
+    const bd=document.getElementById('shopBackdrop');
+    const bakOv={
+      map:UI.campaignMap.style.display,
+      welcome:UI.welcomeScreen?UI.welcomeScreen.style.display:'none',
+      shop:UI.shopPanel.style.display, shopPe:UI.shopPanel.style.pointerEvents,
+      lc:UI.levelComplete?UI.levelComplete.style.display:'none',
+      shopOpen, shopFromMap, levelCompleteOpen, bgm:currentBgm, bgmScale:bgmVolScale
+    };
+    try{
+      shopOpen=true; shopFromMap=true;
+      UI.shopPanel.style.display='flex'; UI.shopPanel.style.pointerEvents='';
+      if(bd)bd.classList.add('show');
+      UI.cmCard.classList.add('show');
+      UI.sceneOverlay.classList.add('show');
+      UI.exitConfirm.classList.add('show');
+      UI.levelComplete.style.display='flex';
+      levelCompleteOpen=true;
+      if(UI.buyCoinsPanel){ UI.buyCoinsPanel.style.display='flex'; UI.buyCoinsPanel.style.pointerEvents=''; }
+      showCampaignMap();
+      add(UI.shopPanel.style.display==='none'&&UI.shopPanel.style.pointerEvents==='none',
+        'карта поверх магазина: #shopPanel display:none и pointer-events:none');
+      add(!!bd&&!bd.classList.contains('show')&&getComputedStyle(bd).display==='none',
+        'карта поверх магазина: фон #shopBackdrop закрыт (z-index 9998)');
+      add(!UI.cmCard.classList.contains('show')&&!UI.sceneOverlay.classList.contains('show')&&!UI.exitConfirm.classList.contains('show')&&!levelCompleteOpen,
+        'карта поверх магазина: карточка, вставка и подтверждение выхода закрыты');
+      add(UI.campaignMap.style.display==='flex'&&!gameRunning&&!shopOpen,
+        'карта поверх магазина: #campaignMap видна, магазин и бой закрыты');
+      const fight=UI.cmFight;
+      const fr=fight?fight.getBoundingClientRect():null;
+      const hit=fr?document.elementFromPoint(Math.round(fr.left+fr.width/2),Math.round(fr.top+fr.height/2)):null;
+      add(!!fight&&!!fr&&fr.width>0&&fr.height>0&&getComputedStyle(fight).pointerEvents!=='none',
+        'карта поверх магазина: кнопка «В бой» видна');
+      add(!!hit&&!!hit.closest&&!!hit.closest('#campaignMap'),
+        'карта поверх магазина: «В бой» не перекрыт чужим слоем');
+    }catch(e){
+      add(false,'карта поверх магазина: '+((e&&e.message)||e));
+    }finally{
+      closeSectorCard();
+      UI.campaignMap.style.display=bakOv.map;
+      if(UI.welcomeScreen)UI.welcomeScreen.style.display=bakOv.welcome;
+      UI.shopPanel.style.display=bakOv.shop;
+      UI.shopPanel.style.pointerEvents=bakOv.shopPe;
+      if(UI.levelComplete)UI.levelComplete.style.display=bakOv.lc;
+      if(UI.buyCoinsPanel){ UI.buyCoinsPanel.style.display='none'; UI.buyCoinsPanel.style.pointerEvents='none'; }
+      if(bd)bd.classList.remove('show');
+      UI.sceneOverlay.classList.remove('show'); UI.sceneOverlay.setAttribute('aria-hidden','true');
+      UI.exitConfirm.classList.remove('show');
+      shopOpen=bakOv.shopOpen; shopFromMap=bakOv.shopFromMap; levelCompleteOpen=bakOv.levelCompleteOpen;
+      // showCampaignMap запускает menu.ogg — до жеста на welcome музыки быть не должно.
+      stopAllBgm(); currentBgm=bakOv.bgm; bgmVolScale=bakOv.bgmScale;
+    }
+  }
 
   // 9. Боссы Э8: типы по секторам, босс маршрута, бронепоезд на колее.
   add(SECTORS[4].boss==='train'&&SECTORS[8].boss==='siege'&&SECTORS[9].boss==='double','боссы: 5 — бронепоезд, 9 — siege, 10 — двойной twin');
