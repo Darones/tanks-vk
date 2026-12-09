@@ -161,7 +161,7 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 /* ---- Способности (Э3б): крупные кнопки 64 px, на узких экранах 60 px.
    На телефоне те же размеры и состояния рисуются на canvas (drawMobileUI),
    на десктопе — этот DOM-бар. */
-#abilityBar{position:absolute;right:14px;bottom:14px;display:none;gap:10px;z-index:36;pointer-events:auto}
+#abilityBar{position:absolute;right:14px;bottom:64px;display:none;gap:10px;z-index:36;pointer-events:auto}
 .abBtn{position:relative;flex:0 0 auto;width:64px;height:64px;padding:0;border-radius:50%;
   border:3px solid var(--ink);background:var(--paper) url('assets/ui-kit/panel-parchment@2x.png') center/cover no-repeat;
   color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;overflow:hidden;
@@ -1398,6 +1398,222 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
   .relic .rdesc{font-size:10px}
   #levelComplete .bigBtn,#levelComplete .smallBtn{min-width:min(220px,72vw);min-height:48px;margin-top:2px}
   #lcDoubleBtn,#shareWinBtn{margin-top:2px}
+}
+
+/* ================= СЛОИ UI: тосты, боевой хром, модалки =================
+   Пока открыт модальный экран (итог сектора, провал, победа, карточка
+   сектора, магазин, настройки, достижения, сцена), боевой хром и колонка
+   уведомлений скрыты. Класс body.overlay-open ставит syncOverlayChrome();
+   это же убирает HUD из-под затемнения и не даёт тостам лечь на панель. */
+body.overlay-open #ui,
+body.overlay-open #abilityBar,
+body.overlay-open #fireBtn,
+body.overlay-open #weaponBar,
+body.overlay-open #menuBtn,
+body.overlay-open #musicBtn,
+body.overlay-open #shopOpenBtn,
+body.overlay-open #volumePopup{display:none!important}
+body.overlay-open #notifColumn{display:none!important}
+/* Контраст тоста: раньше .in давал opacity .5 — текст на пергаменте
+   сливался (2.65). Теперь карточка почти непрозрачная, текст — чернила. */
+.notifCard{background-color:var(--paper)}
+.notifCard.in{opacity:.97}
+.notifCard .notifMsg,.notifCard .notifText,.notifCard .notifTitle{color:var(--ink)}
+/* Название карточки магазина: оставляем место под жёлтый «+» справа,
+   разрешаем две строки — «Регенерация» больше не уезжает под бейдж. */
+.shop-card .shop-card-name{padding-right:24px;white-space:normal;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.12}
+.shop-card .shop-card-up{top:4px;right:4px;width:16px;height:16px;font-size:11px;line-height:14px}
+@media (max-width:700px){
+  .shop-card .shop-card-name{padding-right:0}
+}
+@media (min-width:701px) and (max-width:999px){
+  /* Планшет 768: карточка узкая (≈174 px). Уменьшаем иконку и отступы,
+     чтобы «Скорость»/«Прочность»/«Регенерация» влезали в две строки,
+     не заходя под «+». */
+  .shop-card{padding:4px;gap:5px;min-height:64px}
+  .shop-card .shop-card-ico,.shop-card .shop-card-ico img{width:44px;height:44px}
+  .shop-card .shop-card-ico{flex-basis:44px}
+  .shop-card .shop-card-name{font-size:11.5px;padding-right:18px;line-height:1.12}
+  .shop-card .shop-card-price{font-size:12px}
+}
+/* Тост внутри открытой панели — строкой в потоке, ничего не перекрывает.
+   Используется для ошибок/статусов, пока колонка справа скрыта. */
+.panel-toast{display:flex;flex-direction:column;gap:4px;width:100%;flex:0 0 auto;margin:0 0 6px;pointer-events:none}
+.panel-toast-row{background:var(--paper);border:2px solid var(--paper-dark);border-radius:6px;
+  padding:6px 9px;font-size:12px;font-weight:700;line-height:1.3;color:var(--ink);
+  box-shadow:0 2px 6px rgba(20,24,18,.22)}
+.panel-toast-row.fail{border-color:var(--rust);color:var(--rust-ink)}
+/* Видимые скроллбары модалок: в коротком ландшафте (640×360) понятно,
+   что ниже есть контент. */
+#levelComplete,#gameOver,#achievementPanel,#dailyPanel,#settingsPanel,
+.cvBox,.cmCardBox,.buyCoinsBox,.shopScroll,#checkoutList,#achList{
+  scrollbar-width:thin;scrollbar-color:#8A6A3A #E8DCC0}
+#levelComplete::-webkit-scrollbar,#gameOver::-webkit-scrollbar,
+#achievementPanel::-webkit-scrollbar,#dailyPanel::-webkit-scrollbar,
+#settingsPanel::-webkit-scrollbar,.cvBox::-webkit-scrollbar,
+.cmCardBox::-webkit-scrollbar,.buyCoinsBox::-webkit-scrollbar,
+.shopScroll::-webkit-scrollbar,#achList::-webkit-scrollbar{width:10px;height:10px;display:block}
+#levelComplete::-webkit-scrollbar-track,#gameOver::-webkit-scrollbar-track,
+#achievementPanel::-webkit-scrollbar-track,#dailyPanel::-webkit-scrollbar-track,
+#settingsPanel::-webkit-scrollbar-track,.cvBox::-webkit-scrollbar-track,
+.cmCardBox::-webkit-scrollbar-track,.buyCoinsBox::-webkit-scrollbar-track,
+.shopScroll::-webkit-scrollbar-track,#achList::-webkit-scrollbar-track{
+  background:#DED2B4;border:1px solid #C6B795;border-radius:5px}
+#levelComplete::-webkit-scrollbar-thumb,#gameOver::-webkit-scrollbar-thumb,
+#achievementPanel::-webkit-scrollbar-thumb,#dailyPanel::-webkit-scrollbar-thumb,
+#settingsPanel::-webkit-scrollbar-thumb,.cvBox::-webkit-scrollbar-thumb,
+.cmCardBox::-webkit-scrollbar-thumb,.buyCoinsBox::-webkit-scrollbar-thumb,
+.shopScroll::-webkit-scrollbar-thumb,#achList::-webkit-scrollbar-thumb{
+  background:#8A6A3A;border:1px solid #6B5228;border-radius:5px}
+
+/* ================= КОРОТКИЙ ЛАНДШАФТ 640×360 =================
+   Высота ≤420 px: модалки получают max-height по dvh и внутренний скролл,
+   кнопки действий прилипают к низу панели, карта — не меньше 60 vh,
+   магазин листается компактными карточками. */
+@media (max-height:420px){
+  #levelComplete,#gameOver,#achievementPanel,#dailyPanel,#settingsPanel,.cvBox,.cmCardBox,.buyCoinsBox{
+    max-height:calc(100dvh - 16px)!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch}
+
+  /* Итог сектора: всё влезает без прокрутки, кнопки 40 px. */
+  #levelComplete{gap:4px;padding:10px 12px;border-width:12px}
+  #levelComplete h1{font-size:18px;letter-spacing:1px;margin:0}
+  #lcSectorName{font-size:11px;line-height:1.2}
+  #lcStars{gap:6px;margin:0}
+  #lcStars .ico{width:24px;height:24px}
+  #lcStarHint,#lcCoins{font-size:11px;line-height:1.2}
+  #lcRelicTitle{font-size:11px;margin:0}
+  #relicGrid{gap:4px}
+  .relic{min-height:96px;padding:4px 2px 5px;border-radius:6px}
+  .relic .icon{height:20px}
+  .relic .icon .ico{width:20px;height:20px}
+  .relic .rname{font-size:10px}
+  .relic .rdesc{font-size:9px}
+  #levelComplete .bigBtn,#levelComplete .smallBtn{min-width:min(200px,70vw);min-height:40px;
+    font-size:12px;--btn-bw:10px;border-width:var(--btn-bw);padding:0 12px;margin-top:2px}
+  #lcNextBtn,#shareWinBtn{position:sticky;bottom:0;z-index:4}
+  #levelComplete #lcNextBtn,#levelComplete #shareWinBtn{margin-bottom:0}
+
+  /* Провал: компактная карточка, кнопки видны. */
+  #gameOver{padding:12px 14px;gap:6px;border-width:12px}
+  #gameOver h2{font-size:18px;letter-spacing:.5px}
+  #gameOver #gameOverReason{font-size:11px;min-height:0;margin-bottom:0}
+  #gameOver .stats{font-size:11px;margin:4px 0}
+  #gameOver>div:last-child{position:sticky;bottom:0;z-index:4}
+  #gameOver button{min-height:40px;--btn-bw:10px;border-width:var(--btn-bw);font-size:12px;padding:0 14px;margin-top:4px}
+
+  /* Победа «Вышел к своим»: статы 2×2 и обе кнопки в кадре. */
+  #campaignVictory{padding:6px}
+  .cvBox{padding:10px 12px;border-width:12px}
+  .cvKicker{font-size:9px;letter-spacing:1px}
+  .cvBox h1{font-size:20px;margin:2px 0 4px}
+  .cvSub{font-size:10px;line-height:1.25;margin-bottom:6px}
+  .cvStats{gap:4px;margin:0 0 6px}
+  .cvStat{padding:4px;gap:1px}
+  .cvStat b{font-size:15px}
+  .cvStat span{font-size:9px;line-height:1.1}
+  .cvBtns{gap:4px;position:sticky;bottom:0;z-index:3}
+  .cvBtns .bigBtn,.cvBtns .smallBtn{min-height:38px;font-size:12px;--btn-bw:10px;border-width:var(--btn-bw);padding:0 12px}
+
+  /* Карточка сектора: компактный арт, кнопка «В бой» закреплена снизу. */
+  #cmCard{padding:6px}
+  .cmCardBox{padding:10px 10px 8px;border-width:12px}
+  .cmCardHead{margin-bottom:0}
+  .cmCardIco{flex-basis:26px;width:26px;height:26px}
+  .cmCardIco svg{width:15px;height:15px}
+  .cmCardKicker{font-size:9px}
+  .cmCardArt{max-width:min(34vh,150px);margin-bottom:4px}
+  #cmCardTitle{font-size:17px;margin:0 0 3px}
+  .cmCardMeta,.cmCardNew{font-size:10px;margin-bottom:2px;line-height:1.2}
+  .cmCardCond{gap:2px;margin:2px 0 5px}
+  .cmCardCond li{font-size:12px;line-height:1.15}
+  .cmCardCond li .st .ico{width:13px;height:13px}
+  .cmCardJournal{font-size:11px;line-height:1.25;padding:4px 6px;margin-bottom:6px;
+    max-height:48px;overflow-y:auto}
+  #cmCardAction{position:sticky;bottom:0;z-index:4;min-height:42px;padding:6px;font-size:12px}
+
+  /* Настройки / достижения / ежедневка / покупка монет: компактные строки. */
+  #achievementPanel,#dailyPanel,#settingsPanel{padding:10px 10px 12px;gap:6px}
+  #achievementPanel .title,#dailyPanel .title,#settingsPanel .title{font-size:16px;margin-bottom:2px}
+  #achList{max-height:none;overflow:visible;padding-right:0;-webkit-mask-image:none;mask-image:none}
+  #achievementPanel .bigBtn,#claimDailyBtn{position:sticky;bottom:0;z-index:4;min-height:40px;font-size:12px;padding:0 12px}
+  .set-tabs{gap:4px}
+  #settingsPanel .set-tabs .tab{min-height:38px;padding:0 8px;font-size:12px}
+  .ctrl-group{padding:5px 8px}
+  .ctrl-row{padding:3px 6px;font-size:12px}
+  .vol-row{padding:5px 8px;font-size:12px}
+  #settingsPanel #resetProgressBtn{position:sticky;bottom:0;z-index:4;min-height:40px;font-size:12px}
+  .buyCoinsBox{padding:12px 12px 10px}
+  .buyCoinsBox h3{font-size:16px;margin:0 0 6px}
+  .coinPack{min-height:40px;font-size:12px;padding:0 10px}
+
+  /* Магазин: компактные карточки, шкалы и снаряжение; низ — в скролле. */
+  #shopPanel{width:min(1040px,97vw);height:calc(100dvh - 8px);max-height:calc(100dvh - 8px);border-width:10px}
+  .shopHeader{padding:0 4px 4px}
+  .shopHeader .title{font-size:16px;letter-spacing:1px}
+  .shopHeader .coins-show{font-size:12px;padding:0 7px;border-width:4px}
+  #shopCloseCross{width:28px;height:28px;min-width:28px}
+  .shopScroll{gap:4px;padding:0 4px 2px 0}
+  .shopMain{gap:6px}
+  .shopCards{gap:4px}
+  .shop-card{min-height:56px;padding:2px 4px;gap:6px;border-width:5px}
+  .shop-card .shop-card-ico,.shop-card .shop-card-ico img{width:40px;height:40px}
+  .shop-card .shop-card-ico{flex-basis:40px}
+  .shop-card .shop-card-name{font-size:11px;line-height:1.1;padding-right:18px}
+  .shop-card .shop-card-price{font-size:11px}
+  .shop-card .shop-card-up{top:1px;right:2px;width:14px;height:14px;font-size:10px;line-height:12px}
+  .shopTankPane{padding:2px 8px;border-width:5px}
+  .shopTank{max-height:68px}
+  .shopBars{gap:2px}
+  .shop-bar{grid-template-columns:64px minmax(0,1fr);gap:5px}
+  .shop-bar-name{font-size:10px}
+  .bar-seg{height:6px}
+  .shopStrip{gap:1px}
+  .shopStrip-title{font-size:9px;letter-spacing:1px}
+  #shopEquip,#shopArsenal{gap:3px}
+  .equip-btn,.arsenal-btn{padding:1px;border-width:4px}
+  .equip-btn .equip-ico img{width:26px;height:26px}
+  .arsenal-btn .arsenal-ico img{width:24px;height:24px}
+  .equip-btn .equip-name,.equip-btn .equip-price{font-size:9px}
+  .arsenal-btn .arsenal-name,.arsenal-btn .arsenal-state{font-size:8px}
+  .shop-actions{padding:3px 0 0;gap:6px}
+  #continueBtn,#shopExitBtn{min-height:42px!important;--btn-bw:11px;border-width:var(--btn-bw);font-size:13px;padding:0 10px!important}
+
+  /* Магазин на 640: карточки снова в строку (танк справа) — меньше высоты. */
+  @media (min-width:521px){
+    .shopMain{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+    .shopCards{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .shop-card{flex-direction:row;align-items:center;text-align:left;min-height:52px}
+    .shop-card:nth-child(4){grid-column:auto}
+    .shop-card .shop-card-txt{align-items:flex-start}
+    .shopTankPane{flex-direction:column;gap:3px}
+    .shopTankWrap{width:100%;flex:0 0 auto}
+    .shopTank{width:auto;max-width:70%;max-height:64px}
+    .shopBars{width:100%;margin-top:0}
+  }
+}
+
+@media (max-height:420px) and (orientation:landscape){
+  /* Карта: верх и хаб в две компактные строки, маршруту — 60 vh и скролл. */
+  #cmTop{padding:3px 8px 4px;gap:5px}
+  #cmProgress{font-size:10px;padding:3px 7px}
+  #cmRes{gap:4px}
+  .cmResItem{font-size:10px;padding:3px 6px;gap:3px}
+  .cmResItem .ico{width:13px;height:13px}
+  #cmHub{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:0 8px 6px;max-width:none}
+  #cmHub .cmBtn{padding:5px 2px;font-size:11px;min-height:38px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* На 640 подписи важнее декоративных иконок: без них «Купить монеты» влезает. */
+  #cmHub .cmBtn .ico,#cmHub .cmBtn::before{display:none}
+  #cmHub .cmBtn.primary{grid-column:span 1;padding:5px}
+  #cmRouteWrap{min-height:60vh}
+  .cmPad{height:30vh}
+  /* Плашка автономного режима не отнимает высоту у хаба: висит над картой. */
+  #cloudOffline{position:absolute;top:44px;left:50%;transform:translateX(-50%);margin:0;z-index:7;
+    max-width:90vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;
+    font-size:10px;padding:3px 8px}
 }
 </style>
 
@@ -7638,7 +7854,95 @@ function getNotifColumn(){
   if(!col){ col=document.createElement('div'); col.id='notifColumn'; document.body.appendChild(col); }
   return col;
 }
+/* ---- Слои модалок и тосты ----------------------------------------------
+   Пока открыт любой модальный экран, колонка уведомлений справа скрыта
+   (CSS body.overlay-open). Достижения копятся в очереди и выходят после
+   возврата на карту/в бой; служебные сообщения (ошибка покупки, реклама)
+   показываются строкой внутри самой панели. */
+const MODAL_LAYER_IDS=['levelComplete','gameOver','shopPanel','achievementPanel',
+  'dailyPanel','settingsPanel','buyCoinsPanel'];
+const MODAL_LAYER_CLASS=['campaignVictory','roadDone','cmCard','sceneOverlay',
+  'exitConfirm','levelIntro'];
+let _deferredAchToasts=[], _deferredNotifCards=[];
+function modalLayerOpen(){
+  for(const id of MODAL_LAYER_IDS){
+    const el=document.getElementById(id);
+    if(el&&getComputedStyle(el).display!=='none')return true;
+  }
+  for(const cls of MODAL_LAYER_CLASS){
+    const el=document.getElementById(cls);
+    if(el&&el.classList.contains('show'))return true;
+  }
+  return false;
+}
+function activeModalPanel(){
+  for(const id of ['levelComplete','gameOver','shopPanel','settingsPanel',
+    'achievementPanel','dailyPanel','buyCoinsPanel']){
+    const el=document.getElementById(id);
+    if(el&&getComputedStyle(el).display!=='none')return el;
+  }
+  const cm=document.getElementById('cmCard');
+  if(cm&&cm.classList.contains('show'))return cm.querySelector('.cmCardBox');
+  const cv=document.getElementById('campaignVictory');
+  if(cv&&cv.classList.contains('show'))return cv.querySelector('.cvBox');
+  return null;
+}
+function panelToast(msg,ok){
+  const panel=activeModalPanel();
+  if(!panel||!msg)return;
+  let host=panel.querySelector(':scope > .panel-toast');
+  if(!host){
+    host=document.createElement('div');
+    host.className='panel-toast';
+    panel.insertBefore(host,panel.firstChild);
+  }
+  while(host.children.length>=2)host.firstElementChild.remove();
+  const row=document.createElement('div');
+  row.className='panel-toast-row'+(ok?'':' fail');
+  row.textContent=msg;
+  host.appendChild(row);
+  setTimeout(()=>{ if(row.isConnected)row.remove(); if(host.isConnected&&!host.children.length)host.remove(); },4200);
+}
+function syncOverlayChrome(){
+  const open=modalLayerOpen();
+  document.body.classList.toggle('overlay-open',open);
+  if(open){
+    // Достижение могло вылететь за миг до открытия панели: убираем его из
+    // колонки и вернём после закрытия, чтобы не висеть над заголовком.
+    const col=document.getElementById('notifColumn');
+    if(col)col.querySelectorAll('.notifCard[data-kind="ach"]').forEach(card=>{
+      if(card.dataset.deferred==='1')return;
+      card.dataset.deferred='1';
+      _deferredAchToasts.push(card.textContent.trim());
+      card.remove();
+    });
+  }else{
+    // Панель закрылась — строки-статусы внутри неё больше не нужны.
+    document.querySelectorAll('.panel-toast').forEach(h=>h.remove());
+    flushDeferredNotifs();
+  }
+}
+function flushDeferredNotifs(){
+  if(modalLayerOpen())return;
+  const cards=_deferredNotifCards.splice(0);
+  const ach=_deferredAchToasts.splice(0);
+  cards.forEach(item=>pushNotifCard(item.card,item.ttl));
+  ach.forEach(msg=>{ if(msg)showToast(msg,true,'ach'); });
+}
+function setupOverlayObserver(){
+  const obs=new MutationObserver(()=>syncOverlayChrome());
+  MODAL_LAYER_IDS.concat(MODAL_LAYER_CLASS).forEach(id=>{
+    const el=document.getElementById(id);
+    if(el)obs.observe(el,{attributes:true,attributeFilter:['style','class']});
+  });
+  syncOverlayChrome();
+}
 function pushNotifCard(card, ttl){
+  if(modalLayerOpen()){
+    _deferredNotifCards.push({card,ttl});
+    if(_deferredNotifCards.length>5)_deferredNotifCards.shift();
+    return card;
+  }
   const col=getNotifColumn();
   if(!col)return null;
   card.classList.add('notifCard');
@@ -8133,7 +8437,7 @@ function checkAch(){
       // Награда достижения — в боевые монеты кампании (не в metaCoins).
       coins+=ach.reward; stats.totalCoinsEarned+=ach.reward;
       sfxAch(); floaters.push(new Floater(W/2,220,`+${ach.reward}`,'#ffd700'));
-      showToast(t('ach_'+ach.id)+' · +'+ach.reward, true);
+      showToast(t('ach_'+ach.id)+' · +'+ach.reward, true, 'ach');
     }
   }
   if(gained)updateUI();
@@ -8170,9 +8474,22 @@ function closePanel(id){
   gamepadCooldown = Math.max(gamepadCooldown, 15);
   if(wasOpen)armModalCloseGuard('panel:'+id);
 }
-function showToast(msg, ok){
+function showToast(msg, ok, kind){
+  // Достижения на экранах итога/победы/магазина не перекрывают панель:
+  // копим и показываем после возврата на карту (ТЗ, дефект 1).
+  if(kind==='ach'&&modalLayerOpen()){
+    _deferredAchToasts.push(msg);
+    if(_deferredAchToasts.length>8)_deferredAchToasts.shift();
+    return;
+  }
+  // Ошибки и статусы при открытой панели — строкой внутри неё.
+  if(modalLayerOpen()){
+    panelToast(msg,ok);
+    return;
+  }
   const card=document.createElement('div');
   if(!ok)card.classList.add('fail');
+  if(kind)card.dataset.kind=kind;
   const text=document.createElement('div'); text.className='notifMsg'; text.textContent=msg;
   card.appendChild(text);
   pushNotifCard(card,5000);
@@ -9250,18 +9567,21 @@ function mobileAbilityCenters(){
   // Кнопки способностей 64 px (≤380 — 60 px). В портрете — столбиком справа
   // над «Огнём»; в горизонтали (640×360) столбик не помещается между верхними
   // кнопками и «Огнём», поэтому там две кнопки в ряд над «Огнём».
+  // Всю колонку поднимаем на ABOVE_HUD: нижняя кнопка не ложится на HUD-пилюлю
+  // и не закрывает монеты (дефект 5).
+  const ABOVE_HUD=20;
   const cx=MOBILE_FIRE_CENTER.x, cy=MOBILE_FIRE_CENTER.y;
   const R=abilityBtnDiameter(overlayW)/2;
   const fireR=(overlayW<=380?76:84)/2;
   const gap=8;
   const landscape=overlayW>overlayH;
   if(landscape){
-    const y=cy-fireR-gap-R;
+    const y=cy-fireR-gap-R-ABOVE_HUD;
     const dx=R*2+gap;
     const both=!!abilitySlots()[0]&&!!abilitySlots()[1];
     return [{x:both?cx-dx:cx,y},{x:cx,y}];
   }
-  const y1=cy-fireR-gap-R;
+  const y1=cy-fireR-gap-R-ABOVE_HUD;
   return [{x:cx,y:y1},{x:cx,y:y1-(R*2+gap)}];
 }
 function mobileAbilityHit(pt){
@@ -9388,7 +9708,7 @@ function drawMobileStick(c,k){
 function drawMobileUI(){
   uiCtx.clearRect(0,0,overlayW,overlayH);
   syncOverlayPointer();
-  if(shopOpen||gamePaused||levelCompleteOpen||adPlaying)return;
+  if(shopOpen||gamePaused||levelCompleteOpen||adPlaying||!gameRunning||modalLayerOpen())return;
   const mdx=mobileMoveX*MOBILE_STICK_RADIUS,mdy=mobileMoveY*MOBILE_STICK_RADIUS;
   drawMobileStick(MOBILE_MOVE_CENTER,{x:MOBILE_MOVE_CENTER.x+(mobileMoveTouch===null?0:mdx),y:MOBILE_MOVE_CENTER.y+(mobileMoveTouch===null?0:mdy)});
   // Кнопка «Огонь» — настоящий DOM-элемент #fireBtn (position:fixed), поэтому
@@ -11037,7 +11357,7 @@ function bindUI(){
     let lastStartAt=0;
     const startFromWelcome=()=>{
       const now=(window.performance&&performance.now)?performance.now():Date.now();
-      if(now-lastStartAt<700)return;                                        // pointerup + click = один запуск
+      if(lastStartAt&&now-lastStartAt<700)return;                            // pointerup + click = один запуск
       if(!UI.welcomeScreen||UI.welcomeScreen.style.display==='none')return;  // уже ушли с welcome
       lastStartAt=now;
       initAudio();
@@ -12678,6 +12998,101 @@ function runSelfTest(){
     }
   }catch(e){ add(false,'кнопки/ежедневка: '+(e&&e.message||e)); }
 
+  // 17. Слои UI: тосты над модалками, HUD под затемнением, низкий экран,
+  //     названия карточек магазина и кнопки способностей над HUD.
+  try{
+    const bakLevel=UI.levelComplete.style.display, bakGo=UI.gameOver.style.display;
+    const notifCol=getNotifColumn();
+    // 17а. Модалка: колонка тостов скрыта, достижение отложено.
+    UI.levelComplete.style.display='flex'; syncOverlayChrome();
+    add(document.body.classList.contains('overlay-open'),'слои: открытая модалка включает overlay-open');
+    add(getComputedStyle(notifCol||document.body).display==='none','тосты: колонка уведомлений скрыта над модалкой');
+    add(getComputedStyle(document.getElementById('ui')).display==='none','HUD: пилюля прогресса/HP/монет скрыта на итоге сектора');
+    add(!UI.weaponBar||getComputedStyle(UI.weaponBar).display==='none','HUD: слоты оружия скрыты на итоге сектора');
+    showToast('SELFTEST-ACH',true,'ach');
+    add(!notifCol||!Array.from(notifCol.children).some(c=>(c.textContent||'').indexOf('SELFTEST-ACH')>=0),
+      'тосты: достижение не выходит поверх модалки (отложено)');
+    UI.levelComplete.style.display='none';
+    // 17б. Провал: HUD и джойстик тоже под замком.
+    UI.gameOver.style.display='flex'; syncOverlayChrome();
+    add(getComputedStyle(document.getElementById('ui')).display==='none','HUD: пилюля скрыта на экране провала');
+    add(!document.getElementById('fireBtn')||getComputedStyle(document.getElementById('fireBtn')).display==='none',
+      'HUD: «Огонь»/джойстик скрыты на провале');
+    UI.gameOver.style.display=bakGo; syncOverlayChrome();
+    add(!!notifCol&&Array.from(notifCol.children).some(c=>(c.textContent||'').indexOf('SELFTEST-ACH')>=0),
+      'тосты: отложенное достижение выходит после закрытия модалки');
+    if(notifCol)Array.from(notifCol.children).forEach(c=>{ if((c.textContent||'').indexOf('SELFTEST-ACH')>=0)c.remove(); });
+    UI.levelComplete.style.display=bakLevel; syncOverlayChrome();
+
+    // 17в. Контраст обычного тоста: opacity ≥ 0.9 и текст ≥ 4.5:1.
+    const probe=document.createElement('div');
+    probe.className='notifCard in';
+    probe.style.cssText='position:fixed;left:-9999px;top:0;width:240px;transition:none;';
+    const pmsg=document.createElement('div'); pmsg.className='notifMsg'; pmsg.textContent='Тост';
+    probe.appendChild(pmsg); document.body.appendChild(probe);
+    const op=parseFloat(getComputedStyle(probe).opacity);
+    const parseRGB=s=>{ const m=/rgba?\(([^)]+)\)/.exec(s||''); if(!m)return [0,0,0]; return m[1].split(',').slice(0,3).map(Number); };
+    const lum=c=>{ const f=v=>{ v/=255; return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4); }; return 0.2126*f(c[0])+0.7152*f(c[1])+0.0722*f(c[2]); };
+    const bg=parseRGB(getComputedStyle(probe).backgroundColor);
+    const fg=parseRGB(getComputedStyle(pmsg).color);
+    const ratio=(Math.max(lum(bg),lum(fg))+0.05)/(Math.min(lum(bg),lum(fg))+0.05);
+    probe.remove();
+    add(op>=0.9,'тосты: opacity '+op.toFixed(2)+' (≥0,9)');
+    add(ratio>=4.5,'тосты: контраст текста '+ratio.toFixed(2)+':1 (≥4,5)');
+
+    // 17г. Магазин: название не уезжает под жёлтый «+».
+    let nameOk=true, nameInfo='';
+    const bakShopDisp=UI.shopPanel.style.display;
+    UI.shopPanel.style.display='flex';
+    document.querySelectorAll('#shopCards .shop-card').forEach(card=>{
+      const name=card.querySelector('.shop-card-name'), up=card.querySelector('.shop-card-up');
+      if(!name||!up||getComputedStyle(up).display==='none')return;
+      const range=document.createRange(); range.selectNodeContents(name);
+      const nr=range.getBoundingClientRect(), ur=up.getBoundingClientRect();
+      const hit=nr.width>0&&!(nr.right<=ur.left||nr.left>=ur.right||nr.bottom<=ur.top||nr.top>=ur.bottom);
+      if(hit||name.scrollWidth>name.clientWidth+1){ nameOk=false; nameInfo=(name.textContent||'').trim()+' '+name.scrollWidth+'/'+name.clientWidth; }
+    });
+    UI.shopPanel.style.display=bakShopDisp;
+    add(nameOk,'магазин: названия карточек не под бейджем «+»'+(nameInfo?' ('+nameInfo+')':''));
+
+    // 17д. Способности не пересекают HUD на 360, 412 и 640×360.
+    const bakSlots=JSON.parse(JSON.stringify(save.abilities&&save.abilities.slots||[null,null]));
+    save.abilities=save.abilities||{owned:[],slots:[null,null]}; save.abilities.slots=['dash','shield'];
+    const hudR=document.getElementById('ui').getBoundingClientRect();
+    const abR=abilityBtnDiameter(overlayW)/2;
+    const curClear=mobileAbilityCenters().every(c=>c.y+abR<=hudR.top-2);
+    const bakW=overlayW, bakH=overlayH, bakFire={...MOBILE_FIRE_CENTER};
+    let fit=true;
+    for(const [vw,vh] of [[360,640],[412,915],[640,360]]){
+      overlayW=vw; overlayH=vh;
+      const bw=vw<=380?76:84, bottom=vw<=380?88:96;
+      MOBILE_FIRE_CENTER={x:vw-18-bw/2,y:vh-bottom-bw/2};
+      const r=abilityBtnDiameter(vw)/2, hudTop=vh-8-34;
+      if(!mobileAbilityCenters().every(c=>c.y+r<=hudTop-2))fit=false;
+    }
+    overlayW=bakW; overlayH=bakH; MOBILE_FIRE_CENTER=bakFire; save.abilities.slots=bakSlots;
+    add(curClear&&fit,'способности: кнопки выше HUD на 360, 412 и 640×360');
+    const abBar=document.getElementById('abilityBar');
+    const abBottom=abBar?parseFloat(getComputedStyle(abBar).bottom)||0:0;
+    add(abBottom>=hudR.height+8,'способности: DOM-бар поднят над HUD (bottom '+abBottom+' ≥ '+(hudR.height+8).toFixed(0)+')');
+
+    // 17е. 640×360: модалки имеют внутренний скролл, карта — min-height 60vh.
+    if(window.innerHeight<=420){
+      const lcCs=getComputedStyle(UI.levelComplete);
+      add(parseFloat(lcCs.maxHeight)<=window.innerHeight-8&&(lcCs.overflowY==='auto'||lcCs.overflowY==='scroll'),
+        '640×360: итог сектора ограничен экраном и скроллится (max-height '+lcCs.maxHeight+')');
+      const shopCs=getComputedStyle(UI.shopScroll);
+      add(shopCs.overflowY==='auto'||shopCs.overflowY==='scroll','640×360: магазин листается внутри панели');
+      const cardCs=getComputedStyle(document.querySelector('.cmCardBox'));
+      add(cardCs.overflowY==='auto'||cardCs.overflowY==='scroll','640×360: карточка сектора скроллится, кнопка закреплена');
+      const route=document.getElementById('cmRouteWrap');
+      add(!!route&&parseFloat(getComputedStyle(route).minHeight)>=window.innerHeight*0.55,
+        '640×360: карте оставлено ≥60vh ('+(route?getComputedStyle(route).minHeight:'0')+')');
+    }else{
+      add(true,'640×360-раскладка активна только на низком экране (сейчас '+window.innerWidth+'×'+window.innerHeight+')');
+    }
+  }catch(e){ add(false,'слои UI: '+(e&&e.message||e)); }
+
   return finaleSelftest(lines);
 }
 /* Асинхронная часть selftest: карточка сектора с квадратным артом и цепочка
@@ -12881,6 +13296,7 @@ window.addEventListener('load', async ()=>{
   ctx=canvas.getContext('2d');
   resizeOverlay();
   cacheUI();
+  setupOverlayObserver();
   updatePlatformUI(); // платформа известна сразу: скрываем лишние кнопки до init
   initMapBackground();
   spriteArt('tex-sand.png'); // фон поля (Э7б) — грузим заранее, чтобы кэш собрался без «плоского» кадра
