@@ -202,7 +202,8 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 .shopHeader .title{font-size:var(--fs-title);font-weight:800;color:var(--ink);letter-spacing:1.6px;display:inline-flex;align-items:center;gap:8px}
 .shopHeader .title .ico{color:var(--khaki-deep);width:22px;height:22px}
 .shopHeaderRight{display:flex;align-items:center;gap:8px}
-#shopCloseCross{position:static;background:var(--paper);border:1px solid var(--paper-dark);color:var(--ink);font-size:0;width:32px;height:32px;min-width:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:10;padding:0}
+#shopCloseCross{position:relative;background:var(--paper);border:1px solid var(--paper-dark);color:var(--ink);font-size:0;width:32px;height:32px;min-width:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:10;padding:0}
+#shopCloseCross::after{content:'';position:absolute;inset:-10px;border-radius:50%}
 #shopCloseCross .ico{width:16px;height:16px}
 .shopHeader .coins-show{font-size:var(--fs-body);font-weight:700;color:var(--gold-ink);padding:4px 12px;background:#FBF3D8;border:1px solid var(--paper-dark);border-radius:var(--r-card);display:inline-flex;align-items:center;gap:6px}
 .shopHeader .coins-show .ico{color:var(--gold-ink)}
@@ -375,9 +376,11 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 .gp-focus::before{content:none !important}
 /* ---- панели: достижения / ежедневка / настройки ---- */
 #achievementPanel,#dailyPanel,#settingsPanel{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--paper);padding:18px 18px 20px 18px;border-radius:var(--r-panel);border:1px solid var(--paper-dark);display:none;flex-direction:column;gap:10px;width:min(520px,94vw);max-height:88vh;z-index:600;box-shadow:var(--shadow);overflow-y:auto;color:var(--ink)}
-#achievementPanel .title,#dailyPanel .title,#settingsPanel .title{font-size:var(--fs-title);font-weight:800;color:var(--ink);text-align:center;margin-bottom:6px;letter-spacing:.6px;padding:0 28px}
-#achCloseX,#dailyCloseX,#settingsCloseX{position:absolute;top:8px;right:8px;width:30px;height:30px;min-width:30px;padding:0;border:1px solid var(--paper-dark);background:var(--paper);color:var(--ink);font-size:0;line-height:1;cursor:pointer;border-radius:50%;display:flex;align-items:center;justify-content:center;z-index:2}
+#achievementPanel .title,#dailyPanel .title,#settingsPanel .title{font-size:var(--fs-title);font-weight:800;color:var(--ink);text-align:center;margin-bottom:6px;letter-spacing:.6px;padding:0 34px}
+#achCloseX,#dailyCloseX,#settingsCloseX{position:sticky;top:8px;right:auto;margin:0 0 -30px auto;width:30px;height:30px;min-width:30px;min-height:30px;padding:0;border:1px solid var(--paper-dark);background:var(--paper);color:var(--ink);font-size:0;line-height:1;cursor:pointer;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:0 0 auto;z-index:6}
 #achCloseX .ico,#dailyCloseX .ico,#settingsCloseX .ico{width:15px;height:15px}
+/* Тач-цель 44×44 при видимом кружке 30 px: невидимый ::after расширяет зону. */
+#achCloseX::after,#dailyCloseX::after,#settingsCloseX::after,#buyCoinsCloseBtn::after,#cmCardClose::after{content:'';position:absolute;inset:-10px;border-radius:50%}
 .ach-item{display:flex;align-items:center;gap:10px;background:var(--paper);border:1px solid var(--paper-dark);border-radius:var(--r-card);padding:8px 10px;transition:.15s}
 .ach-item.unlocked{border-color:var(--khaki);background:#E9EDDF;opacity:.72}
 .ach-ico{flex:0 0 40px;width:40px;height:40px;border-radius:8px;border:1px solid var(--paper-dark);background:#EFE9DA;object-fit:cover}
@@ -473,7 +476,7 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 .buyCoinsBox{background:var(--paper);color:var(--ink);padding:20px;border-radius:var(--r-panel);min-width:260px;max-width:92vw;display:flex;flex-direction:column;gap:12px;position:relative;border:1px solid var(--paper-dark);box-shadow:var(--shadow)}
 .buyCoinsBox h3{font-size:var(--fs-title);text-align:center}
 .coinPacks{display:flex;flex-direction:column;gap:8px}
-#buyCoinsCloseBtn{position:absolute;top:8px;right:8px;width:30px;height:30px;min-width:30px;max-width:30px;padding:0;border:1px solid var(--paper-dark);background:var(--paper);color:var(--ink);font-size:0;line-height:1;cursor:pointer;border-radius:50%;display:flex;align-items:center;justify-content:center}
+#buyCoinsCloseBtn{position:sticky;top:8px;right:auto;margin:0 0 -30px auto;width:30px;height:30px;min-width:30px;min-height:30px;max-width:30px;padding:0;border:1px solid var(--paper-dark);background:var(--paper);color:var(--ink);font-size:0;line-height:1;cursor:pointer;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:0 0 auto;z-index:6}
 #buyCoinsCloseBtn .ico{width:15px;height:15px}
 /* ---- кнопка магазина в бою ---- */
 #shopOpenBtn{position:fixed;left:65px;top:18px;width:44px;height:44px;border-radius:50%;background:linear-gradient(180deg,#EFC93A,var(--gold));border:1px solid #A98A00;color:var(--ink);font-size:0;font-weight:700;cursor:pointer;z-index:200;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 #A98A00;transition:transform .1s,box-shadow .1s;padding:0;line-height:1;font-family:var(--font)}
@@ -707,7 +710,7 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 #cmCard{position:absolute;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(43,47,38,.55);padding:16px}
 #cmCard.show{display:flex}
 .cmCardBox{position:relative;width:min(430px,100%);max-height:calc(100vh - 24px);overflow-y:auto;background:var(--paper);border:1px solid var(--paper-dark);border-radius:var(--r-panel);padding:18px 16px 16px;box-shadow:var(--shadow);text-align:left;color:var(--ink)}
-#cmCardClose{position:absolute;top:8px;right:8px;width:30px;height:30px;border:1px solid var(--paper-dark);border-radius:50%;background:var(--paper);color:var(--ink);font-size:0;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+#cmCardClose{position:sticky;top:8px;right:auto;margin:0 0 -30px auto;width:30px;height:30px;min-width:30px;min-height:30px;border:1px solid var(--paper-dark);border-radius:50%;background:var(--paper);color:var(--ink);font-size:0;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;flex:0 0 auto;z-index:6}
 #cmCardClose .ico{width:15px;height:15px}
 .cmCardKicker{font-size:var(--fs-cap);font-weight:700;letter-spacing:1.5px;color:var(--rust-ink);text-transform:uppercase}
 .cmCardHead{display:flex;align-items:center;gap:9px;margin-bottom:2px}
@@ -1767,6 +1770,7 @@ body.overlay-open #notifColumn{display:none!important}
 </div>
 
 <div id="settingsPanel">
+<button id="settingsCloseX" onclick="closePanel('settingsPanel')" aria-label="Закрыть" data-sfx="cancel"><svg class="ico" viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
 <div class="title" data-i18n="settingsTitle">НАСТРОЙКИ</div>
 <div class="set-tabs">
 <button class="tab active" data-stab="controls" data-i18n="tabControls">Управление</button>
@@ -1809,7 +1813,6 @@ body.overlay-open #notifColumn{display:none!important}
    <div class="musicCredit">Музыка: Kevin MacLeod (incompetech.com), CC BY 4.0</div>
    <div class="uiCredit">Интерфейс: Bleep Depot (fantasy-rpg-jam-kit), Kenney UI Pack (CC0)</div>
    </div>
-<button id="settingsCloseX" onclick="closePanel('settingsPanel')" aria-label="Закрыть" data-sfx="cancel"><svg class="ico" viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
 <button id="resetProgressBtn">СБРОСИТЬ ПРОГРЕСС</button>
 </div>
 
@@ -2214,6 +2217,7 @@ const MODAL_GUARD_MS = 250;
 let _modalGuardUntil = 0;
 let _modalGuardPendingTap = false;    // ждём первое нажатие после закрытия
 let _modalGuardSwallowClick = false;  // нажатие проглотили — глотаем его click
+let _modalGuardClickUntil = 0;        // …и совместимые события того же жеста
 let _modalGuardArms = 0;
 let _modalGuardSwallowed = 0;
 let _modalGuardReason = '';
@@ -2233,16 +2237,25 @@ function armModalCloseGuard(reason){
   _modalGuardUntil = _modalGuardNow() + MODAL_GUARD_MS;
   _modalGuardPendingTap = true;
   _modalGuardSwallowClick = false;
+  _modalGuardClickUntil = 0;
   _modalGuardArms++;
   _modalGuardReason = reason || 'modal';
   window.__modalGuard = modalGuardStatus();
 }
 function modalGuardHandler(e){
   if(!_modalGuardPendingTap && !_modalGuardSwallowClick) return;
-  if(_modalGuardNow() > _modalGuardUntil){
-    /* Окно истекло — это уже обычный клик игрока. */
+  const isClick=(e.type === 'click');
+  const now=_modalGuardNow();
+  /* Уже проглотили начало жеста: гасим и его click, и совместимые события
+     (touchstart/pointerdown/mousedown), даже если 250 мс истекли. Иначе тап,
+     начатый в последние ~130 мс окна, терял pointerdown, а click приходил
+     позже 250 мс и нажимал кнопку под окном. */
+  const paired=_modalGuardSwallowClick && now <= _modalGuardClickUntil;
+  if(!paired && now > _modalGuardUntil){
+    /* Окно истекло и это не продолжение проглоченного жеста — клик игрока. */
     _modalGuardPendingTap = false;
     _modalGuardSwallowClick = false;
+    _modalGuardClickUntil = 0;
     return;
   }
   /* Тап по welcome — это игрок, а не «догоняющий» клик закрытой модалки:
@@ -2252,6 +2265,7 @@ function modalGuardHandler(e){
   if(t && t.closest && t.closest('#welcomeScreen')){
     _modalGuardPendingTap = false;
     _modalGuardSwallowClick = false;
+    _modalGuardClickUntil = 0;
     window.__modalGuard = modalGuardStatus();
     return;
   }
@@ -2259,14 +2273,16 @@ function modalGuardHandler(e){
   e.stopPropagation();
   if(e.stopImmediatePropagation) e.stopImmediatePropagation();
   _modalGuardSwallowed++;
-  if(e.type === 'click'){
+  if(isClick){
     /* Пара «нажатие → click» закрыта, следующий жест — уже игрока. */
     _modalGuardPendingTap = false;
     _modalGuardSwallowClick = false;
+    _modalGuardClickUntil = 0;
   } else {
     /* pointerdown/mousedown проглочен — гасим click этого же жеста. */
     _modalGuardPendingTap = false;
     _modalGuardSwallowClick = true;
+    _modalGuardClickUntil = now + 1200;
   }
   window.__modalGuard = modalGuardStatus();
 }
@@ -2287,6 +2303,11 @@ const INTERSTITIAL_MIN_INTERVAL = 3 * 60 * 1000;
 let lastInterstitialTime = 0;
 let gameStartTime = Date.now();
 
+function noteInterstitialShown(shown){
+  /* Кулдаун — только после реального показа. При no-fill/ошибке следующая
+     попытка не должна блокироваться на 3 минуты. */
+  if(shown) lastInterstitialTime = Date.now();
+}
 function tryInterstitial(cb){
   const now = Date.now();
   if(!adsAvailable() || adPlaying){ cb && cb(); return; }
@@ -2294,9 +2315,8 @@ function tryInterstitial(cb){
   if(gameRunning && !levelCompleteOpen && !sectorFailed){ cb && cb(); return; }
   if(!adGate('interstitial').ok){ cb && cb(); return; }
   if(now - lastInterstitialTime < INTERSTITIAL_MIN_INTERVAL){ cb && cb(); return; }
-  lastInterstitialTime = now;
   beginAd();
-  adShow('interstitial').then(()=>{ finishAd(); cb && cb(); });
+  adShow('interstitial').then(shown=>{ noteInterstitialShown(shown); finishAd(); cb && cb(); });
 }
 
 /* Интерстишил строго после экрана итога сектора и только с 3-го сектора.
@@ -2354,6 +2374,23 @@ function gameplayStop(){ Platform.gameplayStop(); }
 /* ================= SAVE (debounced cloud) ================= */
 let _cloudSaveTimer = null;
 let resettingProgress = false;
+/* Состояние загрузки прогресса. progressLoaded=true только после того, как
+   Platform.load отдал сейв и он разложен по глобалам. До этого saveAll и
+   flushCloudNow молчат: иначе закрытие вкладки в первые секунды записывало
+   дефолты (1200/сектор 1/[]) поверх настоящего сейва. */
+let progressLoaded = false;
+let progressLocalReady = false;      // локальный сейв уже применён (не дефолты)
+let userTouchedBeforeLoad = false;   // игрок что-то покупал/забирал до загрузки
+function markUserTouchedBeforeLoad(){
+  if(progressLoaded !== true) userTouchedBeforeLoad = true;
+}
+/* Поздний облачный сейв применяем, только если игрок ещё ничего не менял. */
+function shouldApplyLateSave(){
+  return progressLoaded !== true && userTouchedBeforeLoad !== true;
+}
+function lateSaveWouldApply(saved){
+  return !!saved && shouldApplyLateSave();
+}
 function getSaveKey(){
   if(isPikabu()) return (window.Platform && Platform.SAVE_KEY_PIKABU) || 'tanks-pikabu-1';
   return (Platform.isOK && Platform.isOK()) ? 'tanks-ok-1' : 'tanks-vk-1';
@@ -2364,6 +2401,9 @@ function saveProgress(d){
 }
 function flushCloudNow(){
   if(_cloudSaveTimer){ clearTimeout(_cloudSaveTimer); _cloudSaveTimer = null; }
+  /* Пока сейв не разложен по глобалам (Platform.load на Пикабу — до 15 с),
+     отправлять в облако нечего: это были бы дефолты, они затирают прогресс. */
+  if(progressLoaded !== true) return;
   const cloud = (Platform.isVK && Platform.isVK()) || isPikabu();
   if(!cloud) return;
   let data = null;
@@ -2407,6 +2447,7 @@ async function loadProgress(){
 const L = {
 ru:{
 cloudSaved:'Сохранено в VK', cloudSavedOK:'\u0421\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u043e \u0432 OK', cloudFail:'Не удалось сохранить', cloudOffline:'Автономный режим: прогресс не синхронизируется',
+loadWait:'Загрузка прогресса…',
 title:'Танковый Рубеж',
 hud_kills:'Уб.:', hud_level:'Ур.', hud_wave:'Волна', hud_progress:'Прогресс:', hud_hp:'HP:', langLbl:'Язык:',
 toExitLbl:'До выхода', metersShort:'м', exitSign:'ВЫХОД', controlTipTouch:'Стик — движение · Огонь — стрельба', controlTipKb:'WASD — движение · ЛКМ — огонь',
@@ -2510,6 +2551,7 @@ ricoTitle:'Рикошет', ricoDesc:'Снаряды отражаются от �
 },
 en:{
 cloudSaved:'Saved to VK', cloudSavedOK:'Saved to OK', cloudFail:'Save failed', cloudOffline:'Offline mode: progress is not synced',
+loadWait:'Loading progress…',
 title:'Tank Frontier',
 hud_kills:'Kills:', hud_level:'Lv.', hud_wave:'Wave', hud_progress:'Progress:', hud_hp:'HP:', langLbl:'Language:',
 toExitLbl:'To the exit', metersShort:'m', exitSign:'EXIT', controlTipTouch:'Stick — move · Fire — shoot', controlTipKb:'WASD — move · LMB — fire',
@@ -5559,6 +5601,7 @@ function grantFreeAbilities(){
 function purchaseAbility(id){
   // Покупка платной способности: без ограничения по сектору.
   const def=getAbilityDef(id); if(!def)return false;
+  if(progressLoaded !== true && !ensureSaveBeforeWalletAction())return false;
   if(def.price<=0||abilityOwned(id))return false;
   if(coins<def.price)return false;
   coins-=def.price;
@@ -5568,12 +5611,14 @@ function purchaseAbility(id){
 }
 function buyAbility(id){
   const def=getAbilityDef(id); if(!def||abilityOwned(id))return;
+  if(progressLoaded !== true && !ensureSaveBeforeWalletAction()){ showToast(t('loadWait'),false); return; }
   if(coins<def.price){ sfxUi('error',180); showToast(t('abNoCoins'),false); return; }
   if(!purchaseAbility(id))return;
   sfxUpgrade(); sfxUi('confirm'); playUpgradeEffect(); saveAll(); renderShop(); updateUI(); updateAbilityBar();
 }
 function equipAbility(id,slot){
   if(!abilityOwned(id)||slot<0||slot>=2)return;
+  if(progressLoaded !== true && !ensureSaveBeforeWalletAction())return;
   const slots=abilitySlots();
   const cur=slots.indexOf(id);
   if(cur===slot)return;
@@ -7704,7 +7749,7 @@ function drawTile(t,x,y,i,j){
 /* ================= UI ================= */
 const UI={};
 function cacheUI(){
-  ['welcomeScreen','welcomePlayBtn','hpDisplay','waveNum','waveTotal','hudWave','hudProgress','progressValue','coinsDisplay','livesDisplay','bossWarning','shopPanel','shopCoins','shopCards','shopBars','shopTank','shopEquip','shopArsenal','shopScroll','continueBtn','shopExitBtn','gameOver','gameOverReason','statsContainer','flash','menu','levelComplete','relicGrid','lcNext','lcNextLine','lcSectorName','lcStars','lcStarHint','lcCoins','lcRelicTitle','lcNextBtn','musicBtn','weaponBar','recordBox','recLevel','recCoins','recKills','continueGameBtn','startBtn','achBtn','ctrlBtn','achList','controlsList','winOverlay','killStreak','upgradeFlash','achievementPanel','settingsPanel','stabControls','stabSound','volMasterSlider','volStreakSlider','volMasterLabel','volStreakLabel','restartBtn','menuTitle','lvlDoneH1','gameOverTitle','exitConfirm','exitConfirmTitle','exitConfirmText','exitConfirmYes','exitConfirmNo','levelIntro','introLbl','introNum','introWave','introHint',
+  ['welcomeScreen','welcomePlayBtn','hpDisplay','waveNum','waveTotal','hudWave','hudProgress','progressValue','coinsDisplay','livesDisplay','bossWarning','shopPanel','shopCoins','shopCards','shopBars','shopTank','shopEquip','shopArsenal','shopScroll','continueBtn','shopExitBtn','gameOver','gameOverReason','statsContainer','flash','menu','levelComplete','relicGrid','lcNext','lcNextLine','lcSectorName','lcStars','lcStarHint','lcCoins','lcRelicTitle','lcNextBtn','musicBtn','weaponBar','recordBox','recLevel','recCoins','recKills','continueGameBtn','startBtn','achBtn','ctrlBtn','achList','controlsList','winOverlay','killStreak','upgradeFlash','achievementPanel','settingsPanel','settingsCloseX','stabControls','stabSound','volMasterSlider','volStreakSlider','volMasterLabel','volStreakLabel','restartBtn','menuTitle','lvlDoneH1','gameOverTitle','exitConfirm','exitConfirmTitle','exitConfirmText','exitConfirmYes','exitConfirmNo','levelIntro','introLbl','introNum','introWave','introHint',
    'diffRow','diffPrev','diffNext','diffValue','langRow','langPrev','langNext','langValue','rateBtn','cloudOffline','supportBtn','buyCoinsBtn','buyCoinsPanel','buyCoinsCloseBtn','achCloseX','dailyBtn','dailyPanel','claimDailyBtn','dailyGrid','dailyCloseX','lcDoubleBtn','reviveAdBtn',
    'campaignMap','cmTop','cmProgress','cmSecNum','cmLeft','cmCoins','cmStars','cmRouteWrap','cmRoute','cmFight','cmShopBtn','cmCard','cmCardClose','cmCardIco','cmCardArt','cmCardKicker','cmCardTitle','cmCardMeta','cmCardNew','cmCardCond','cmCardJournal','cmCardAction','campaignVictory','cvStats','cvSub','cvNgPlus','cvToMap','cvBtns','roadDone','roadPlate','welcomeGear',
    'sceneOverlay','sceneImg','sceneSub','sceneSkip','fireBtn','controlTip','controlTipHead','controlTipRows','controlTipFoot']
@@ -7736,7 +7781,7 @@ function updateUI(){
   if(UI.hudWave)UI.hudWave.classList.toggle('hide',routeMode);
   if(UI.hudProgress)UI.hudProgress.classList.toggle('hide',!routeMode);
   if(routeMode&&UI.progressValue)UI.progressValue.textContent=routeProgressPct()+'%';
-  UI.coinsDisplay.textContent=formatNumber(coins);
+  UI.coinsDisplay.textContent=walletTextFormatted(coins);
   if(UI.livesDisplay){
     const left=livesLeft(), total=Math.max(left,sectorLives);
     let h='';
@@ -7747,7 +7792,7 @@ function updateUI(){
     UI.livesDisplay.setAttribute('aria-label','Жизни: '+left+' из '+total);
   }
   UI.hpDisplay.textContent = (p1 && p1.alive) ? formatNumber(Math.max(0,Math.round(p1.hp))) : '0';
-  if(shopOpen)UI.shopCoins.textContent=coins;
+  if(shopOpen)UI.shopCoins.textContent=walletText(coins);
   updateWeaponBar();
   updateShopOpenBtnVisibility();
   updateAbilityBar();
@@ -8153,7 +8198,7 @@ function shopCoinIco(){ return '<svg class="ico" viewBox="0 0 24 24" aria-hidden
 function shopSkillName(id){ return t('sk_'+id); }
 function renderShop(){
   if(!UI.shopPanel)return;
-  UI.shopCoins.textContent=coins;
+  UI.shopCoins.textContent=walletText(coins);
   renderShopCards();
   renderShopBars();
   renderShopEquip();
@@ -8206,6 +8251,10 @@ function renderShopBars(){
    танк подпрыгивает. Цена/эффект навыка — прежние (buySkill-логика). */
 function shopBuySkill(s,card){
   if(!s)return false;
+  if(progressLoaded !== true && !ensureSaveBeforeWalletAction()){
+    showToast(t('loadWait'),false);
+    return false;
+  }
   const lvl=getSkillLevel(s.id), maxLvl=shopSkillMax(s);
   if(lvl>=maxLvl)return false;
   const cost=getSkillCost(s);
@@ -8221,7 +8270,7 @@ function shopBuySkill(s,card){
   if(card)updateShopCard(card,s);
   const seg=UI.shopBars&&UI.shopBars.querySelector('.shop-bar[data-skill="'+s.id+'"] .bar-seg[data-i="'+(lvl)+'"]');
   if(seg)seg.classList.add('on','new');
-  UI.shopCoins.textContent=coins;
+  UI.shopCoins.textContent=walletText(coins);
   flyCoins(card||UI.shopPanel,cost);
   hopShopTank();
   return true;
@@ -8369,6 +8418,10 @@ function unlockWeapon(id){
 }
 function buyWeaponCoins(id,btn){
   if(unlockedWeapons[id]||!WEAPON_COIN_PRICE[id])return false;
+  if(progressLoaded !== true && !ensureSaveBeforeWalletAction()){
+    showToast(t('loadWait'),false);
+    return false;
+  }
   const price=weaponCoinPrice(id);
   if(coins<price){
     sfxUi('error',180);
@@ -8578,6 +8631,7 @@ function updateDailyGate(){
 function openDaily(){ normalizeDaily(); resetLiveInput(); UI.dailyPanel.style.setProperty('display','flex','important'); renderDaily(); updateDailyClaimBtn(); updateMetaCoinsDisplay(); }
 function claimDaily(){
   if(!canClaimDaily())return;
+  if(progressLoaded !== true && !ensureSaveBeforeWalletAction()){ showToast(t('loadWait'),false); return; }
   const reward=DAILY_REWARDS[Math.min(daily.streak,6)];
   // Начисление в монеты кампании (раньше уходило в metaCoins).
   coins+=reward; stats.totalCoinsEarned+=reward;
@@ -8593,7 +8647,7 @@ function updateDailyClaimBtn(){
   UI.claimDailyBtn.style.opacity=can?'1':'0.5';
   UI.claimDailyBtn.style.cursor=can?'pointer':'not-allowed';
 }
-function updateMetaCoinsDisplay(){ if(UI.metaCoinsAmount)UI.metaCoinsAmount.textContent=metaCoins.toLocaleString(getLocale()); }
+function updateMetaCoinsDisplay(){ if(UI.metaCoinsAmount)UI.metaCoinsAmount.textContent=walletTextFormatted(metaCoins); }
 function renderDaily(){
   let html='';
   const isTodayClaimable=canClaimDaily();
@@ -8609,8 +8663,40 @@ function renderDaily(){
 /* ================= SAVE ================= */
 function saveAll(){
   if(resettingProgress)return;
+  /* До применения сейва глобалы — дефолты. Запись здесь уничтожает прогресс
+     игрока, поэтому без загруженного сейва saveAll молчит — кроме случая, когда
+     локальный сейв уже поднят (progressLocalReady): его значения настоящие.
+     Флаг «игрок действовал» ставим не здесь, а в покупках/наградах/итоге
+     сектора: старт боя сам по себе не должен отменять позднюю загрузку облака. */
+  if(progressLoaded !== true && progressLocalReady !== true) return;
   save.money=coins;
   saveProgress(buildSaveV2());
+}
+/* Кошелёк до загрузки: показываем «…», а не дефолтный ноль, если локального
+   сейва ещё нет. */
+function walletKnown(){ return progressLoaded === true || progressLocalReady === true; }
+function walletText(n){ return walletKnown() ? String(n) : '…'; }
+function walletTextFormatted(n){ return walletKnown() ? formatNumber(n) : '…'; }
+function refreshWalletUI(){
+  try{ updateUI(); }catch(e){}
+  try{ updateMapHeader(); }catch(e){}
+  try{ updateMetaCoinsDisplay(); }catch(e){}
+  if(shopOpen){ try{ renderShop(); }catch(e){} }
+}
+/* Покупка/награда/старт с кошельком: до загрузки поднимаем локальный сейв,
+   чтобы действие шло с настоящими монетами. Нет локального — действие
+   блокируем до ответа Platform.load (не дольше 15 с на Пикабу). */
+function ensureSaveBeforeWalletAction(){
+  if(progressLoaded === true) return true;
+  markUserTouchedBeforeLoad();
+  if(!progressLocalReady){
+    const loc=readLocalSave();
+    if(loc){
+      try{ applySaveV2(loc); progressLocalReady=true; refreshWalletUI(); }
+      catch(e){ log('early save apply error:', e); }
+    }
+  }
+  return progressLocalReady;
 }
 
 /* ---- Сейв v2 (DESIGN.md, р.16): единая схема + миграция из v1 ---- */
@@ -9828,6 +9914,9 @@ function renderRelicChoices(){
 }
 function sectorComplete(){
   if(!gameRunning)return;
+  /* Прохождение сектора — необратимое изменение прогресса: поздний сейв его
+     перетирать не должен. */
+  markUserTouchedBeforeLoad();
   const finished=playingSector, sec=SECTORS[finished-1];
   closeShopChrome();   // фон/панель магазина не должны лечь поверх итога
   levelCompleteOpen=true; gameRunning=false; gamePaused=true;
@@ -9949,7 +10038,7 @@ const SCENE_VOICE_MIX=0.9;     // голос от общей громкости
 const SCENE_STOP_MS=200;       // скип/закрытие: голос гаснет за 0,2 с
 const sceneArtCache={};
 let sceneOpen=null;
-let progressLoaded=false;   // сейв (локальный/облачный) уже разложен по глобалам
+/* progressLoaded объявлен выше (рядом с saveAll): здесь только пометка. */
 /* Субтитры: план сцены. Голос длиннее последней реплики — сцена тянется по
    нему; иначе по концу последнего субтитра. Плюс 0,6 с тишины на закрытие. */
 function scenePlan(kind){
@@ -10378,7 +10467,7 @@ function sectorNewEnemies(id){
 function updateMapHeader(){
   if(UI.cmSecNum)UI.cmSecNum.textContent=String(Math.min(10,Math.max(1,sector)));
   if(UI.cmLeft)UI.cmLeft.textContent=String(Math.max(0,10-sector));
-  if(UI.cmCoins)UI.cmCoins.textContent=formatNumber(coins);
+  if(UI.cmCoins)UI.cmCoins.textContent=walletTextFormatted(coins);
   if(UI.cmStars)UI.cmStars.textContent=totalStars()+'/30';
 }
 function renderCampaignMap(){
@@ -10749,8 +10838,12 @@ function tryShowBossTip(){
 }
 function startWave(){
   const sec=SECTORS[playingSector-1];
+  /* Маршрутные сектора (waves=[]) и битый индекс: волны нет — молча выходим,
+     иначе waveDef=undefined и падение на waveDef.boss. */
+  if(!sec||!Array.isArray(sec.waves)||!sec.waves.length)return;
   wave=Math.max(1,wave+1);
   waveDef=sec.waves[wave-1]||sec.waves[sec.waves.length-1];
+  if(!waveDef)return;
   isBossWave=!!waveDef.boss;
   // Бронепоезд — отдельный объект, а не +1 EnemyTank: обычные враги волны идут как обычно.
   const trainWave=isBossWave&&sec.boss==='train';
@@ -11008,6 +11101,7 @@ const COIN_PACKS = {
    пропускать «догоняющий» клик в кнопку под окном. */
 function openBuyCoinsPanel(){
   if(!UI.buyCoinsPanel) return;
+  if(progressLoaded !== true && !ensureSaveBeforeWalletAction()){ showToast(t('loadWait'),false); return; }
   UI.buyCoinsPanel.style.pointerEvents = '';
   UI.buyCoinsPanel.style.display = 'flex';
 }
@@ -11021,6 +11115,8 @@ function closeBuyCoinsPanel(reason){
 function handleBuy(packKey, btn){
   const pack = COIN_PACKS[packKey];
   if(!pack) return;
+  /* Пока сейв не разложен, покупка за реальные деньги может лечь на дефолты. */
+  if(progressLoaded !== true && !ensureSaveBeforeWalletAction()){ showToast(t('loadWait'), false); return; }
   if(isPikabu()){ pikabuBuyProduct(pack.id, btn); return; }
   if(!isVK() && !isOK()){
     showToast(t('buyOnlyVK'), false);
@@ -11363,9 +11459,9 @@ function bindUI(){
       initAudio();
       // «Играть» можно нажать раньше, чем придёт облачный сейв (на Пикабу init
       // до 15 с). Локальный сейв поднимаем сразу, иначе чистый старт затрёт флаги.
-      if(!progressLoaded){
+      if(progressLoaded !== true && progressLocalReady !== true){
         const loc=readLocalSave();
-        if(loc){ applySaveV2(loc); updateContinueBtn(); }
+        if(loc){ applySaveV2(loc); progressLocalReady=true; updateContinueBtn(); }
       }
       const enter=()=>{
         UI.welcomeScreen.style.display='none';
@@ -11463,6 +11559,16 @@ function bindUI(){
   const shopCloseCross = document.getElementById('shopCloseCross');
   if(shopCloseCross){
       shopCloseCross.addEventListener('click', ()=> toggleShop(false));
+  }
+  /* Тап по фону (вне панели) закрывает магазин так же, как крестик:
+     toggleShop(false) взводит глушитель, «догоняющий» клик не попадает в бой. */
+  const shopBackdropEl = document.getElementById('shopBackdrop');
+  if(shopBackdropEl){
+    shopBackdropEl.addEventListener('click', e=>{
+      if(e.target !== shopBackdropEl) return;
+      if(!shopOpen) return;
+      toggleShop(false);
+    });
   }
   UI.exitConfirmYes.addEventListener('click', ()=>{ initAudio(); doExitToMenu(); });
   UI.exitConfirmNo.addEventListener('click', ()=>{ initAudio(); closeExitConfirm(); });
@@ -13093,6 +13199,127 @@ function runSelfTest(){
     }
   }catch(e){ add(false,'слои UI: '+(e&&e.message||e)); }
 
+  // 18. Сейв до загрузки, глушитель клика, фон магазина, крестики, волны, реклама.
+  try{
+    // 18а. saveAll до загрузки не пишет дефолты.
+    const saveKey=getSaveKey();
+    let beforeSave=null;
+    try{ beforeSave=localStorage.getItem(saveKey); }catch(e){}
+    const bakP=progressLoaded, bakPL=progressLocalReady, bakT=userTouchedBeforeLoad, bakCoins=coins;
+    progressLoaded=false; progressLocalReady=false; userTouchedBeforeLoad=false;
+    coins=987654;
+    saveAll();
+    let afterSave=null;
+    try{ afterSave=localStorage.getItem(saveKey); }catch(e){}
+    add(beforeSave===afterSave,'сейв: saveAll до загрузки не пишет дефолты (хранилище не изменилось)');
+    add(userTouchedBeforeLoad===false,'сейв: пассивный saveAll до загрузки не отменяет позднюю загрузку');
+    progressLoaded=bakP; progressLocalReady=bakPL; userTouchedBeforeLoad=bakT; coins=bakCoins;
+
+    // 18б. Поздний облачный сейв не применяется, если игрок уже действовал.
+    const lateSave={v:2,sector:7,coins:2100,settings:{},abilities:{owned:[],slots:[null,null]}};
+    progressLoaded=false; userTouchedBeforeLoad=false;
+    const applyUntouched=lateSaveWouldApply(lateSave);
+    userTouchedBeforeLoad=true;
+    const applyTouched=lateSaveWouldApply(lateSave);
+    progressLoaded=bakP; userTouchedBeforeLoad=bakT;
+    add(applyUntouched===true&&applyTouched===false,
+      'сейв: поздний applySaveV2 применяется только пока игрок не действовал');
+
+    // 18в. Глушитель: click своего жеста гасится и после 250 мс.
+    const guardProbe=(downDelayMs)=>{
+      const btn=document.createElement('button');
+      btn.style.cssText='position:fixed;left:-9999px;top:0;width:40px;height:40px';
+      document.body.appendChild(btn);
+      let fired=0; btn.addEventListener('click',()=>fired++);
+      armModalCloseGuard('selftest');
+      const pd=new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:7,pointerType:'touch',isPrimary:true});
+      document.dispatchEvent(pd);
+      _modalGuardUntil=_modalGuardNow()-downDelayMs;   // окно истекло раньше click
+      const ck=new MouseEvent('click',{bubbles:true,cancelable:true});
+      document.dispatchEvent(ck);
+      const res={fired, prevented:ck.defaultPrevented};
+      btn.remove();
+      _modalGuardPendingTap=false; _modalGuardSwallowClick=false; _modalGuardUntil=0;
+      return res;
+    };
+    const g120=guardProbe(1), g190=guardProbe(1), g0=guardProbe(-400);
+    add(g120.fired===0&&g120.prevented===true&&g190.fired===0&&g190.prevented===true,
+      'глушитель: click, парный проглоченному pointerdown, гаснет и после окна 250 мс');
+    add(g0.fired===0,'глушитель: проглоченный pointerdown гасит свой click');
+
+    // 18г. Фон магазина закрывает магазин.
+    const bdProbe=document.getElementById('shopBackdrop');
+    const bakShopState={open:shopOpen,disp:UI.shopPanel.style.display,pe:UI.shopPanel.style.pointerEvents,fromMap:shopFromMap};
+    try{
+      shopOpen=true; shopFromMap=true;
+      UI.shopPanel.style.display='flex'; UI.shopPanel.style.pointerEvents='';
+      if(bdProbe)bdProbe.classList.add('show');
+      if(bdProbe)bdProbe.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+      add(!shopOpen&&UI.shopPanel.style.display==='none'&&(!bdProbe||!bdProbe.classList.contains('show')),
+        'магазин: тап по фону закрывает панель и фон');
+    }finally{
+      shopOpen=bakShopState.open; shopFromMap=bakShopState.fromMap;
+      UI.shopPanel.style.display=bakShopState.disp; UI.shopPanel.style.pointerEvents=bakShopState.pe;
+      if(bdProbe)bdProbe.classList.remove('show');
+      _modalGuardPendingTap=false; _modalGuardSwallowClick=false; _modalGuardUntil=0;
+    }
+
+    // 18д. Крестики панелей закреплены и имеют тач-цель ≥44 px.
+    let closeOk=true, closeInfo='';
+    for(const id of ['achCloseX','dailyCloseX','settingsCloseX','buyCoinsCloseBtn','cmCardClose','shopCloseCross']){
+      const el=document.getElementById(id);
+      if(!el){ closeOk=false; closeInfo=id+' нет'; continue; }
+      const cs=getComputedStyle(el);
+      const af=getComputedStyle(el,'::after');
+      const inset=Math.abs(parseFloat(af.top)||0);
+      const w=parseFloat(cs.width)||0;
+      const stuck=(cs.position==='sticky'||cs.position==='relative');
+      if(!stuck||w+inset*2<44){ closeOk=false; closeInfo=id+' '+cs.position+' '+w+'px + '+inset*2; }
+    }
+    add(closeOk,'крестики: закреплены (sticky), тач-цель '+44+' px и больше'+(closeInfo?' ('+closeInfo+')':''));
+    add(UI.settingsPanel&&UI.settingsPanel.firstElementChild&&UI.settingsPanel.firstElementChild.id==='settingsCloseX',
+      'крестики: в настройках кнопка закрытия стоит первой — не уезжает под контент');
+
+    // 18е. После прокрутки панели крестик остаётся в её углу (640×360-сценарий).
+    let stickOk=true, stickInfo='';
+    for(const [panelId,closeId] of [['settingsPanel','settingsCloseX'],['dailyPanel','dailyCloseX']]){
+      const panel=document.getElementById(panelId), cross=document.getElementById(closeId);
+      if(!panel||!cross){ stickOk=false; continue; }
+      const prevStyle=panel.getAttribute('style')||'';
+      const spacer=document.createElement('div'); spacer.style.height='900px'; spacer.style.flex='0 0 auto';
+      try{
+        panel.style.setProperty('display','flex','important');
+        panel.appendChild(spacer);
+        panel.scrollTop=500;
+        const pr=panel.getBoundingClientRect(), cr=cross.getBoundingClientRect();
+        if(!(panel.scrollTop>0)||cr.top<pr.top-1||cr.bottom>pr.bottom+1||cr.width<28){
+          stickOk=false; stickInfo=panelId+' scroll='+panel.scrollTop+' top='+Math.round(cr.top)+'/'+Math.round(pr.top);
+        }
+      }finally{
+        spacer.remove();
+        if(prevStyle)panel.setAttribute('style',prevStyle); else panel.removeAttribute('style');
+      }
+    }
+    add(stickOk,'крестики: после прокрутки панели остаются видимыми в углу'+(stickInfo?' ('+stickInfo+')':''));
+
+    // 18ж. startWave на маршрутном секторе не бросает.
+    const bakPlaying=playingSector, bakWave=wave, bakWaveDef=waveDef;
+    let waveThrew=false, waveAfter=null;
+    try{ playingSector=1; wave=1; startWave(); waveAfter=wave; }catch(e){ waveThrew=true; }
+    playingSector=bakPlaying; wave=bakWave; waveDef=bakWaveDef;
+    add(!waveThrew&&waveAfter===1&&SECTORS[0].waves.length===0,
+      'волны: startWave на маршрутном секторе 1 (waves=0) молча выходит, без TypeError');
+
+    // 18з. Кулдаун интерстишила не взводится при пустом филле.
+    const bakInter=lastInterstitialTime;
+    lastInterstitialTime=0; noteInterstitialShown(false);
+    const noFillKept=lastInterstitialTime===0;
+    noteInterstitialShown(true);
+    const shownSet=lastInterstitialTime>0;
+    lastInterstitialTime=bakInter;
+    add(noFillKept&&shownSet,'реклама: кулдаун 3 мин — только после показа, no-fill его не взводит');
+  }catch(e){ add(false,'сейв/глушитель/магазин/крестики: '+((e&&e.message)||e)); }
+
   return finaleSelftest(lines);
 }
 /* Асинхронная часть selftest: карточка сектора с квадратным артом и цепочка
@@ -13310,6 +13537,17 @@ window.addEventListener('load', async ()=>{
   initUiFeedback();
   setupRateButton();
 
+  /* Локальный сейв поднимаем сразу, до Platform.load (на Пикабу — до 15 с):
+     welcome/карта/магазин не должны показывать дефолтный кошелёк, а покупка
+     не должна уходить в пустое состояние. */
+  if(progressLoaded !== true){
+    const bootLocal=readLocalSave();
+    if(bootLocal){
+      try{ applySaveV2(bootLocal); progressLocalReady=true; }
+      catch(e){ log('boot local save error:', e); }
+    }
+  }
+
   updateWeaponBar(); updateContinueBtn(); updateRecordBox();
   applyLang(); updateMetaCoinsDisplay(); updateVolumeSliders();
 
@@ -13340,8 +13578,17 @@ window.addEventListener('load', async ()=>{
   window.addEventListener('gamepadconnected',e=>log('connected:',e.gamepad.id));
   window.addEventListener('gamepaddisconnected',()=>clearGamepadFocus());
 
-  window.addEventListener('beforeunload',()=>{ try{ saveAll(); flushCloudNow(); }catch(e){} });
-  window.addEventListener('pagehide',()=>{ try{ Stats.track('app_close', { screen: gameRunning ? 'game' : 'menu', level, wave }); Stats.endSession(); }catch(e){} });
+  window.addEventListener('beforeunload',()=>{
+    /* До применения сейва в глобалах дефолты — сохранять их нельзя. */
+    if(progressLoaded !== true && progressLocalReady !== true)return;
+    try{ saveAll(); flushCloudNow(); }catch(e){}
+  });
+  window.addEventListener('pagehide',()=>{
+    if(progressLoaded === true || progressLocalReady === true){
+      try{ saveAll(); flushCloudNow(); }catch(e){}
+    }
+    try{ Stats.track('app_close', { screen: gameRunning ? 'game' : 'menu', level, wave }); Stats.endSession(); }catch(e){}
+  });
   document.addEventListener('visibilitychange',()=>{ if(document.hidden){ try{ Stats.track('app_close', { screen: gameRunning ? 'game' : 'menu', level, wave }); Stats.endSession(); }catch(e){} } });
 
   gameStartTime=Date.now();
@@ -13373,11 +13620,21 @@ window.addEventListener('load', async ()=>{
   }
 
   const saved=await loadProgress();
-  if(saved){
+  /* Поздний сейв не перетирает действия игрока, сделанные до конца загрузки
+     (покупка, награда дня, вехи боя). Если игрок уже взаимодействовал —
+     оставляем текущее состояние и записываем его поверх облака. */
+  const lateApplied=lateSaveWouldApply(saved);
+  if(lateApplied){
     applySaveV2(saved);
     updateContinueBtn();
   }
   progressLoaded=true;
+  /* Кошелёк на карте/в магазине мог показывать «…» пока сейв грузился —
+     перерисовываем сразу, как только значения стали настоящими. */
+  try{ refreshWalletUI(); }catch(e){ log('wallet refresh error:', e); }
+  if(saved && !lateApplied && progressLocalReady){
+    try{ saveAll(); flushCloudNow(); }catch(e){ log('late save write error:', e); }
+  }
   if(isPikabu()) recoverPikabuPurchases();
 
   // Прогресс есть — Welcome остаётся, карта откроется по «Играть» (Э5).
