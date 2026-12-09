@@ -623,11 +623,12 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
   .cmNode{width:112px}
   .cmDot.fb{font-size:24px}
 }
-/* Широкий экран: все 7 кнопок хаба в один ряд, ежедневка — последней.
-   Колонки подобраны под самые длинные подписи («Купить монеты», «Ежедневная
-   награда»), чтобы nowrap-текст не обрезался. */
+/* Широкий экран: хаб в один ряд. Пока ежедневка закрыта (секторы 1–2),
+   ряд из 6 кнопок; с 3-го сектора добавляется 7-я, и колонки пересчитываются
+   под её длинную подпись, чтобы nowrap-текст не обрезался. */
 @media(min-width:1140px){
-  #cmHub{grid-template-columns:minmax(0,1.25fr) minmax(0,.85fr) minmax(0,.95fr) minmax(0,1.1fr) minmax(0,1.3fr) minmax(0,.95fr) minmax(0,1.5fr);max-width:1180px}
+  #cmHub{grid-template-columns:1.3fr repeat(5,minmax(0,1fr));max-width:1120px}
+  #cmHub.has-daily{grid-template-columns:minmax(0,1.25fr) minmax(0,.85fr) minmax(0,.95fr) minmax(0,1.1fr) minmax(0,1.3fr) minmax(0,.95fr) minmax(0,1.5fr);max-width:1180px}
   .cmBtn.primary{grid-column:auto}
 }
 @media(max-width:400px){
@@ -7557,6 +7558,8 @@ function updateDailyGate(){
   if(!UI.dailyBtn)return;
   if(sector>=3)UI.dailyBtn.style.setProperty('display','flex','important');
   else UI.dailyBtn.style.removeProperty('display');
+  const hub=UI.dailyBtn.parentElement;
+  if(hub&&hub.id==='cmHub')hub.classList.toggle('has-daily',sector>=3);
   updateDailyBtn();
 }
 function openDaily(){ normalizeDaily(); resetLiveInput(); UI.dailyPanel.style.setProperty('display','flex','important'); renderDaily(); updateDailyClaimBtn(); updateMetaCoinsDisplay(); }
