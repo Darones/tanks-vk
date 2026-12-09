@@ -1424,11 +1424,11 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
   </div>
   <div class="vol-row">
     <label for="popupMusicMenuVol">Музыка в меню</label>
-    <input type="range" id="popupMusicMenuVol" min="0" max="100" value="80">
+    <input type="range" id="popupMusicMenuVol" min="0" max="100" value="100">
   </div>
   <div class="vol-row">
     <label for="popupMusicBattleVol">Музыка в бою</label>
-    <input type="range" id="popupMusicBattleVol" min="0" max="100" value="10">
+    <input type="range" id="popupMusicBattleVol" min="0" max="100" value="100">
   </div>
   <div class="vol-row">
     <label for="popupMasterVol">Общая громкость</label>
@@ -2459,10 +2459,16 @@ let volMusic = 0.8;
 const MUSIC_MENU_SRC = 'assets/music/menu.ogg';
 const MUSIC_BATTLE_SRC = ['assets/music/battle.ogg','assets/music/battle-2.ogg','assets/music/battle-3.ogg'];
 const BGM_CROSSFADE_MS = 400;
-const MENU_BGM_SCALE = 0.55;      // welcome/меню: спокойная тема тише обычного
+/* Музыка звучит ровно на 20% максимума везде: welcome, карта, бой, итоги,
+   победа и кат-сцена. Единая точка — MUSIC_BASE_VOLUME; никакие экраны
+   больше не задают свой масштаб (все scale = 1.0). */
+const MUSIC_BASE_VOLUME = 0.20;   // фактическая громкость при дефолтных настройках
+const MUSIC_VOL_DEFAULT = 0.8;    // дефолт ползунка «Громкость музыки» → 0.20 ровно
+const MUSIC_CH_DEFAULT = { menu: 0.8, battle: 0.1 }; // дефолты канальных ползунков → trim 1.0
+const MENU_BGM_SCALE = 1.0;       // единый уровень: welcome/меню
 const WELCOME_FADE_MS = 600;      // первый запуск menu.ogg на жесте
-const SCENE_DUCK_SCALE = 0.10;    // музыка под вставкой — 10% музыкальной громкости
-const SCENE_DUCK_MS = 400;        // уход музыки под сцену
+const SCENE_DUCK_SCALE = 1.0;     // кат-сцена музыку не приглушает
+const SCENE_DUCK_MS = 400;        // плавный вход музыки под сцену
 const SCENE_UNDUCK_MS = 500;      // возврат после сцены
 let bgmMenu = new Audio(MUSIC_MENU_SRC); bgmMenu.loop = true; bgmMenu.preload = 'auto';
 let bgmBattle = MUSIC_BATTLE_SRC.map(src => { const a = new Audio(src); a.loop = true; a.preload = 'auto'; return a; });
@@ -2475,17 +2481,30 @@ function battleTrackForSector(n){
   const i = (clamp(Math.round(Number(n)||1),1,10) - 1) % 3;
   return bgmBattle[i];
 }
-/* Кроссфейд 0.4 с при смене трека. Уровень канала — volMusicMenu/volMusicBattle,
-   общий множитель — volMusic из настроек, плюс общая громкость volMaster.
-   scale=0.6 для экрана итога/победы, 0.55 для welcome, 0.10 под вставкой. */
-function musicTargetVolume(track, scale){
+/* Кроссфейд 0.4 с при смене трека. Фактическая громкость MUSIC_BASE_VOLUME
+   (20%) одинакова на всех экранах. Ползунок «Громкость музыки» масштабирует
+   её относительно дефолта (0.8 → ровно 0.20), канальные ползунки меню/боя —
+   только тише (trim относительно их дефолтов, максимум 1.0), общий —
+   volMaster. scale оставлен ради кроссфейда и всегда 1.0. */
+function musicChannelTrim(track){
+  const def = isMenuBgm(track) ? MUSIC_CH_DEFAULT.menu : MUSIC_CH_DEFAULT.battle;
+  const ch = clamp(Number(isMenuBgm(track) ? volMusicMenu : volMusicBattle), 0, 1);
+  return clamp(ch / def, 0, 1);
+}
+// Ползунки «Музыка в меню/бою» показывают долю от общего уровня 20%.
+function musicTrimPct(track){ return Math.round(musicChannelTrim(track) * 100); }
+function setMusicTrim(track, pct){
+  const v = clamp(Number(pct) || 0, 0, 100) / 100;
+  const def = isMenuBgm(track) ? MUSIC_CH_DEFAULT.menu : MUSIC_CH_DEFAULT.battle;
+  const raw = clamp(v * def, 0, 1);
+  if(isMenuBgm(track)) volMusicMenu = raw; else volMusicBattle = raw;
+}
+function musicTargetVolume(track){
   if(!track) return 0;
   if(!musicEnabled || soundMuted || adPlaying || platformPaused) return 0;
-  const ch = isMenuBgm(track) ? volMusicMenu : volMusicBattle;
-  const global = clamp(Number(volMusic),0,1);
-  const master = clamp(Number(volMaster),0,1);
-  const f = (scale === undefined) ? bgmVolScale : scale;
-  return clamp(ch * global * f * master, 0, 1);
+  const global = clamp(Number(volMusic), 0, 1) / MUSIC_VOL_DEFAULT;
+  const master = clamp(Number(volMaster), 0, 1);
+  return clamp(MUSIC_BASE_VOLUME * global * musicChannelTrim(track) * master, 0, 1);
 }
 function stopBgmFade(){ if(bgmFadeTimer){ clearInterval(bgmFadeTimer); bgmFadeTimer = null; } }
 // Плавно ведём громкость одной дорожки (duck/unduck), не трогая currentTime.
@@ -7522,8 +7541,8 @@ function sectorFail(){
   sectorFailed=true;
   gameRunning=false; gamePaused=false; closeShopChrome(); gameplayStop();
   hideControlTip();
-  // Экран итога (провал) — спокойная меню-тема тише обычного.
-  playBgm(bgmMenu, {scale:0.6});
+  // Экран итога (провал) — спокойная меню-тема на общем уровне 20%.
+  playBgm(bgmMenu);
   try { Stats.track('sector_fail', { sector:playingSector, wave, waveTotal, deaths:sectorDeaths }); } catch(e){}
   UI.bossWarning.style.display='none';
   canvas.classList.add('grayscale'); UI.gameOver.classList.add('gray-bg'); UI.gameOver.style.display='flex';
@@ -8201,8 +8220,8 @@ function updateVolumeSliders(){
   if(_sceneToggle)_sceneToggle.checked=save.showScenes!==false;
   if(UI.musicVolumeSlider)UI.musicVolumeSlider.value=Math.round(volMusic*100);
   if(UI.musicVolumeLabel)UI.musicVolumeLabel.textContent=Math.round(volMusic*100)+'%';
-  if(document.getElementById('popupMusicMenuVol')) document.getElementById('popupMusicMenuVol').value = Math.round(volMusicMenu * 100);
-  if(document.getElementById('popupMusicBattleVol')) document.getElementById('popupMusicBattleVol').value = Math.round(volMusicBattle * 100);
+  if(document.getElementById('popupMusicMenuVol')) document.getElementById('popupMusicMenuVol').value = musicTrimPct(bgmMenu);
+  if(document.getElementById('popupMusicBattleVol')) document.getElementById('popupMusicBattleVol').value = musicTrimPct(bgmBattle[0]);
   if(document.getElementById('popupMasterVol')) document.getElementById('popupMasterVol').value = Math.round(volMaster * 100);
 }
 
@@ -9476,8 +9495,8 @@ function sectorComplete(){
   UI.bossWarning.style.display='none';
   hideControlTip();
   gameplayStop();
-  // Экран итога сектора — menu.ogg, 0.6 от обычной громкости меню.
-  playBgm(bgmMenu, {scale:0.6});
+  // Экран итога сектора — menu.ogg на общем уровне 20%, как и везде.
+  playBgm(bgmMenu);
   mouseFireHeld=false;
   players.forEach(p=>{ p.input.fireHeld=false; p.input.firePressed=false; p.wasFiring=false; });
   relicPicked=false; ngPlusOffer=false;
@@ -9556,7 +9575,7 @@ function sectorComplete(){
    assets/audio/voice3/timing.json: каждая реплика встаёт на свой start и
    держится dur + 0,15 с. Голос — intro-full/finale-full.mp3, фоновая музыка
    не перезапускается: intro продолжает menu.ogg, finale — battle.ogg, обе
-   приглушаются до 10% музыкальной громкости (duck 0,4 с, возврат 0,5 с).
+   играют на общем уровне 20% без приглушения, голос звучит поверх.
    Скип гасит голос за 0,2 с, музыка возвращается к прежнему уровню.
    Нет файла голоса/ошибка загрузки — прежние слоты по 2,6 с, без падения.
    Показываются один раз: вступление — на чистом старте, финал — после
@@ -9653,9 +9672,9 @@ function sceneHaltAll(){
   }
   _sceneEls.clear();
 }
-/* Фоновая музыка не умолкает на время сцены: приглушаем текущую дорожку
-   до 10% (duck) и после закрытия возвращаем прежний уровень. currentTime
-   не трогаем — дорожка не начинается заново. */
+/* Фоновая музыка на время сцены НЕ приглушается — играет на тех же 20%,
+   голос звучит поверх. Функция осталась ради кроссфейда: уровень тот же,
+   currentTime не трогаем — дорожка не начинается заново. */
 function sceneDuckBgm(st,toScale,ms){
   const bgm=currentBgm;
   if(!bgm||!st)return;
@@ -9683,7 +9702,7 @@ function sceneAudioStart(st,kind,total){
   voice.volume=0;
   _sceneEls.add(voice);
   /* Музыку сцены отдельным Audio не заводим: intro продолжает menu.ogg,
-     finale — battle.ogg, обе приглушены до 10% через sceneDuckBgm/playBgm. */
+     finale — battle.ogg, обе звучат на общих 20% (без ducking). */
   const vv=sceneVoiceVolume();
   st.voiceTarget=vv;
   if(vv>0.001){
@@ -9803,11 +9822,11 @@ function showScene(kind,onDone){
     if(audioOk){
       st.voiceEl=voiceEl;
       if(kind==='finale'){
-        // Финал: под сценой — battle.ogg на 10%, голос поверх.
+        // Финал: под сценой — battle.ogg на общем уровне 20%, голос поверх.
         st.bgmDuck={track:bgmBattle[0],prevScale:bgmVolScale};
         playBgm(bgmBattle[0],{scale:SCENE_DUCK_SCALE,fadeMs:SCENE_DUCK_MS});
       } else {
-        // Вступление: menu.ogg продолжает играть, просто уходит до 10%.
+        // Вступление: menu.ogg продолжает играть на тех же 20%, без приглушения.
         sceneDuckBgm(st,SCENE_DUCK_SCALE,SCENE_DUCK_MS);
       }
       sceneAudioStart(st,kind,plan.total);
@@ -9918,7 +9937,7 @@ function showCampaignVictory(finished,reward){
   UI.campaignVictory.classList.add('show');
   closeShopChrome();
   setBattleChromeVisible(false);
-  playBgm(bgmMenu, {scale:0.6});
+  playBgm(bgmMenu);
   clearGamepadFocus();
   revealVictoryButtons();
 }
@@ -11152,8 +11171,8 @@ function bindUI(){
       const isVisible = popup.style.display === 'flex';
       popup.style.display = isVisible ? 'none' : 'flex';
       if(!isVisible) {
-        document.getElementById('popupMusicMenuVol').value = Math.round(volMusicMenu * 100);
-        document.getElementById('popupMusicBattleVol').value = Math.round(volMusicBattle * 100);
+        document.getElementById('popupMusicMenuVol').value = musicTrimPct(bgmMenu);
+        document.getElementById('popupMusicBattleVol').value = musicTrimPct(bgmBattle[0]);
         document.getElementById('popupMasterVol').value = Math.round(volMaster * 100);
       }
     }
@@ -11161,12 +11180,12 @@ function bindUI(){
   // Логика мини-окна настроек звука
   document.getElementById('closeVolumePopup').addEventListener('click', () => document.getElementById('volumePopup').style.display = 'none');
   document.getElementById('popupMusicMenuVol').addEventListener('input', (e) => {
-    volMusicMenu = parseInt(e.target.value, 10) / 100;
+    setMusicTrim(bgmMenu, e.target.value);
     if(currentBgm && isMenuBgm(currentBgm)) refreshMusicVolume();
     saveAll();
   });
   document.getElementById('popupMusicBattleVol').addEventListener('input', (e) => {
-    volMusicBattle = parseInt(e.target.value, 10) / 100;
+    setMusicTrim(bgmBattle[0], e.target.value);
     if(currentBgm && !isMenuBgm(currentBgm)) refreshMusicVolume();
     saveAll();
   });
@@ -12347,52 +12366,65 @@ function runSelfTest(){
     .filter(r=>/\.mp3(\?|$)/i.test(r.name)&&!/\/audio\/voice3\//.test(r.name)).length;
   add(_mp3Res===0,'музыка: запросов старых mp3 нет — '+_mp3Res);
   {
-    const bakCur=currentBgm,bakMusic=musicEnabled,bakMuted=soundMuted,bakAd=adPlaying,bakScale=bgmVolScale,bakMaster=volMaster,bakMenu=volMusicMenu,bakVol=volMusic,bakPaused=platformPaused;
+    const bakCur=currentBgm,bakMusic=musicEnabled,bakMuted=soundMuted,bakAd=adPlaying,bakScale=bgmVolScale,bakMaster=volMaster,bakMenu=volMusicMenu,bakBattle=volMusicBattle,bakVol=volMusic,bakPaused=platformPaused;
     try{
       musicEnabled=true; soundMuted=false; adPlaying=false; platformPaused=false;
-      volMaster=1; volMusic=1; volMusicMenu=1;
+      volMaster=1; volMusic=MUSIC_VOL_DEFAULT; volMusicMenu=MUSIC_CH_DEFAULT.menu; volMusicBattle=MUSIC_CH_DEFAULT.battle;
       stopAllBgm(); currentBgm=null; bgmVolScale=1;
+      const EQ=(a,b)=>Math.abs(Number(a)-Number(b))<1e-6;
+      const V=t=>Number(t.volume).toFixed(3);
+      // Кроссфейд может ещё идти — фиксируем целевой уровень текущей дорожки.
+      const settle=()=>{ stopBgmFade(); for(const t of ALL_BGM){ if(t!==currentBgm){ try{ t.pause(); }catch(e){} t.volume=0; } } if(currentBgm) currentBgm.volume=musicTargetVolume(currentBgm); };
+      // Welcome: первый жест запускает menu.ogg сразу на общих 20%.
       startWelcomeMusic();
       add(currentBgm===bgmMenu&&bgmVolScale===MENU_BGM_SCALE,
-        'музыка: первый жест запускает menu.ogg на 0,55');
-      // Вступление: menu.ogg продолжает играть, но тише — 10% музыкальной громкости.
+        'музыка: первый жест запускает menu.ogg');
+      settle();
+      add(EQ(bgmMenu.volume,MUSIC_BASE_VOLUME),'музыка: welcome — 0,20 ('+V(bgmMenu)+')');
+      // Вступление: музыка НЕ приглушается — те же 20%, голос поверх.
       const st={voice:null,music:null,audioOut:0,bgmDuck:null};
       sceneDuckBgm(st,SCENE_DUCK_SCALE,0);
-      const _full=musicTargetVolume(bgmMenu,1);
-      add(st.bgmDuck&&st.bgmDuck.track===bgmMenu&&bgmMenu.volume>0&&
-          Math.abs(bgmMenu.volume-_full*SCENE_DUCK_SCALE)<1e-6,
-        'музыка: во вступлении menu.ogg на 10% музыкальной громкости');
+      add(st.bgmDuck&&st.bgmDuck.track===bgmMenu&&EQ(bgmMenu.volume,MUSIC_BASE_VOLUME),
+        'музыка: сцена intro — 0,20 без ducking ('+V(bgmMenu)+')');
       add(!_sceneAudio['assets/music/intro.ogg'],'музыка: intro.ogg в сцене не запускается');
       sceneAudioStart(st,'intro',13000);
       add(st.music===null,'музыка: сцена intro не заводит вторую дорожку');
       sceneAudioStop(st,0);
       sceneRestoreBgm(st,0);
-      add(currentBgm===bgmMenu&&bgmVolScale===MENU_BGM_SCALE&&
-          Math.abs(bgmMenu.volume-musicTargetVolume(bgmMenu,MENU_BGM_SCALE))<1e-6,
-        'музыка: после вступления та же дорожка возвращается к 0,55');
-      // Финал: battle.ogg под сценой на 10%, после — прежний уровень.
+      add(currentBgm===bgmMenu&&EQ(bgmMenu.volume,MUSIC_BASE_VOLUME),'музыка: после сцены — снова 0,20 ('+V(bgmMenu)+')');
+      // Финал: battle.ogg под сценой — тот же уровень 0,20.
       const st2={voice:null,music:null,audioOut:0,bgmDuck:{track:bgmBattle[0],prevScale:bgmVolScale}};
       playBgm(bgmBattle[0],{scale:SCENE_DUCK_SCALE,fadeMs:0});
-      add(currentBgm===bgmBattle[0]&&
-          Math.abs(bgmBattle[0].volume-musicTargetVolume(bgmBattle[0],SCENE_DUCK_SCALE))<1e-6,
-        'музыка: в финале battle.ogg под сценой на 10%');
+      add(currentBgm===bgmBattle[0]&&EQ(bgmBattle[0].volume,MUSIC_BASE_VOLUME),
+        'музыка: сцена finale — 0,20 без ducking ('+V(bgmBattle[0])+')');
       sceneRestoreBgm(st2,0);
       add(currentBgm===bgmBattle[0]&&bgmVolScale===MENU_BGM_SCALE,
-        'музыка: после финала — нормальный уровень');
-      // Бой: сектор 2 — battle-2.ogg.
+        'музыка: после финала — тот же уровень');
+      // Бой: сектор 2 — battle-2.ogg, те же 20%.
       playBgm(battleTrackForSector(2));
+      settle();
       add(currentBgm===bgmBattle[1],'музыка: в бою — боевой трек battle-2.ogg');
-      const _menuFull=musicTargetVolume(bgmMenu,1),_menuQuiet=musicTargetVolume(bgmMenu,0.6);
-      add(_menuQuiet>0&&Math.abs(_menuQuiet-_menuFull*0.6)<1e-6,'музыка: экран итога — menu.ogg на 0,6 громкости');
+      add(EQ(bgmBattle[1].volume,MUSIC_BASE_VOLUME),'музыка: бой — 0,20 ('+V(bgmBattle[1])+')');
+      // Итог/победа: уровень не меняется, тоже 20%.
+      playBgm(bgmMenu,{fadeMs:0});
+      add(EQ(bgmMenu.volume,MUSIC_BASE_VOLUME),'музыка: итог/победа — 0,20 ('+V(bgmMenu)+')');
+      // Ползунки: «Громкость музыки» масштабирует от 20%, каналы — только тише.
+      volMusic=1;
+      add(EQ(musicTargetVolume(bgmMenu),0.25),'музыка: ползунок музыки 100% — 0,25 (20%×1,25)');
+      volMusic=MUSIC_VOL_DEFAULT; volMusicBattle=0.05;
+      add(EQ(musicTargetVolume(bgmBattle[1]),0.10),'музыка: канал боя 5% — 0,10');
+      volMusicBattle=MUSIC_CH_DEFAULT.battle; volMusicMenu=0.4;
+      add(EQ(musicTargetVolume(bgmMenu),0.10),'музыка: канал меню 40% — 0,10');
+      volMusicMenu=MUSIC_CH_DEFAULT.menu;
       // Настройки: музыка выключена / общая громкость 0 — тишина.
       musicEnabled=false;
-      add(musicTargetVolume(bgmMenu,1)===0,'музыка: выключена — тишина');
+      add(musicTargetVolume(bgmMenu)===0,'музыка: выключена — тишина');
       musicEnabled=true; volMaster=0;
-      add(musicTargetVolume(bgmMenu,1)===0,'музыка: общая громкость 0 — тишина');
+      add(musicTargetVolume(bgmMenu)===0,'музыка: общая громкость 0 — тишина');
     } finally {
       stopAllBgm();
       currentBgm=bakCur; musicEnabled=bakMusic; soundMuted=bakMuted; adPlaying=bakAd; bgmVolScale=bakScale;
-      volMaster=bakMaster; volMusicMenu=bakMenu; volMusic=bakVol; platformPaused=bakPaused;
+      volMaster=bakMaster; volMusicMenu=bakMenu; volMusicBattle=bakBattle; volMusic=bakVol; platformPaused=bakPaused;
     }
   }
   // Иконки достижений.
