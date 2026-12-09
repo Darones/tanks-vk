@@ -9316,17 +9316,17 @@ function sectorComplete(){
    10-го сектора. Флаги save.seenIntro/seenFinale, тумблер save.showScenes. */
 const SCENE_DIALOGUE={
   intro:[
-    {role:'f-1',text:'Сокол, я Рубеж. Слышу тебя.',start:0.000,dur:2.186},
-    {role:'m-1',text:'Я в тылу. Машина угнана, топлива на десять переходов.',start:2.436,dur:3.367},
-    {role:'f-2',text:'Дорога одна — на восток, через их посты.',start:6.253,dur:2.682},
-    {role:'m-2',text:'Понял. Дойду.',start:9.385,dur:1.329},
-    {role:'f-3',text:'Мы встретим. Конец связи.',start:10.965,dur:1.890}
+    {role:'f-1',text:'Сокол, я Рубеж. Слышу тебя.',start:0.000,dur:2.218},
+    {role:'m-1',text:'Я в тылу. Машина угнана, топлива на десять переходов.',start:2.468,dur:3.367},
+    {role:'f-2',text:'Дорога одна — на восток, через их посты.',start:6.285,dur:2.714},
+    {role:'m-2',text:'Понял. Дойду.',start:9.449,dur:1.329},
+    {role:'f-3',text:'Мы встретим. Конец связи.',start:11.029,dur:1.922}
   ],
   finale:[
     {role:'m-3',text:'Рубеж, я на месте.',start:0.000,dur:1.450},
-    {role:'f-4',text:'Слышу тебя. Свои рядом.',start:1.700,dur:1.899},
-    {role:'m-4',text:'Десять переходов позади.',start:3.849,dur:1.497},
-    {role:'f-5',text:'Отдыхай. Ты дошёл.',start:5.596,dur:1.508}
+    {role:'f-4',text:'Слышу тебя. Свои рядом.',start:1.700,dur:1.931},
+    {role:'m-4',text:'Десять переходов позади.',start:3.881,dur:1.497},
+    {role:'f-5',text:'Отдыхай. Ты дошёл.',start:5.628,dur:1.540}
   ]
 };
 const SCENE_LINES={
@@ -9336,7 +9336,7 @@ const SCENE_LINES={
 const SCENE_ART={intro:'assets/art/scene-intro.jpg',finale:'assets/art/scene-finale.jpg'};
 const SCENE_VOICE_SRC={intro:'assets/audio/voice3/intro-full.mp3',finale:'assets/audio/voice3/finale-full.mp3'};
 /* Длительности цельных дорожек (report.json): сцена не короче голоса. */
-const SCENE_VOICE_DUR={intro:12.855,finale:7.104};
+const SCENE_VOICE_DUR={intro:12.951,finale:7.168};
 const SCENE_LINE_MS=2600;      // резервный слот, если голоса нет
 const SCENE_TAIL_MS=600;       // после последней реплики до закрытия
 const SCENE_SUB_HOLD_MS=150;   // субтитр держится dur + 0,15 с
@@ -11826,12 +11826,12 @@ function runSelfTest(){
   add(same(sceneM,migrateSave(sceneM)),'вставки: миграция идемпотентна');
   add(SCENE_LINES.intro.length===5&&SCENE_LINES.finale.length===4,'вставки: 5 реплик вступления и 4 финала');
   const _planIntro=scenePlan('intro'),_planFinale=scenePlan('finale');
-  add(_planIntro.total===13455&&_planFinale.total===7704,
-    'вставки: сцена = max(голос, последний субтитр) + 0,6 с (13,455 / 7,704 с)');
-  add(_planIntro.lines.length===5&&_planIntro.lines[0].start===0&&_planIntro.lines[1].start===2436&&
-      _planIntro.lines[4].start===10965&&_planFinale.lines[3].start===5596,
+  add(_planIntro.total===13551&&_planFinale.total===7768,
+    'вставки: сцена = max(голос, последний субтитр) + 0,6 с (13,551 / 7,768 с)');
+  add(_planIntro.lines.length===5&&_planIntro.lines[0].start===0&&_planIntro.lines[1].start===2468&&
+      _planIntro.lines[4].start===11029&&_planFinale.lines[3].start===5628,
     'вставки: субтитры стартуют по timing.json');
-  add(_planIntro.lines[4].dur===1890&&_planFinale.lines[3].dur===1508,
+  add(_planIntro.lines[4].dur===1922&&_planFinale.lines[3].dur===1540,
     'вставки: длительности реплик из timing.json');
   add(_planIntro.lines.every((l,i,a)=>i===0||l.start>=a[i-1].start+a[i-1].dur+SCENE_SUB_HOLD_MS-1),
     'вставки: реплики не накладываются (зазор больше 0,15 с)');

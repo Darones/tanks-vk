@@ -29,7 +29,7 @@
   audio{width:100%;display:block;height:36px;margin-top:10px}
   ol.lines{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
   ol.lines li{
-    display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:start;
+    display:grid;grid-template-columns:78px 1fr;gap:12px;align-items:start;
     padding-top:10px;border-top:1px solid var(--panel-2);
   }
   ol.lines li:first-child{border-top:0;padding-top:0}
@@ -37,10 +37,13 @@
   .tag{
     font-size:10px;text-transform:uppercase;letter-spacing:.08em;
     padding:1px 6px;border-radius:99px;border:1px solid var(--line);
-    color:var(--dim);text-align:center;
+    color:var(--dim);text-align:center;white-space:nowrap;
   }
   .tag.m{color:#9fc6e8;border-color:#2e4457}
   .tag.f{color:#e8b6c8;border-color:#573040}
+  .fx{font-size:9px;letter-spacing:.06em;text-align:center;text-transform:uppercase}
+  .fx.clean{color:#7f8f74}
+  .fx.radio{color:#c8a45c}
   .role{font-size:11px;color:var(--dim);text-align:center;font-variant-numeric:tabular-nums}
   .say{font-style:italic;color:#d8d3c2}
   .say audio{height:30px;margin-top:6px}
@@ -53,48 +56,49 @@
 
 <header>
   <h1>Озвучка кат-сцен</h1>
-  <div class="sub">Записи владельца · OGG Vorbis 96 кбит/с, 44,1 кГц, моно · пик −3 dBFS</div>
+  <div class="sub">Сокол — чистый голос (мы в танке) · Рубеж — по рации (штаб в эфире)<br>
+  OGG Vorbis 96 кбит/с, 44,1 кГц, моно · пик −3 dBFS</div>
 </header>
 
 <main>
 
   <section class="scene">
     <h2>Вступление</h2>
-    <div class="meta">5 реплик · 12,86 с · <code>intro-full.mp3</code></div>
+    <div class="meta">5 реплик · 12,95 с · <code>intro-full.mp3</code></div>
     <audio controls preload="metadata" src="intro-full.mp3"></audio>
     <ol class="lines">
       <li>
-        <div class="who"><span class="tag f">жен</span><span class="role">f-1</span></div>
+        <div class="who"><span class="tag f">Рубеж</span><span class="fx radio">радио</span><span class="role">f-1</span></div>
         <div class="say">«Сокол, я — Рубеж. Слышу тебя.»
-          <div class="t">0,000 с · 2,19 с</div>
+          <div class="t">0,000 с · 2,22 с</div>
           <audio controls preload="metadata" src="f-1.ogg"></audio>
         </div>
       </li>
       <li>
-        <div class="who"><span class="tag m">муж</span><span class="role">m-1</span></div>
+        <div class="who"><span class="tag m">Сокол</span><span class="fx clean">чистый</span><span class="role">m-1</span></div>
         <div class="say">«Я в тылу! Машина угнана, топлива — на десять переходов.»
-          <div class="t">2,436 с · 3,37 с</div>
+          <div class="t">2,468 с · 3,37 с</div>
           <audio controls preload="metadata" src="m-1.ogg"></audio>
         </div>
       </li>
       <li>
-        <div class="who"><span class="tag f">жен</span><span class="role">f-2</span></div>
+        <div class="who"><span class="tag f">Рубеж</span><span class="fx radio">радио</span><span class="role">f-2</span></div>
         <div class="say">«Дорога одна: на восток, через их посты.»
-          <div class="t">6,253 с · 2,68 с</div>
+          <div class="t">6,285 с · 2,71 с</div>
           <audio controls preload="metadata" src="f-2.ogg"></audio>
         </div>
       </li>
       <li>
-        <div class="who"><span class="tag m">муж</span><span class="role">m-2</span></div>
+        <div class="who"><span class="tag m">Сокол</span><span class="fx clean">чистый</span><span class="role">m-2</span></div>
         <div class="say">«Понял. Дойду!»
-          <div class="t">9,385 с · 1,33 с</div>
+          <div class="t">9,449 с · 1,33 с</div>
           <audio controls preload="metadata" src="m-2.ogg"></audio>
         </div>
       </li>
       <li>
-        <div class="who"><span class="tag f">жен</span><span class="role">f-3</span></div>
+        <div class="who"><span class="tag f">Рубеж</span><span class="fx radio">радио</span><span class="role">f-3</span></div>
         <div class="say">«Мы встретим. Конец связи.»
-          <div class="t">10,965 с · 1,89 с</div>
+          <div class="t">11,029 с · 1,92 с</div>
           <audio controls preload="metadata" src="f-3.ogg"></audio>
         </div>
       </li>
@@ -103,34 +107,34 @@
 
   <section class="scene">
     <h2>Финал</h2>
-    <div class="meta">4 реплики · 7,10 с · <code>finale-full.mp3</code></div>
+    <div class="meta">4 реплики · 7,17 с · <code>finale-full.mp3</code></div>
     <audio controls preload="metadata" src="finale-full.mp3"></audio>
     <ol class="lines">
       <li>
-        <div class="who"><span class="tag m">муж</span><span class="role">m-3</span></div>
+        <div class="who"><span class="tag m">Сокол</span><span class="fx clean">чистый</span><span class="role">m-3</span></div>
         <div class="say">«Рубеж, я на месте!»
           <div class="t">0,000 с · 1,45 с</div>
           <audio controls preload="metadata" src="m-3.ogg"></audio>
         </div>
       </li>
       <li>
-        <div class="who"><span class="tag f">жен</span><span class="role">f-4</span></div>
+        <div class="who"><span class="tag f">Рубеж</span><span class="fx radio">радио</span><span class="role">f-4</span></div>
         <div class="say">«Слышу тебя. Свои — рядом.»
-          <div class="t">1,700 с · 1,90 с</div>
+          <div class="t">1,700 с · 1,93 с</div>
           <audio controls preload="metadata" src="f-4.ogg"></audio>
         </div>
       </li>
       <li>
-        <div class="who"><span class="tag m">муж</span><span class="role">m-4</span></div>
+        <div class="who"><span class="tag m">Сокол</span><span class="fx clean">чистый</span><span class="role">m-4</span></div>
         <div class="say">«Десять переходов позади…»
-          <div class="t">3,849 с · 1,50 с</div>
+          <div class="t">3,881 с · 1,50 с</div>
           <audio controls preload="metadata" src="m-4.ogg"></audio>
         </div>
       </li>
       <li>
-        <div class="who"><span class="tag f">жен</span><span class="role">f-5</span></div>
+        <div class="who"><span class="tag f">Рубеж</span><span class="fx radio">радио</span><span class="role">f-5</span></div>
         <div class="say">«Отдыхай. Ты дошёл.»
-          <div class="t">5,596 с · 1,51 с</div>
+          <div class="t">5,628 с · 1,54 с</div>
           <audio controls preload="metadata" src="f-5.ogg"></audio>
         </div>
       </li>
@@ -141,6 +145,7 @@
 
 <footer>
   Сборка: <code>python tools/build_scene_audio.py</code> (паузы 0,25 с после короткой реплики, 0,45 с после длинной, обрезка тишины и пик −3 dBFS на каждой реплике).<br>
+  Женские реплики Рубежа: <code>python tools/radio_voice3.py</code> — полоса 380–2900 Гц, tanh-сатурация, шум −32 dBFS, треск и щелчки тангенты, реверб 0,20 с; чистые исходники в <code>backups/voice3-clean/</code>.<br>
   Роли и пол определены автоматически: f0 через <code>tools/classify_voices.py</code>, текст через vosk (<code>tools/match_voice3.py</code>), совпадение 9 из 9.
 </footer>
 
