@@ -79,10 +79,11 @@ p,span,div,label,b{font-family:inherit}
 #supportBtn{display:inline-block !important}
 /* Э11: на Пикабу «Поддержка» и «Оценить» скрыты (нет адресов, внешние ссылки нельзя). */
 body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
-.dailyBtn{background:linear-gradient(180deg,#EFC93A,var(--gold));border:1px solid #A98A00;padding:11px 20px;cursor:pointer;color:var(--ink);box-shadow:0 4px 0 rgba(43,47,38,.22);position:relative;min-width:220px;transition:transform .1s,box-shadow .1s}
-.dailyBtn:active{transform:translateY(2px);box-shadow:var(--shadow-press)}
-.dailyBtn,#dailyPanel{display:none!important}
-.dailyBtn.ready::after{content:'';position:absolute;top:50%;right:12px;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--gold);border:1px solid rgba(43,47,38,.7)}
+/* Ежедневная награда — обычная кнопка хаба (.cmBtn), стоит в общем ряду.
+   Свой стиль нужен только для бейджа доступности и гейта до 3-го сектора. */
+#dailyBtn{position:relative;justify-content:center;align-items:center}
+#dailyBtn,#dailyPanel{display:none!important}
+#dailyBtn.ready::after{content:'';position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:var(--gold);border:1px solid rgba(43,47,38,.7);box-shadow:0 0 0 2px rgba(245,239,224,.92)}
 @keyframes pulse{from{transform:scale(0.92);opacity:0.75}to{transform:scale(1.12);opacity:1}}
 /* ---- HUD в бою: цвета в палитре, геометрию Э7 не трогаем ---- */
 #ui{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;justify-content:center;pointer-events:none;font-size:var(--fs-cap);z-index:10;gap:6px;max-width:98vw}
@@ -614,14 +615,20 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 .cmBtn:active{transform:translateY(2px);box-shadow:var(--shadow-press)}
 .cmBtn.primary{grid-column:1/-1;background:linear-gradient(180deg,#56743B,var(--khaki-dark));border-color:var(--khaki-deep);color:var(--paper);box-shadow:0 4px 0 rgba(43,47,38,.25);padding:12px}
 .cmBtn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
-#dailyBtn{min-width:0;grid-column:1/-1}
+#dailyBtn{min-width:0}
 @media(min-width:820px){
-  #cmHub{grid-template-columns:1.6fr 1fr 1fr 1fr 1fr 1fr;max-width:1040px;padding-bottom:16px}
-  .cmBtn.primary{grid-column:auto}
-  #dailyBtn{grid-column:1/-1;justify-self:center;width:min(280px,100%)}
+  #cmHub{grid-template-columns:repeat(3,minmax(0,1fr));max-width:760px;padding-bottom:16px}
+  .cmBtn.primary{grid-column:1/-1}
   #cmRoute{max-width:460px;--cmtok:72px;height:1600px}
   .cmNode{width:112px}
   .cmDot.fb{font-size:24px}
+}
+/* Широкий экран: все 7 кнопок хаба в один ряд, ежедневка — последней.
+   Колонки подобраны под самые длинные подписи («Купить монеты», «Ежедневная
+   награда»), чтобы nowrap-текст не обрезался. */
+@media(min-width:1140px){
+  #cmHub{grid-template-columns:minmax(0,1.25fr) minmax(0,.85fr) minmax(0,.95fr) minmax(0,1.1fr) minmax(0,1.3fr) minmax(0,.95fr) minmax(0,1.5fr);max-width:1180px}
+  .cmBtn.primary{grid-column:auto}
 }
 @media(max-width:400px){
   #cmTop{padding:8px 8px 4px}
@@ -924,11 +931,20 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
 :is(.bigBtn,.smallBtn,.cmBtn,.tab,.dailyBtn,.coinPack,#continueBtn,#shopExitBtn,#restartBtn,
     .confirmBtnYes,.confirmBtnNo,#claimDailyBtn,#resetProgressBtn,#lcDoubleBtn,#shareWinBtn,
     #sceneSkip,#cvNgPlus,#cvToMap,#cmCardAction,#lcNextBtn,#welcomePlayBtn,#gameOver button){
-  /* Инсет 38 px (@2x) в 14 px рамки: тот же масштаб, что у исходной кнопки 100 px,
-     поэтому золотой кант и чёрная обводка видны, а не сжаты в 1 px. */
-  border:14px solid transparent;
-  border-image:url('assets/ui-kit/button-normal@2x.png') 38 38 fill stretch;
-  background:none;
+  /* 9-slice без полос. Ассет 420×100 (@2x), рядовой кнопке — 48 px, рамка 14 px.
+     Полосы были из-за fill: браузер отдельно рисует рамку (slice 38 → 14 px)
+     и середину (24 px → 20 px) с разным шагом градиента, на стыках — полосы.
+     Теперь рамка рисуется 9-slice без fill, а лицо — CSS-градиент по padding-box:
+     он непрерывен при любой высоте. Цвета концов = строки 29 и 71 ассета.
+     border-image-width на 2 px шире рамки: кромка заходит на лицо и закрывает
+     полупрозрачный шов (иначе на дробных координатах видна светлая волосяная
+     линия). Классы ниже меняют только --btn-bw, ширина кромки считается сама. */
+  --btn-bw:14px;
+  border:var(--btn-bw) solid transparent;
+  border-image:url('assets/ui-kit/button-normal@2x.png') 29 29 stretch;
+  border-image-width:calc(var(--btn-bw) + 2px);
+  background:linear-gradient(180deg,var(--btn-face-1,#9C4934),var(--btn-face-2,#7A3523));
+  background-clip:padding-box;
   border-radius:0;
   color:var(--paper);
   text-shadow:0 1px 0 rgba(43,47,38,.55);
@@ -943,17 +959,19 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
    (#gameOver button = 1,0,1), поэтому 54 действительно применяется. */
 :is(#gameOver button,#welcomePlayBtn,#continueBtn,#cmCardAction,#lcNextBtn,#cvNgPlus){
   min-height:54px;
-  border-width:15px;
+  --btn-bw:15.5px;
+  border-width:var(--btn-bw);
   padding:0 26px;
 }
 /* Кнопки в модалке провала остаются 48 px — это не главный CTA экрана. */
-#gameOver button{min-height:48px;border-width:14px;padding:0 20px}
-#settingsPanel .set-tabs .tab{border-width:12px;padding:0 10px}
+#gameOver button{min-height:48px;--btn-bw:14px;border-width:var(--btn-bw);padding:0 20px}
+#settingsPanel .set-tabs .tab{--btn-bw:12px;border-width:var(--btn-bw);border-image-slice:25 25;padding:0 10px}
 #welcomePlayBtn{font-size:17px;letter-spacing:1.5px;text-transform:uppercase}
 :is(.bigBtn,.smallBtn,.cmBtn,.tab,.coinPack,#continueBtn,#shopExitBtn,#restartBtn,
     .confirmBtnYes,.confirmBtnNo,#claimDailyBtn,#resetProgressBtn,#lcDoubleBtn,#shareWinBtn,
     #sceneSkip,#cvNgPlus,#cvToMap,#cmCardAction,#lcNextBtn,#welcomePlayBtn,#gameOver button):disabled{
   border-image-source:url('assets/ui-kit/button-disabled@2x.png');
+  --btn-face-1:#473935; --btn-face-2:#312925;
   color:#CFC6AE; opacity:1; filter:none; transform:none;
 }
 @media (hover:hover) and (pointer:fine){
@@ -961,6 +979,7 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
       .confirmBtnYes,.confirmBtnNo,#claimDailyBtn,#resetProgressBtn,#lcDoubleBtn,#shareWinBtn,
       #sceneSkip,#cvNgPlus,#cvToMap,#cmCardAction,#lcNextBtn,#welcomePlayBtn,#gameOver button):not(:disabled):hover{
     border-image-source:url('assets/ui-kit/button-hover@2x.png');
+    --btn-face-1:#B45B44; --btn-face-2:#92432F;
     box-shadow:none; filter:none;
   }
 }
@@ -968,20 +987,23 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
     .confirmBtnYes,.confirmBtnNo,#claimDailyBtn,#resetProgressBtn,#lcDoubleBtn,#shareWinBtn,
     #sceneSkip,#cvNgPlus,#cvToMap,#cmCardAction,#lcNextBtn,#welcomePlayBtn,#gameOver button):not(:disabled):active{
   border-image-source:url('assets/ui-kit/button-pressed@2x.png');
+  --btn-face-1:#733121; --btn-face-2:#873E2C;
 }
 /* Кадры состояний для харнесса: те же картинки без курсора. */
 :is(.bigBtn,.smallBtn,.cmBtn,.tab,.coinPack,#continueBtn,#shopExitBtn,#restartBtn,
     .confirmBtnYes,.confirmBtnNo,#claimDailyBtn,#resetProgressBtn,#lcDoubleBtn,#shareWinBtn,
     #sceneSkip,#cvNgPlus,#cvToMap,#cmCardAction,#lcNextBtn,#welcomePlayBtn,#gameOver button).ui-hover:not(:disabled){
   border-image-source:url('assets/ui-kit/button-hover@2x.png');
+  --btn-face-1:#B45B44; --btn-face-2:#92432F;
 }
 :is(.bigBtn,.smallBtn,.cmBtn,.tab,.coinPack,#continueBtn,#shopExitBtn,#restartBtn,
     .confirmBtnYes,.confirmBtnNo,#claimDailyBtn,#resetProgressBtn,#lcDoubleBtn,#shareWinBtn,
     #sceneSkip,#cvNgPlus,#cvToMap,#cmCardAction,#lcNextBtn,#welcomePlayBtn,#gameOver button).ui-press:not(:disabled){
   border-image-source:url('assets/ui-kit/button-pressed@2x.png');
+  --btn-face-1:#733121; --btn-face-2:#873E2C;
 }
 /* Вкладки настроек: активная — «нажатая» кнопка. */
-.set-tabs .tab.active{border-image-source:url('assets/ui-kit/button-pressed@2x.png');color:var(--paper);box-shadow:0 0 0 2px var(--gold);filter:brightness(1.06)}
+.set-tabs .tab.active{border-image-source:url('assets/ui-kit/button-pressed@2x.png');--btn-face-1:#733121;--btn-face-2:#873E2C;color:var(--paper);box-shadow:0 0 0 2px var(--gold);filter:brightness(1.06)}
 /* Фокус с клавиатуры: 2 px золота снаружи, без сдвига кнопки. */
 :is(.bigBtn,.smallBtn,.cmBtn,.tab,.dailyBtn,.coinPack,#continueBtn,#shopExitBtn,#restartBtn,
     .confirmBtnYes,.confirmBtnNo,#claimDailyBtn,#resetProgressBtn,#lcDoubleBtn,#shareWinBtn,
@@ -1183,6 +1205,9 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
   .set-tabs .tab{padding:0 6px;font-size:12px}
   .daily-cell{padding:2px 0}
   #cmHub .cmBtn{padding:0 8px;font-size:13px}
+  /* Ежедневка: длинная подпись в половинной колонке 360 — 12 px и узкие поля,
+     бейдж-точка в углу, чтобы не наезжать на текст. */
+  #cmHub #dailyBtn{padding:0 4px !important;font-size:12px}
 }
 
 /* ---- 12. МАГАЗИН НА ТЕЛЕФОНАХ -------------------------------------------
@@ -1267,7 +1292,7 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
   .arsenal-btn .arsenal-name{font-size:9px}
   .arsenal-btn .arsenal-state{font-size:9px;line-height:1.05}
   .shop-actions{padding:4px 2px 1px}
-  .shop-actions #continueBtn,.shop-actions #shopExitBtn{min-height:46px !important;border-width:11px;padding:0 10px !important}
+  .shop-actions #continueBtn,.shop-actions #shopExitBtn{min-height:46px !important;--btn-bw:11px;border-width:var(--btn-bw);border-image-slice:24 24;padding:0 10px !important}
 }
 
 /* Высокий узкий экран (660–819): та же компактная раскладка, но панель
@@ -1534,7 +1559,7 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
     <button id="achBtn" class="cmBtn" data-i18n="achBtn">Достижения</button>
     <button id="buyCoinsBtn" class="cmBtn" data-i18n="buyCoinsBtn">Купить монеты</button>
     <button id="supportBtn" class="cmBtn" data-i18n="supportBtn">Поддержка</button>
-    <button class="dailyBtn" id="dailyBtn" style="display:none" data-i18n="dailyBtn">Ежедневная награда</button>
+    <button class="cmBtn" id="dailyBtn" style="display:none" data-i18n="dailyBtn">Ежедневная награда</button>
   </div>
   <div id="cmCard" role="dialog" aria-modal="true" aria-labelledby="cmCardTitle">
     <div class="cmCardBox">
@@ -11492,6 +11517,51 @@ function runSelfTest(){
       if(UI.settingsPanel)UI.settingsPanel.style.display='none';
     }
   }
+
+  // 12д. UI-кит кнопок: полос нет (9-slice без fill + кромка поверх шва),
+  //      и «Ежедневная награда» — одна кнопка в общем ряду хаба.
+  try{
+    const kit=Array.from(document.querySelectorAll(
+      '.bigBtn,.smallBtn,.cmBtn,.tab,.coinPack,#continueBtn,#shopExitBtn,#restartBtn,' +
+      '.confirmBtnYes,.confirmBtnNo,#claimDailyBtn,#resetProgressBtn,#lcDoubleBtn,#shareWinBtn,' +
+      '#sceneSkip,#cvNgPlus,#cvToMap,#cmCardAction,#lcNextBtn,#welcomePlayBtn,#gameOver button'));
+    const stripeBad=[];
+    kit.forEach(el=>{
+      const c=getComputedStyle(el);
+      if(!/button-(normal|hover|pressed|disabled)@2x\.png/.test(c.borderImageSource))return;
+      const bw=parseFloat(c.borderTopWidth)||0;
+      const biw=parseFloat(c.borderImageWidth)||0;
+      const sl=String(c.borderImageSlice);
+      const stripeFree=!/fill/.test(sl) && biw>=bw+1 && /linear-gradient/.test(c.backgroundImage);
+      if(!stripeFree)stripeBad.push((el.id||el.className||el.tagName)+' slice='+sl+' bw='+c.borderTopWidth+' biw='+c.borderImageWidth+' face='+c.backgroundImage.slice(0,24));
+    });
+    add(stripeBad.length===0,'кнопки: без полос — 9-slice без fill, кромка +2px, лицо-градиент ('+kit.length+' шт.)'
+      +(stripeBad.length?'; '+stripeBad.slice(0,3).join('; '):''));
+    const dailyEls=Array.from(document.querySelectorAll('[data-i18n="dailyBtn"],#dailyBtn'));
+    const d=UI.dailyBtn||document.getElementById('dailyBtn');
+    add(dailyEls.length===1&&dailyEls[0]===d,'ежедневка: в DOM ровно одна кнопка (найдено '+dailyEls.length+')');
+    add(!!d&&d.parentElement&&d.parentElement.id==='cmHub','ежедневка: стоит в общем ряду #cmHub');
+    add(!!d&&d.classList.contains('cmBtn'),'ежедневка: стиль UI-кита (.cmBtn), без своей жёлтой плашки');
+    const gc=d?getComputedStyle(d).gridColumn:'';
+    add(gc==='auto'||gc==='auto / auto','ежедневка: не отдельная строка (grid-column '+gc+')');
+    if(d){
+      // Кнопка скрыта гейтом/картой — меряем точку на двух одноразовых клонах
+      // (с .ready и без), уведённых за экран: кадр не успевает отрисоваться.
+      const mkClone=cls=>{
+        const c=document.createElement('button');
+        c.id='dailyBtn'; c.className=cls; c.textContent='X';
+        c.style.cssText='position:fixed;left:-9999px;top:0;display:flex;';
+        document.body.appendChild(c);
+        const a=getComputedStyle(c,'::after');
+        const res={content:a.content,width:a.width};
+        c.remove();
+        return res;
+      };
+      const a1=mkClone('cmBtn ready'), a2=mkClone('cmBtn');
+      add(a1.content!=='none'&&parseFloat(a1.width)>0&&(a2.content==='none'||a2.width==='auto'||a2.width==='0px'),
+        'ежедневка: золотая точка только при доступной награде');
+    }
+  }catch(e){ add(false,'кнопки/ежедневка: '+(e&&e.message||e)); }
 
   return finaleSelftest(lines);
 }
