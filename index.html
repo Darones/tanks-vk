@@ -835,21 +835,30 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 }
 /* ================= WELCOME ================= */
 #welcomeScreen{position:fixed;inset:0;z-index:500;display:none;text-align:center;overflow:hidden;
-  background:var(--sand)}
+  height:100%;height:100dvh;background:var(--sand)}
 /* Арт приподнят и обрезан на 84%: танк остаётся между заголовком (40%) и
-   кнопкой (87%), а низ мягко уходит в песок — подписи не лежат на танке. */
+   кнопкой (низ), а низ мягко уходит в песок — подписи не лежат на танке.
+   Оба слоя арта — только оформление: pointer-events:none, чтобы никогда не
+   перехватывать тап по «Играть». */
 #welcomeScreen::before{content:'';position:absolute;left:0;right:0;top:-10%;height:94%;
   background:url('assets/art/menu-bg.jpg') center/cover no-repeat;pointer-events:none}
 #welcomeScreen::after{content:'';position:absolute;left:0;right:0;top:77%;height:7%;
   background:linear-gradient(to bottom,rgba(232,220,192,0),var(--sand) 100%);pointer-events:none}
 .welcomeHead{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);width:100%;
-  display:flex;flex-direction:column;align-items:center;gap:10px;max-width:min(92vw,760px)}
+  display:flex;flex-direction:column;align-items:center;gap:10px;max-width:min(92vw,760px);
+  pointer-events:none}
 .welcomeLogo{display:inline-block;background:var(--paper);border:1px solid var(--paper-dark);border-radius:var(--r-panel);box-shadow:var(--shadow);
   padding:10px 18px;color:var(--ink);font-size:clamp(22px,6vw,42px);font-weight:800;letter-spacing:2px;text-transform:uppercase;line-height:1.05;transform:rotate(-1.2deg);max-width:100%}
-.welcomeActions{position:absolute;left:50%;top:87%;transform:translate(-50%,-50%);
-  display:flex;flex-direction:column;align-items:center;gap:10px;max-width:min(92vw,420px)}
-#welcomePlayBtn{min-width:min(240px,72vw);padding:14px 44px;text-transform:uppercase;letter-spacing:1.5px}
-#welcomeGear{position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:50%;background:var(--paper);border:1px solid var(--khaki);color:var(--khaki-deep);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:var(--shadow);z-index:2;padding:0}
+/* Кнопка «Играть» держится на 96 px (плюс safe-area) от низа экрана.
+   Раньше она стояла по top:87% — на телефоне это нижняя кромка, где лежит
+   панель браузера/жест-бар или плашка платформы: тап уходил туда, а не в
+   страницу, и игра не запускалась. */
+.welcomeActions{position:absolute;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));
+  transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:10px;max-width:min(92vw,420px);z-index:1}
+#welcomePlayBtn{min-width:min(240px,72vw);padding:14px 44px;text-transform:uppercase;letter-spacing:1.5px;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#welcomeGear{position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));width:38px;height:38px;border-radius:50%;background:var(--paper);border:1px solid var(--khaki);color:var(--khaki-deep);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:var(--shadow);z-index:2;padding:0}
 #welcomeGear .ico{width:18px;height:18px}
 #welcomeGear:hover{background:var(--paper)}
 @media (max-width:400px){
@@ -2018,6 +2027,16 @@ function modalGuardHandler(e){
     /* Окно истекло — это уже обычный клик игрока. */
     _modalGuardPendingTap = false;
     _modalGuardSwallowClick = false;
+    return;
+  }
+  /* Тап по welcome — это игрок, а не «догоняющий» клик закрытой модалки:
+     поверх welcome никаких окон нет, а после рекламы/панели первый тап по
+     «Играть» пропадал, и игра не запускалась. Пропускаем, глушитель снимаем. */
+  const t = e.target;
+  if(t && t.closest && t.closest('#welcomeScreen')){
+    _modalGuardPendingTap = false;
+    _modalGuardSwallowClick = false;
+    window.__modalGuard = modalGuardStatus();
     return;
   }
   e.preventDefault();
@@ -11009,24 +11028,41 @@ function bindUI(){
       })).catch(()=>{resettingProgress=false;alert('Не удалось сбросить облачный прогресс. Попробуйте ещё раз.');});
     }else location.reload();
   });
-  if(UI.welcomePlayBtn)UI.welcomePlayBtn.addEventListener('click',()=>{
-    initAudio();
-    // «Играть» можно нажать раньше, чем придёт облачный сейв (на Пикабу init
-    // до 15 с). Локальный сейв поднимаем сразу, иначе чистый старт затрёт флаги.
-    if(!progressLoaded){
-      const loc=readLocalSave();
-      if(loc){ applySaveV2(loc); updateContinueBtn(); }
-    }
-    const enter=()=>{
-      UI.welcomeScreen.style.display='none';
-      // Есть прогресс — открываем карту с подсвеченным сектором, иначе сразу бой с 1-го.
-      if(save.tutorialDone || sector>1 || Object.keys(stars||{}).length>0) showCampaignMap();
-      else newCampaign();
+  if(UI.welcomePlayBtn){
+    /* «Играть»: запуск по pointerup И click с защитой от двойного старта.
+       На телефоне синтетический click иногда не приходит вообще: жест гасит
+       вебвью платформы или глушитель модалки, а палец всё равно отпускают над
+       кнопкой. pointerup приходит всегда, click после него лишь дублирует. */
+    const playBtn=UI.welcomePlayBtn;
+    let lastStartAt=0;
+    const startFromWelcome=()=>{
+      const now=(window.performance&&performance.now)?performance.now():Date.now();
+      if(now-lastStartAt<700)return;                                        // pointerup + click = один запуск
+      if(!UI.welcomeScreen||UI.welcomeScreen.style.display==='none')return;  // уже ушли с welcome
+      lastStartAt=now;
+      initAudio();
+      // «Играть» можно нажать раньше, чем придёт облачный сейв (на Пикабу init
+      // до 15 с). Локальный сейв поднимаем сразу, иначе чистый старт затрёт флаги.
+      if(!progressLoaded){
+        const loc=readLocalSave();
+        if(loc){ applySaveV2(loc); updateContinueBtn(); }
+      }
+      const enter=()=>{
+        UI.welcomeScreen.style.display='none';
+        // Есть прогресс — открываем карту с подсвеченным сектором, иначе сразу бой с 1-го.
+        if(save.tutorialDone || sector>1 || Object.keys(stars||{}).length>0) showCampaignMap();
+        else newCampaign();
+      };
+      // Вступление — один раз, только на чистом старте; кадр закрывает welcome.
+      if(introSceneWanted())showScene('intro',enter);
+      else enter();
     };
-    // Вступление — один раз, только на чистом старте; кадр закрывает welcome.
-    if(introSceneWanted())showScene('intro',enter);
-    else enter();
-  });
+    playBtn.addEventListener('pointerup',e=>{
+      if(e.pointerType==='mouse'&&e.button!==0)return;
+      startFromWelcome();
+    });
+    playBtn.addEventListener('click',()=>startFromWelcome());
+  }
   if(UI.welcomeGear)UI.welcomeGear.addEventListener('click',()=>{ initAudio(); openSettings(); });
   // Вставки: «Пропустить», тап/клик по кадру, Esc/Space/Enter.
   if(UI.sceneSkip)UI.sceneSkip.addEventListener('click',e=>{ e.stopPropagation(); closeScene(true); });
@@ -12698,6 +12734,37 @@ function finaleSelftest(lines){
             'вставки: вшитые тайминги целы (9 реплик, 17,808 с; timing.json не прочитан)');
         }
       }catch(e){ add(false,'вставки: сверка timing.json — '+((e&&e.message)||e)); }
+      // 16. Welcome: «Играть» не перекрыта и реально запускает игру.
+      //     Тап на телефоне = pointerdown+pointerup(+click); click в вебвью
+      //     платформы может не прийти, поэтому проверяем именно жест.
+      try{
+        const btn=UI.welcomePlayBtn;
+        const r=btn.getBoundingClientRect();
+        const cx=Math.round(r.left+r.width/2), cy=Math.round(r.top+r.height/2);
+        const hit=document.elementFromPoint(cx,cy);
+        add(!!hit&&(hit===btn||btn.contains(hit)),
+          'welcome: центр «Играть» попадает в кнопку ('+(hit&&(hit.id||hit.className||hit.tagName))+')');
+        const gap=Math.round(window.innerHeight-r.bottom);
+        add(gap>=80,'welcome: кнопка не у нижней кромки — '+gap+' px до низа (≥80, панель браузера не перекроет)');
+        const bakIntro=introSceneWanted, bakNew=newCampaign, bakMap=showCampaignMap;
+        const bakWelcome=UI.welcomeScreen.style.display||'flex';
+        let starts=0;
+        introSceneWanted=()=>false;                 // без вставки: сразу в бой
+        newCampaign=()=>{ starts++; };              // уровень в selftest не строим
+        showCampaignMap=()=>{ starts++; };
+        const pe=type=>{
+          try{ return btn.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:1,pointerType:'touch',isPrimary:true,clientX:cx,clientY:cy})); }
+          catch(e){ return false; }
+        };
+        pe('pointerdown'); pe('pointerup');
+        const afterTap=starts;
+        btn.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+        introSceneWanted=bakIntro; newCampaign=bakNew; showCampaignMap=bakMap;
+        UI.welcomeScreen.style.display=bakWelcome;
+        add(afterTap===1,'welcome: тап (pointerdown+pointerup) запускает игру');
+        add(starts===1,'welcome: догоняющий click не запускает второй раз');
+      }catch(e){ add(false,'welcome: тап по «Играть» — '+((e&&e.message)||e)); }
+
       // Плашка управления: автоскрытие через 4,5 с — реальный таймер, без кнопок.
       const seenBak=save.seenControlTip;
       save.seenControlTip=false;
