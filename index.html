@@ -3125,12 +3125,14 @@ const ENEMY_TIERS=[
 {color:'#6a1a1a',dark:'#3a0a0a',hp:690,speed:0.29,dmg:17,radius:20,coin:130},
 {color:'#0a0a0a',dark:'#000000',hp:900,speed:0.26,dmg:21,radius:21,coin:180}
 ];
+// Радиус сплеша ракеты: диаметр ~84 px ≈ 2 корпуса (было 150, ~7 корпусов).
+const ROCKET_AOE=42;
 const WEAPONS=[
 {id:'cannon',tier:1,damage:20,fireDelay:50,bulletSpeed:6,pierce:0,aoe:0,pellets:1,price:0,autoFire:false,desc:'Базовое оружие. Без особых эффектов.'},
 {id:'mg',tier:0,damage:3,fireDelay:8,bulletSpeed:8,pierce:0,aoe:0,pellets:1,price:1500,autoFire:true,burstSize:5,burstPause:90,desc:'Стреляет очередями. Высокая скорострельность.'},
 {id:'sniper',tier:2,damage:40,fireDelay:90,bulletSpeed:14,pierce:3,aoe:0,pellets:1,price:3000,autoFire:false,desc:'Пробивает до 3 целей. Огромная скорость снаряда.'},
  {id:'flame',tier:3,damage:2.5,fireDelay:10,bulletSpeed:5,pierce:0,aoe:0,pellets:4,price:6000,life:28,autoFire:true,desc:'Веер из 4 струй. Урон по площади вблизи.'},
-{id:'rocket',tier:4,damage:180,fireDelay:110,bulletSpeed:6,pierce:0,aoe:150,pellets:1,price:12000,autoFire:false,desc:'Мощный взрыв по площади. Бьет по всем врагам рядом.'},
+{id:'rocket',tier:4,damage:180,fireDelay:110,bulletSpeed:6,pierce:0,aoe:ROCKET_AOE,pellets:1,price:12000,autoFire:false,desc:'Мощный взрыв по площади. Бьет по всем врагам рядом.'},
 {id:'laser',tier:5,damage:360,fireDelay:90,bulletSpeed:0,pierce:99,aoe:0,pellets:1,price:18000,isLaser:true,autoFire:false,desc:'Уничтожает всех на линии огня. Бесконечное пробивание.'}
 ];
 
@@ -4162,6 +4164,135 @@ function findSafeSpawn(r,px,py){
   }
   return null;
 }
+
+/* ================= РАССТАНОВКА ВРАГОВ МАРШРУТА (Э2) =================
+   Точка считается свободной, если до стен/воды/баррикад есть зазор
+   ROUTE_GAP px и она не на выходе и не у старта. Данные `placed`
+   изначально писались «на глаз», поэтому при спавне каждая точка
+   проверяется и при необходимости сдвигается к ближайшей свободной.
+   Патруль укорачивается, пока весь отрезок не станет проходимым. */
+const ROUTE_GAP=8, ROUTE_START_GAP=40, ROUTE_EXIT_GAP=60;
+function routeSpotFree(x,y,r,sec){
+  const need=r+ROUTE_GAP;
+  if(x-need<16||x+need>W-16||y-need<16||y+need>H-16)return false;
+  if(collidesBarricades(x,y,need))return false;
+  const mi=Math.max(0,Math.floor((x-need)/TILE_SIZE)),ma=Math.min(COLS-1,Math.floor((x+need)/TILE_SIZE));
+  const mj=Math.max(0,Math.floor((y-need)/TILE_SIZE)),mb=Math.min(ROWS-1,Math.floor((y+need)/TILE_SIZE));
+  for(let j=mj;j<=mb;j++)for(let i=mi;i<=ma;i++){
+    const tt=tiles[j][i];
+    if(tt===TILE.BRICK||tt===TILE.STEEL||tt===TILE.CONCRETE||tt===TILE.WATER){
+      if(circleRect(x,y,need,i*TILE_SIZE,j*TILE_SIZE,TILE_SIZE,TILE_SIZE))return false;
+    }
+  }
+  if(sec){
+    if(sec.start&&dist(x,y,sec.start.x,sec.start.y)<need+ROUTE_START_GAP)return false;
+    if(sec.exit&&dist(x,y,sec.exit.x,sec.exit.y)<need+ROUTE_EXIT_GAP)return false;
+  }
+  return true;
+}
+// Ближайшая свободная точка: кольца 8..300 px, 32 направления.
+// avoid — уже занятые врагами точки: держим корпуса врозь (r1+r2+12), иначе
+// в узком проходе «правильные» 70 px уводят врага за 100 px от задуманного места.
+function routeNudge(x,y,r,sec,avoid){
+  const ok=(tx,ty)=>{
+    if(!routeSpotFree(tx,ty,r,sec))return false;
+    if(!avoid)return true;
+    for(const p of avoid)if(dist(tx,ty,p.x,p.y)<r+(p.r||0)+12)return false;
+    return true;
+  };
+  if(ok(x,y))return {x,y};
+  // Коридоры в клетку шириной (между мешками/стенами) свободны только по
+  // осевой линии: кольца с шагом 6 px её не ловят. Поэтому сначала идём по
+  // осям с шагом 1 px — это самый частый случай «враг на 5–10 px в стене».
+  for(let d=1;d<=40;d++){
+    if(ok(x+d,y))return {x:x+d,y};
+    if(ok(x-d,y))return {x:x-d,y};
+    if(ok(x,y+d))return {x,y:y+d};
+    if(ok(x,y-d))return {x,y:y-d};
+  }
+  for(let d=8;d<=300;d+=6){
+    for(let k=0;k<32;k++){
+      const a=k*Math.PI/16, tx=x+Math.cos(a)*d, ty=y+Math.sin(a)*d;
+      if(ok(tx,ty))return {x:tx,y:ty};
+    }
+  }
+  return null;
+}
+function routeSegmentFree(x1,y1,x2,y2,r,sec){
+  const len=dist(x1,y1,x2,y2), n=Math.max(1,Math.ceil(len/6));
+  for(let s=0;s<=n;s++){
+    const t=s/n;
+    if(!routeSpotFree(x1+(x2-x1)*t,y1+(y2-y1)*t,r,sec))return false;
+  }
+  return true;
+}
+// Вторая точка патруля: ближайшая к задуманной, до которой отрезок от врага
+// проходит целиком с зазором. Если такой нет — короткий патруль рядом;
+// если и это не выходит, враг просто стоит (патруля нет).
+function routePatrolEnd(sec,from,r,far){
+  const ok=(ex,ey)=>dist(from.x,from.y,ex,ey)>=24&&routeSpotFree(ex,ey,r,sec)&&routeSegmentFree(from.x,from.y,ex,ey,r,sec);
+  const base=routeNudge(far.x,far.y,r,sec)||far;
+  if(ok(base.x,base.y))return {x:base.x,y:base.y};
+  for(let d=8;d<=180;d+=8){
+    for(let k=0;k<24;k++){
+      const a=k*Math.PI/12, ex=far.x+Math.cos(a)*d, ey=far.y+Math.sin(a)*d;
+      if(ok(ex,ey))return {x:ex,y:ey};
+    }
+  }
+  for(let d=24;d<=80;d+=8){
+    for(let k=0;k<24;k++){
+      const a=k*Math.PI/12, ex=from.x+Math.cos(a)*d, ey=from.y+Math.sin(a)*d;
+      if(ok(ex,ey))return {x:ex,y:ey};
+    }
+  }
+  return null;
+}
+function routePlacement(sec){
+  const out=[], taken=[];
+  for(const spec of ((sec&&sec.placed)||[])){
+    const r=ENEMY_TIERS[clamp(spec.tier|0,0,ENEMY_TIERS.length-1)].radius;
+    let spot=routeNudge(spec.x,spec.y,r,sec,taken)||{x:spec.x,y:spec.y};
+    spot.r=r; taken.push(spot);
+    let patrol=null;
+    if(Array.isArray(spec.patrol)&&spec.patrol.length>=2){
+      const far=spec.patrol[spec.patrol.length-1];
+      let end=routePatrolEnd(sec,spot,r,far);
+      // Точку зажало баррикадой/стеной — переставляем врага рядом,
+      // но только туда, откуда патруль реально проходим.
+      for(let d=16;d<=160&&!end;d+=16){
+        for(let k=0;k<24&&!end;k++){
+          const a=k*Math.PI/12, cx=spot.x+Math.cos(a)*d, cy=spot.y+Math.sin(a)*d;
+          if(!routeSpotFree(cx,cy,r,sec))continue;
+          if(taken.some(p=>p!==spot&&dist(cx,cy,p.x,p.y)<r+(p.r||0)+12))continue;
+          const e2=routePatrolEnd(sec,{x:cx,y:cy},r,far);
+          if(e2){ spot={x:cx,y:cy,r}; end=e2; }
+        }
+      }
+      if(end)patrol=[{x:spot.x,y:spot.y},{x:end.x,y:end.y}];
+    }
+    out.push({x:spot.x,y:spot.y,patrol});
+  }
+  return out;
+}
+// Создаёт врагов сектора по безопасным точкам (используется startSector и selftest).
+function spawnRouteEnemies(sec){
+  const diff=getDifficulty();
+  const placement=routePlacement(sec);
+  const made=[];
+  for(let i=0;i<((sec&&sec.placed)||[]).length;i++){
+    const spec=sec.placed[i], pl=placement[i]||{x:spec.x,y:spec.y,patrol:null};
+    const ti=spec.tier|0;
+    const e=new EnemyTank(pl.x,pl.y,ti,false,1,spec.type||tierForceType(ti));
+    e.spawnTime=0; e.spawnTotal=0;
+    e.placed=true; e.dormant=true; e.activateRadius=spec.radius||600;
+    e.bodyAngle=(typeof spec.angle==='number')?spec.angle:Math.PI;
+    if(pl.patrol){ e.patrol=pl.patrol.map(w=>({x:w.x,y:w.y})); e.patrolIdx=0; }
+    if(diff==='easy'){ e.hp=Math.round(e.hp*0.65); e.maxHp=e.hp; e.speed*=0.75; }
+    else if(diff==='hard'){ e.hp=Math.round(e.hp*1.4); e.maxHp=e.hp; e.speed*=1.15; }
+    enemies.push(e); made.push(e);
+  }
+  return made;
+}
 // Респавн игрока в секторе: свободная клетка, подальше от врагов и ближе к центру.
 function findRespawnPoint(r){
   let best=null,bestScore=-Infinity;
@@ -4436,6 +4567,10 @@ const VFX_DEFS={
   trail:    {dur:0.55, scale:0.5,  layer:'back'}
 };
 const VFX_LIMITS={ explosion:12, trail:30, smoke:16, sparks:20, muzzle:10 };
+// Кадр взрыва — 128×128 px. Масштаб считаем от радиуса урона, чтобы картинка
+// взрыва не выглядела больше/меньше того, что реально задевает сплеш.
+const VFX_EXPLOSION_PX=128;
+function explosionScaleForRadius(r){ return clamp((2*r)/VFX_EXPLOSION_PX,0.12,3); }
 let _perfLite=null;
 /* ?lite=1/?lite=0 — принудительно; иначе слабый тач: ≤4 ГБ памяти или ≤4 ядра. */
 function isPerfLite(){
@@ -4551,6 +4686,16 @@ class DamageNumber{
     ctx.strokeStyle='rgba(0,0,0,0.7)'; ctx.lineWidth=3; ctx.textAlign='center';
     ctx.strokeText(this.text,this.x,this.y); ctx.fillText(this.text,this.x,this.y); ctx.globalAlpha=1; }
 }
+// Пуля против ящика: проверяем не только текущую точку, но и отрезок кадра —
+// быстрый снаряд (снайпер/лазер) не должен проскакивать сквозь угол груза.
+function bulletHitsCrate(b,c){
+  const x0=c.x-c.w/2, y0=c.y-c.h/2;
+  for(let k=0;k<=2;k++){
+    const t=k/2, x=b.prevX+(b.x-b.prevX)*t, y=b.prevY+(b.y-b.prevY)*t;
+    if(circleRect(x,y,b.radius,x0,y0,c.w,c.h))return true;
+  }
+  return false;
+}
 class Bullet{
   constructor(x,y,ang,sp,dmg,owner,pierce=0,tier=0,crit=false,aoe=0,life=180,isFlame=false){
     this.x=x;this.y=y; this.vx=Math.cos(ang)*sp; this.vy=Math.sin(ang)*sp;
@@ -4596,7 +4741,7 @@ class Bullet{
       // Грузы ломаются только выстрелами игрока; пули врагов пролетают.
       for(const c of crates){
         if(!c.alive)continue;
-        if(circleRect(this.x,this.y,this.radius,c.x-c.w/2,c.y-c.h/2,c.w,c.h)){
+        if(bulletHitsCrate(this,c)){
           c.damage(this.crit?this.damage*2:this.damage);
           damageCratesAt(this.x,this.y,this.aoe||0,Math.round(this.damage*0.5));
           for(let k=0;k<5;k++)particles.push(new Particle(this.x,this.y,3,'#ffd27a',0.4));
@@ -4613,7 +4758,7 @@ class Bullet{
         if(this.aoe>0){
           for(const e2 of enemies){ if(e2.hp<=0||e2.spawnTime>0)continue; if(dist(this.x,this.y,e2.x,e2.y)<this.aoe) e2.takeDamage(Math.round(this.damage*0.5)); }
           for(let k=0;k<16;k++)particles.push(new Particle(this.x,this.y,7+Math.random()*6,k%3===0?'#fff0a0':(k%2?'#ff5a00':'#ffb300'),0.65));
-          spawnVfx('explosion',this.x,this.y,{scale:1.0});
+          spawnVfx('explosion',this.x,this.y,{scale:explosionScaleForRadius(this.aoe)});
         }
         this.life=0; return;
       }
@@ -4635,7 +4780,7 @@ class Bullet{
               const a=Math.random()*Math.PI*2, speed=2+Math.random()*6;
               particles.push(new Particle(this.x,this.y,2+Math.random()*3,'#b8b8b8',1.0,Math.cos(a)*speed,Math.sin(a)*speed));
             }
-            spawnVfx('explosion',this.x,this.y,{scale:1.0});
+            spawnVfx('explosion',this.x,this.y,{scale:explosionScaleForRadius(this.aoe)});
             damageCratesAt(this.x,this.y,this.aoe,Math.round(this.damage*0.5));
           }
           this.hits++; if(this.hits>this.pierce)this.life=0;
@@ -4730,7 +4875,7 @@ class Bullet{
       const a=Math.random()*Math.PI*2, sp=2+Math.random()*6;
       particles.push(new Particle(this.x,this.y,2+Math.random()*3,'#b8b8b8',1.0,Math.cos(a)*sp,Math.sin(a)*sp));
     }
-    spawnVfx('explosion',this.x,this.y,{scale:1.0});
+    spawnVfx('explosion',this.x,this.y,{scale:explosionScaleForRadius(aoe)});
     this.life=0; sfxHit();
   }
   draw(){
@@ -4843,6 +4988,10 @@ class Wreck{
   }
   update(dt){ if(this.life>0)this.life=Math.max(0,this.life-dt/60); }
   alpha(){ return this.life<WRECK_FADE?Math.max(0,this.life/WRECK_FADE):1; }
+  // Смещение верхнего края картинки: центр корпуса (пивот исходного PNG)
+  // должен лечь ровно в точку смерти. Без деления на art.sf пивот уезжает
+  // на pivotY*s*(1−1/sf): ~39 px у среднего, ~100 px у ПТ (sf 2.7).
+  pivotOffset(d,art,s){ return d.pivotY*(s/((art&&art.sf)||1)); }
   // Коллизий нет: остов — только картинка (не блокирует и не толкается).
   draw(){
     const a=this.alpha(); if(a<=0)return;
@@ -4857,8 +5006,11 @@ class Wreck{
       const img=art.c;
       const s=(this.hullLen/d.hullLen)*ENEMY_DRAW_SCALE*(art.sf||1);
       const w=img.width*s,h=img.height*s;
+      // Пивот — в пикселях ИСХОДНОГО спрайта, а рисуется уменьшенный кэш:
+      // s уже содержит art.sf, поэтому смещение делим на него ещё раз.
+      const pivot=this.pivotOffset(d,art,s);
       ctx.translate(this.x,this.y); ctx.rotate(this.angle+Math.PI/2);
-      ctx.drawImage(img,-w/2,-d.pivotY*s,w,h);
+      ctx.drawImage(img,-w/2,-pivot,w,h);
     } else {
       // Пока PNG не загрузился — тёмный силуэт корпуса со стволом.
       ctx.translate(this.x,this.y); ctx.rotate(this.angle);
@@ -10407,27 +10559,13 @@ function startSector(id){
   p.input.rotateCW=false; p.input.rotateCCW=false;
   p.stunTimer=0; p.burstCount=0; p.burstCooldown=0;
   // Сектор-маршрут: враги не спавнятся волнами, а стоят/патрулируют по карте.
+  // Заграждения ставим до расстановки: точка врага не должна попасть в блок.
+  spawnBarricadesForSector(sec);
   if(sec.route&&Array.isArray(sec.placed)){
-    const diff=getDifficulty();
-    for(const spec of sec.placed){
-      const ti=spec.tier|0;
-      const e=new EnemyTank(spec.x,spec.y,ti,false,1,spec.type||tierForceType(ti));
-      e.spawnTime=0; e.spawnTotal=0;
-      e.placed=true; e.dormant=true; e.activateRadius=spec.radius||600;
-      e.bodyAngle=(typeof spec.angle==='number')?spec.angle:Math.PI;
-      if(Array.isArray(spec.patrol)&&spec.patrol.length>=2){
-        e.patrol=spec.patrol.map(w=>({x:w.x,y:w.y}));
-        e.patrolIdx=0;
-      }
-      if(diff==='easy'){ e.hp=Math.round(e.hp*0.65); e.maxHp=e.hp; e.speed*=0.75; }
-      else if(diff==='hard'){ e.hp=Math.round(e.hp*1.4); e.maxHp=e.hp; e.speed*=1.15; }
-      enemies.push(e);
-    }
+    spawnRouteEnemies(sec);
     // Мины на земле — только у сектора, где они прописаны в данных.
     for(const h of (sec.hazards||[]))groundMines.push(new HazardMine(h.x,h.y));
   }
-  // Заграждения: HP считается от текущей пушки игрока (3–5 попаданий).
-  spawnBarricadesForSector(sec);
   hideGameOver();
   hideMapOverlays();
   UI.bossWarning.style.display='none';
@@ -11176,6 +11314,111 @@ function runSelfTest(){
   add(!crates[0].alive&&coins>0&&crushTank.hp===crushHp,'сектор 1: наезд ломает груз, даёт '+coins+' монет и не ранит');
   crates=bakCrush.crates; players=bakCrush.players; coins=bakCrush.coins;
   cratesOpened=bakCrush.cratesOpened; stats.totalCoinsEarned=bakCrush.totalCoinsEarned;
+
+  // 1в. Расстановка маршрута: зазор ≥8 px, никто в стене/баррикаде/на выходе,
+  // патрули проходимы по всей длине (в т.ч. после 2 с ходьбы).
+  {
+    const bakGeo={tiles,barricades,cellArt,brickHp,concreteHp,COLS,ROWS,W,H,waterSolid};
+    const bakPlaceE=enemies, bakPlaceP=players;
+    let totalP=0, badSpot=0, badBar=0, badPatrol=0, shifted=0, cut=0, dropped=0, walkBad=0;
+    try{
+      for(const sec of SECTORS){
+        if(!sec.route||!Array.isArray(sec.placed))continue;
+        if(!loadMap(sec.mapId))continue;
+        spawnBarricadesForSector(sec);
+        players=[]; enemies=[];
+        const made=spawnRouteEnemies(sec);
+        for(let i=0;i<made.length;i++){
+          const spec=sec.placed[i], e=made[i];
+          totalP++;
+          if(!routeSpotFree(e.x,e.y,e.radius,sec))badSpot++;
+          if(collidesBarricades(e.x,e.y,e.radius))badBar++;
+          if(dist(e.x,e.y,spec.x,spec.y)>0.5)shifted++;
+          if(Array.isArray(spec.patrol)&&spec.patrol.length>=2){
+            if(!e.patrol||e.patrol.length<2){ dropped++; continue; }
+            if(!routeSegmentFree(e.patrol[0].x,e.patrol[0].y,e.patrol[1].x,e.patrol[1].y,e.radius,sec))badPatrol++;
+            const far=spec.patrol[spec.patrol.length-1];
+            if(dist(e.patrol[1].x,e.patrol[1].y,far.x,far.y)>0.5)cut++;
+            // Ходьба: 2 с патруля не должны заводить корпус в стену.
+            enemies=[e];
+            for(let f=0;f<120;f++)e.update(1);
+            if(collidesWithTiles(e.x,e.y,e.radius*0.9)||collidesBarricades(e.x,e.y,e.radius*0.9))walkBad++;
+          }
+        }
+      }
+    } finally {
+      tiles=bakGeo.tiles; barricades=bakGeo.barricades; cellArt=bakGeo.cellArt;
+      brickHp=bakGeo.brickHp; concreteHp=bakGeo.concreteHp;
+      COLS=bakGeo.COLS; ROWS=bakGeo.ROWS; W=bakGeo.W; H=bakGeo.H; waterSolid=bakGeo.waterSolid;
+      enemies=bakPlaceE; players=bakPlaceP;
+    }
+    add(badSpot===0&&badBar===0,'маршрут: '+totalP+' врагов стоят с зазором ≥8 px, никто в баррикаде (сдвинуто '+shifted+')');
+    add(badPatrol===0&&dropped===0&&walkBad===0,'маршрут: патрули проходимы ≥8 px и не заходят в стены (укорочено '+cut+', снято '+dropped+')');
+  }
+
+  // 1г. Остов: центр корпуса ложится в точку смерти (пивот не масштабируется дважды).
+  {
+    let worst=0, msg=[];
+    for(const [key,rad] of [['medium',16],['heavy',15],['destroyer',19]]){
+      const w=new Wreck(500,300,0.7,key,rad,false);
+      const d=TANK_SPRITES[key]; const art=wreckArt(key);
+      const sf=(art&&art.sf)||2.7;                     // реальный кэш 128 px (у ПТ ~2.7)
+      const s=(w.hullLen/d.hullLen)*ENEMY_DRAW_SCALE*sf;
+      const pivot=w.pivotOffset(d,{sf},s);
+      const err=Math.abs(-pivot+(d.pivotY/sf)*s);      // строка пивота кэша → мир
+      worst=Math.max(worst,err);
+      msg.push(key+' '+err.toFixed(2)+' px (sf '+sf.toFixed(2)+')');
+    }
+    add(worst<=2,'остов: пивот на месте смерти — '+msg.join(', '));
+  }
+
+  // 1д. Груз ломается выстрелом: пуля, ракета (AoE) и лазер; наезд остаётся.
+  {
+    const bakC={tiles,barricades,crates,players,bullets,laserBeams,particles,floaters,vfx,enemies,
+      coins,cratesOpened,totalCoinsEarned:stats.totalCoinsEarned};
+    try{
+      tiles=[]; for(let j=0;j<ROWS;j++){ const row=[]; for(let i=0;i<COLS;i++)row.push(TILE.EMPTY); tiles.push(row); }
+      barricades=[]; particles=[]; floaters=[]; vfx=[]; bullets=[]; laserBeams=[]; enemies=[];
+      const shooter=new Tank(0,600,300,'#fff'); shooter.invincible=0; shooter.bodyAngle=0;
+      players=[shooter];
+      // Пуля пушки: 30 HP груза, урон 20 → два выстрела.
+      crates=[new Crate(700,300)]; cratesOpened=0; coins=0; stats.totalCoinsEarned=0;
+      for(let k=0;k<2;k++){
+        shooter.fireCooldown=0; shooter.fire();
+        for(let s=0;s<60&&bullets.length;s++){ for(const b of bullets)b.update(1); bullets=bullets.filter(b=>b.life>0); }
+      }
+      add(!crates[0].alive&&coins>0,'груз: пуля игрока ломает ящик и даёт '+coins+' монет');
+      // Ракета о стальную плиту: сплеш 42 px достаёт ящик в 30 px от взрыва.
+      tiles[6][15]=TILE.STEEL;
+      crates=[new Crate(730,275)]; cratesOpened=0; coins=0; bullets=[];
+      const rocketW=WEAPONS.find(w=>w.id==='rocket');
+      bullets.push(new Bullet(600,300,0,6,rocketW.damage,'player0',0,4,false,rocketW.aoe,180,false));
+      for(let s=0;s<40&&bullets.length;s++){ for(const b of bullets)b.update(1); bullets=bullets.filter(b=>b.life>0); }
+      add(rocketW.aoe===42&&rocketW.damage===180,'ракета: aoe 42 px, урон 180');
+      add(!crates[0].alive,'груз: ракета ломает ящик сплешем от стены');
+      const exVfx=vfx.filter(v=>v.kind==='explosion').pop();
+      add(!!exVfx&&Math.abs(exVfx.scale*VFX_EXPLOSION_PX/2-42)<1.5,'ракета: картинка взрыва = радиус урона ('+((exVfx?exVfx.scale*VFX_EXPLOSION_PX/2:0).toFixed(1))+' px)');
+      // Лазер: 360 урона по линии, ящик в 200 px (плиту убираем — луч её не пройдёт).
+      tiles[6][15]=TILE.EMPTY;
+      crates=[new Crate(800,300)]; cratesOpened=0; coins=0;
+      fireLaser({x:600,y:300,radius:16,damage:360},0,false);
+      add(!crates[0].alive,'груз: лазер ломает ящик с одного луча');
+      // Сплеш по врагам: двое в ~25–30 px от взрыва получают урон, один в 62 px — нет.
+      tiles[6][15]=TILE.STEEL;
+      const mk=(x,y)=>{ const e=new EnemyTank(x,y,0,false,1,null); e.spawnTime=0; e.hp=e.maxHp=500; return e; };
+      const near1=mk(735,275), near2=mk(765,280), far1=mk(735,240);
+      enemies=[near1,near2,far1]; particles=[]; vfx=[];
+      bullets=[new Bullet(640,300,0,6,rocketW.damage,'player0',0,4,false,rocketW.aoe,180,false)];
+      for(let s=0;s<40&&bullets.length;s++){ for(const b of bullets)b.update(1); bullets=bullets.filter(b=>b.life>0); }
+      add(near1.hp<500&&near2.hp<500&&far1.hp===500,'ракета: двое в ~30 px ранены, один в ~60 px — нет ('+near1.hp+'/'+near2.hp+'/'+far1.hp+')');
+    } finally {
+      tiles=bakC.tiles; barricades=bakC.barricades; crates=bakC.crates; players=bakC.players;
+      bullets=bakC.bullets; laserBeams=bakC.laserBeams; particles=bakC.particles; floaters=bakC.floaters;
+      vfx=bakC.vfx; coins=bakC.coins; cratesOpened=bakC.cratesOpened; stats.totalCoinsEarned=bakC.totalCoinsEarned;
+      enemies=bakC.enemies;
+    }
+  }
+
   // Плашка управления показывается один раз.
   const bakTip=save.seenControlTip;
   save.seenControlTip=false;
