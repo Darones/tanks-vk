@@ -42,8 +42,8 @@
   --khaki-ink:#4C5B33;
   --khaki-dark:#4F6B33;
   --khaki-deep:#3F4A2D;
-  --rust-ink:#9E4530;
-  --gold-ink:#7E6000;
+  --rust-ink:#8F3D29;
+  --gold-ink:#745800;
   /* общие правила оформления */
   --font:'Segoe UI',Arial,sans-serif;
   --fs-title:22px;
@@ -104,9 +104,9 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 #ui .hud-item-coins .ico{width:14px;height:14px;color:var(--gold-ink)}
 @media (pointer: coarse) and (hover: none){
   /* HUD снизу по центру, компактной строкой */
-  #ui{bottom:8px !important;top:auto !important;left:50% !important;right:auto !important;transform:translateX(-50%) !important;display:flex !important;flex-direction:row !important;justify-content:center !important;gap:0 !important;padding:0 !important;background:transparent !important;border:none !important;border-radius:0 !important;max-width:none !important;font-size:8px !important;z-index:10;pointer-events:none;}
+  #ui{bottom:8px !important;top:auto !important;left:50% !important;right:auto !important;transform:translateX(-50%) !important;display:flex !important;flex-direction:row !important;justify-content:center !important;gap:0 !important;padding:0 !important;background:transparent !important;border:none !important;border-radius:0 !important;max-width:none !important;font-size:11px !important;z-index:10;pointer-events:none;}
   #ui>div{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;grid-template-columns:none !important;gap:8px !important;padding:4px 10px !important;max-width:none !important;background:rgba(245,239,224,.95) !important;border:1px solid var(--paper-dark) !important;border-radius:9px !important;align-items:center !important;box-shadow:var(--shadow) !important;}
-  #ui>div>span{display:block !important;font-size:8px !important;white-space:nowrap !important;padding:0 !important;line-height:1.3 !important;text-align:center !important;margin:0 !important;color:var(--ink) !important;}
+  #ui>div>span{display:block !important;font-size:11px !important;white-space:nowrap !important;padding:0 !important;line-height:1.3 !important;text-align:center !important;margin:0 !important;color:var(--ink) !important;}
 }
 
 
@@ -174,7 +174,7 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 @media (max-width:380px){.abBtn .abIco svg{width:30px;height:30px}}
 .abBtn .abMask{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(43,47,38,.45);pointer-events:none;z-index:2}
 .abBtn .abSec{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
-  font:800 19px/1 Arial,sans-serif;color:#7E6000;text-shadow:0 1px 0 var(--paper),0 0 3px var(--paper);pointer-events:none;z-index:3}
+  font:800 19px/1 Arial,sans-serif;color:var(--gold-ink);text-shadow:0 1px 0 var(--paper),0 0 3px var(--paper);pointer-events:none;z-index:3}
 /* Доступна: заметная золотая подсветка по кромке + мягкий свет. */
 .abBtn.ab-ready{box-shadow:inset 0 0 0 3px var(--gold),0 3px 0 rgba(43,47,38,.35),0 0 18px rgba(224,184,0,.9)}
 /* Кулдаун: приглушена, маска снизу + цифра и дуга (canvas/DOM). */
@@ -345,10 +345,12 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 .wslot .ico{width:22px;height:22px}
 .wslot.owned{border-color:var(--khaki);background:#E9EDDF}
 .wslot.selected{border-color:var(--gold-ink);background:#FBF3D8;box-shadow:0 0 0 2px rgba(224,184,0,.35)}
-.wslot.locked{opacity:.4;cursor:not-allowed;filter:grayscale(1)}
+.wslot.locked{opacity:1;cursor:not-allowed;filter:grayscale(1)}
+/* Заблокировано: гасим иконку, а не всю плитку — цифра хоткея должна читаться. */
+.wslot.locked .ico{opacity:.38}
 .wslot.laser{border-color:var(--khaki)}
 .wslot.laser.selected{background:#EDF3E2 !important;border-color:var(--khaki-deep) !important;box-shadow:0 0 0 2px rgba(107,122,79,.35) !important}
-.wslot .hotkey{position:absolute;top:-6px;left:-4px;font-size:9px;background:var(--ink);color:var(--paper);border-radius:3px;padding:1px 4px;font-weight:700}
+.wslot .hotkey{position:absolute;top:-6px;left:-4px;font-size:11px;background:var(--ink);color:var(--paper);border-radius:3px;padding:0 4px;font-weight:800;line-height:15px}
 .wslot .priceTag{position:absolute;bottom:-6px;right:-8px;font-size:9px;background:var(--gold);color:var(--ink);border-radius:3px;padding:1px 4px;font-weight:700}
 #flash{position:absolute;inset:0;background:rgba(192,85,58,0.30);pointer-events:none;opacity:0;transition:opacity .2s;z-index:15}
 #flash.on{opacity:1;transition:none}
@@ -367,8 +369,10 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 .notifText{font-size:var(--fs-cap);line-height:1.35;color:var(--ink);min-width:0;overflow-wrap:anywhere}
 .notifMsg{font-size:var(--fs-body);font-weight:700;line-height:1.35;color:var(--ink);overflow-wrap:anywhere}
 @media (max-width:520px){
-  /* Портрет 96×96 остаётся и на телефоне: колонка чуть шире, текст мельче. */
-  #notifColumn{width:240px;right:12px;top:64px}
+  /* Портрет 96×96 остаётся и на телефоне: колонка чуть шире, текст мельче.
+     top: 100 px — ниже шапки карты (#cmTop ≈ 92 px на 360), иначе тосты
+     накрывают чипы «12/30» и «1.2к». В бою наверху пусто — отступ не мешает. */
+  #notifColumn{width:240px;right:12px;top:100px}
   .notifText{font-size:11px}
   .notifMsg{font-size:12px}
 }
@@ -1144,7 +1148,8 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
   box-shadow:none;
   color:var(--ink);
 }
-.wslot.locked{opacity:.42;filter:grayscale(1)}
+.wslot.locked{opacity:1;filter:grayscale(1)}
+.wslot.locked .ico{opacity:.38}
 .wslot.laser.selected{background:var(--sand) !important;box-shadow:none !important}
 .wslot .hotkey{background:var(--ink);color:var(--paper);border-radius:2px}
 
@@ -1241,7 +1246,7 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
   padding:8px 10px !important;
   color:var(--ink) !important;
 }
-.uiCredit{font-size:11px;line-height:1.35;color:var(--khaki-ink);opacity:.78;text-align:center;padding:2px 6px 0;letter-spacing:.2px}
+.uiCredit{font-size:11px;line-height:1.35;color:var(--khaki-ink);text-align:center;padding:2px 6px 0;letter-spacing:.2px}
 #resetProgressBtn{color:var(--paper)}
 
 /* ---- 11. Телефон: те же панели, но тоньше рамка и отступы ---- */
@@ -1617,6 +1622,96 @@ body.overlay-open #notifColumn{display:none!important}
   #cloudOffline{position:absolute;top:44px;left:50%;transform:translateX(-50%);margin:0;z-index:7;
     max-width:90vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;
     font-size:10px;padding:3px 8px}
+}
+
+/* ================= WELCOME В ЛАНДШАФТЕ 640×360 =========================
+   Танк на menu-bg.jpg стоит на 79% высоты картинки. При cover на 360 px
+   это y≈239 — ровно за кнопкой «ИГРАТЬ» (её верх 210 px). Поднимаем арт
+   на 32% высоты экрана: танк встаёт на 118–198 px, целиком над кнопкой.
+   Логотип поднимаем к верхней кромке (20% вместо 40%), иначе плашка
+   закрывает башню. Горизонталь не трогаем — танк по центру. */
+@media (max-height:420px) and (orientation:landscape){
+  #welcomeScreen::before{top:-32%;height:94%}
+  /* Элемент арта кончается на 62% высоты (223 px при 640×360). Гасим этот
+     срез в песок ровно под гусеницами (прозрачно с 198 → сплошной песок на
+     222) и держим песок до низа. */
+  #welcomeScreen::after{top:55%;height:45%;
+    background:linear-gradient(to bottom,rgba(232,220,192,0) 0%,var(--sand) 15%,var(--sand) 100%)}
+  .welcomeHead{top:20%}
+  .welcomeLogo{font-size:clamp(18px,4.6vw,30px);padding:6px 14px;letter-spacing:1.6px}
+}
+
+/* ================= Э16: ЧИТАЕМОСТЬ МАГАЗИНА И ИЕРАРХИЯ КНОПОК ==========
+   1) Цены — один кегль на роль: карточки навыков, снаряжение и арсенал
+      12 px (было 13/10/9). Правило стоит ниже медиазапросов, поэтому
+      перекрывает их: значение одно на 360/768/1440, переносов нет.
+   2) Первичная кнопка остаётся тёмно-красной (скин), вторичная становится
+      бумажной с чернильным контуром. */
+.shop-card .shop-card-price{font-size:12px}
+.equip-btn .equip-price{font-size:12px}
+.arsenal-btn .arsenal-state.buy-state{font-size:12px;white-space:nowrap;overflow-wrap:normal}
+.arsenal-btn .arsenal-state.buy-state .ico{width:10px;height:10px}
+
+/* Первичная кнопка остаётся тёмно-красной (скин), вторичная становится
+   бумажной с чернильным контуром — иерархия видна, геометрия и тач-цель
+   не меняются (рамка 14 px остаётся, бумага заливает её, контур — outline
+   с отрицательным offset, т.е. по внешней кромке). */
+:is(#shopPanel #shopExitBtn,
+    #campaignVictory #cvToMap,
+    #levelComplete #shareWinBtn,
+    #levelComplete #lcDoubleBtn,
+    #exitConfirm .confirmBtnNo,
+    #campaignMap #cmHub .cmBtn:not(.primary),
+    .smallBtn):not(:disabled):not(:focus-visible){
+  border-image:none;
+  background:linear-gradient(180deg,#FAF5E8,#EEE4CC);
+  background-clip:border-box;
+  color:var(--ink);
+  text-shadow:none;
+  outline:2px solid #8A7549;
+  outline-offset:-2px;
+  box-shadow:0 3px 0 rgba(43,47,38,.2);
+}
+:is(#shopPanel #shopExitBtn,
+    #campaignVictory #cvToMap,
+    #levelComplete #shareWinBtn,
+    #levelComplete #lcDoubleBtn,
+    #exitConfirm .confirmBtnNo,
+    #campaignMap #cmHub .cmBtn:not(.primary),
+    .smallBtn):disabled{
+  border-image:none;
+  background:linear-gradient(180deg,#EFE7D3,#E2D8BF);
+  background-clip:border-box;
+  color:#847D6C;
+  text-shadow:none;
+  outline:2px solid #C2B69B;
+  outline-offset:-2px;
+  box-shadow:none;
+  opacity:1;
+}
+:is(#shopPanel #shopExitBtn,
+    #campaignVictory #cvToMap,
+    #levelComplete #shareWinBtn,
+    #levelComplete #lcDoubleBtn,
+    #exitConfirm .confirmBtnNo,
+    #campaignMap #cmHub .cmBtn:not(.primary),
+    .smallBtn):not(:disabled):not(:focus-visible):is(:hover,.ui-hover){
+  background:linear-gradient(180deg,#FDF9F0,#F3EAD6);
+  background-clip:border-box;
+  color:var(--ink);
+  outline-color:#6F5C36;
+}
+:is(#shopPanel #shopExitBtn,
+    #campaignVictory #cvToMap,
+    #levelComplete #shareWinBtn,
+    #levelComplete #lcDoubleBtn,
+    #exitConfirm .confirmBtnNo,
+    #campaignMap #cmHub .cmBtn:not(.primary),
+    .smallBtn):not(:disabled):not(:focus-visible):is(:active,.ui-press){
+  background:linear-gradient(180deg,#EDE3CA,#DFD4B8);
+  background-clip:border-box;
+  color:var(--ink);
+  outline-color:#5D4C2B;
 }
 </style>
 
@@ -9807,7 +9902,8 @@ function drawMobileUI(){
     const wx=(w.side==='left')?32:overlayW-32;
     uiCtx.beginPath(); uiCtx.roundRect(wx-11,w.y-11,22,22,4); uiCtx.fill(); uiCtx.stroke();
     if(selected){ uiCtx.strokeStyle='rgba(224,184,0,0.95)'; uiCtx.lineWidth=2; uiCtx.beginPath(); uiCtx.roundRect(wx-8,w.y-8,16,16,3); uiCtx.stroke(); }
-    uiCtx.globalAlpha=owned?1:0.55; uiCtx.fillStyle=selected?'#F5EFE0':'#2B2F26'; uiCtx.fillText(String(i+1),wx,w.y); uiCtx.globalAlpha=1;
+    /* Заблокировано: плитка остаётся светлой, но цифра читается (было .55 → 1.6:1). */
+    uiCtx.globalAlpha=owned?1:0.86; uiCtx.fillStyle=selected?'#F5EFE0':'#2B2F26'; uiCtx.fillText(String(i+1),wx,w.y); uiCtx.globalAlpha=1;
   }
   // Активные способности: крупные кнопки 64 px (60 px на ≤380) над «Огнём».
   const abSlots=abilitySlots(), abCenters=mobileAbilityCenters();
@@ -10816,7 +10912,7 @@ function tryShowBossTip(){
   panel.style.cssText = 'width:min(420px,100%);max-height:90vh;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:14px;padding:22px;border:1px solid #DCD0B8;border-radius:12px;background:#F5EFE0;color:#2B2F26;text-align:center;box-shadow:0 6px 18px rgba(43,47,38,.18)';
   const title = document.createElement('h2');
   title.textContent = 'Скоро Босс!';
-  title.style.cssText = 'margin:0;color:#9E4530;font-size:22px';
+  title.style.cssText = 'margin:0;color:#8F3D29;font-size:22px';
   const text = document.createElement('p');
   text.textContent = 'Лучше закупиться оружием или усилениями.';
   text.style.cssText = 'margin:0;line-height:1.45;font-size:15px;color:#4C5B33';
@@ -13319,6 +13415,84 @@ function runSelfTest(){
     lastInterstitialTime=bakInter;
     add(noFillKept&&shownSet,'реклама: кулдаун 3 мин — только после показа, no-fill его не взводит');
   }catch(e){ add(false,'сейв/глушитель/магазин/крестики: '+((e&&e.message)||e)); }
+
+  // 19. Читаемость UI: контраст текста, кегли HUD/хоткеев/цен, иерархия кнопок.
+  //     Фоны для расчёта — реальные: --sand и самая тёмная бумага панели
+  //     #E0D4B8 (замер по пикселям кадров 360 и 1440, а не «на глаз»).
+  try{
+    const rootCS=getComputedStyle(document.documentElement);
+    const cssVar=n=>rootCS.getPropertyValue(n).trim();
+    const toRGB=(s)=>{
+      s=(s||'').trim();
+      let m=/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(s);
+      if(m){ let h=m[1]; if(h.length===3)h=h.split('').map(c=>c+c).join('');
+        return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]; }
+      m=/rgba?\(([^)]+)\)/.exec(s);
+      return m?m[1].split(',').slice(0,3).map(Number):[0,0,0];
+    };
+    const relLum=(c)=>{ const f=v=>{ v/=255; return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4); };
+      return 0.2126*f(c[0])+0.7152*f(c[1])+0.0722*f(c[2]); };
+    const contrast=(a,b)=>{ const la=relLum(a),lb=relLum(b);
+      return (Math.max(la,lb)+0.05)/(Math.min(la,lb)+0.05); };
+    const blend=(fg,bg,alpha)=>fg.map((v,i)=>Math.round(v*alpha+bg[i]*(1-alpha)));
+
+    const sand=[0xE8,0xDC,0xC0], panelWorst=[0xE0,0xD4,0xB8], paperRGB=[0xF5,0xEF,0xE0];
+    const goldInk=cssVar('--gold-ink'), rustInk=cssVar('--rust-ink');
+    const cGold=Math.min(contrast(toRGB(goldInk),sand),contrast(toRGB(goldInk),panelWorst));
+    const cRust=Math.min(contrast(toRGB(rustInk),sand),contrast(toRGB(rustInk),panelWorst));
+    add(cGold>=4.5,'контраст: золотой '+goldInk+' — '+cGold.toFixed(2)+':1 на бумаге (≥4,5; было 4,33)');
+    add(cRust>=4.5,'контраст: ржавый '+rustInk+' — '+cRust.toFixed(2)+':1 на бумаге (≥4,5; было 4,18)');
+
+    // HUD: кегль пилюли. Правило живёт в @media (pointer:coarse), поэтому
+    // проверяем его только когда это медиа реально совпало.
+    const coarseHud=matchMedia('(pointer: coarse) and (hover: none)').matches;
+    const hudSpan=document.querySelector('#ui>div>span');
+    const hudFs=hudSpan?parseFloat(getComputedStyle(hudSpan).fontSize):0;
+    if(coarseHud){
+      add(hudFs>=10,'HUD на телефоне: кегль '+hudFs+' px (≥10; было 8)');
+      const pill=document.querySelector('#ui>div');
+      const pr=pill?pill.getBoundingClientRect():{width:0};
+      add(!pill||pr.width<=window.innerWidth-16,
+        'HUD на телефоне: пилюля '+Math.round(pr.width)+' px влезает в '+window.innerWidth+' px');
+    }else{
+      add(true,'HUD: 8→11 px включается только на тач-устройствах (сейчас pointer:fine)');
+    }
+
+    // Заблокированный слот: цифра хоткея читается, «заблокировано» видно по иконке.
+    const hkEl=document.querySelector('#weaponBar .wslot.locked .hotkey')||document.querySelector('#weaponBar .wslot .hotkey');
+    if(hkEl){
+      const hkSlot=hkEl.closest('.wslot');
+      const hkCS=getComputedStyle(hkEl), slotOp=parseFloat(getComputedStyle(hkSlot).opacity);
+      const hkFs=parseFloat(hkCS.fontSize);
+      const badge=blend(toRGB(hkCS.backgroundColor),paperRGB,slotOp);
+      const digit=blend(toRGB(hkCS.color),paperRGB,slotOp);
+      const hkRatio=contrast(digit,badge);
+      add(hkFs>=10&&hkRatio>=3,
+        'хоткей слота: '+hkFs+' px, контраст '+hkRatio.toFixed(2)+':1 при opacity '+slotOp+' (≥10 px и ≥3:1; было 9 px и 1,58)');
+    }else{
+      add(false,'хоткей слота: разметка .wslot .hotkey не найдена');
+    }
+
+    // Магазин: у цены один кегль во всех трёх местах (карточки/снаряжение/арсенал).
+    const priceSels=['.shop-card .shop-card-price','.equip-btn .equip-price','.arsenal-btn .arsenal-state.buy-state'];
+    const priceSizes=priceSels.map(sel=>{
+      const el=document.querySelector(sel);
+      return el?parseFloat(getComputedStyle(el).fontSize):NaN;
+    });
+    const samePrice=priceSizes.every(v=>v===priceSizes[0]&&v>=11&&v<=12);
+    add(samePrice,'магазин: цена навыка/снаряжения/арсенала — '+priceSizes.join(' / ')+' px (11–12)');
+
+    // Иерархия: вторичная кнопка бумажная (чернила), первичная — красная (бумага на красном).
+    const primA=document.getElementById('continueBtn'), secA=document.getElementById('shopExitBtn');
+    const primB=document.getElementById('cvNgPlus'), secB=document.getElementById('cvToMap');
+    const differs=(p,s)=>{
+      if(!p||!s)return false;
+      const pc=getComputedStyle(p), sc=getComputedStyle(s);
+      return pc.color!==sc.color&&pc.backgroundImage!==sc.backgroundImage;
+    };
+    add(differs(primA,secA)&&differs(primB,secB),
+      'кнопки: вторичные («На карту») — бумага и чернила, первичные — красные (магазин и победа)');
+  }catch(e){ add(false,'читаемость UI: '+((e&&e.message)||e)); }
 
   return finaleSelftest(lines);
 }
