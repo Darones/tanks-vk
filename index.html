@@ -5651,8 +5651,8 @@ class EnemyTank{
     sfxExplosion();
     // Э10: обычные враги оставляют остов (боссы и поезд — нет).
     if(!this.isBoss)spawnWreck(this);
-    if(this.isBoss){ spawnPowerup(this.x-30,this.y,'shield'); spawnPowerup(this.x+30,this.y,'health'); }
-    else if(Math.random()<0.15){ const ts=['coins','health','shield','freeze','bomb','fury','boost']; spawnPowerup(this.x,this.y,ts[randInt(0,ts.length-1)]); }
+    if(this.isBoss){ spawnPowerup(this.x-30,this.y,BOSS_DROP_TYPES[0]); spawnPowerup(this.x+30,this.y,BOSS_DROP_TYPES[1]); }
+    else if(Math.random()<0.15){ spawnPowerup(this.x,this.y,POWERUP_DROP_POOL[randInt(0,POWERUP_DROP_POOL.length-1)]); }
     checkAch();
   }
   drawArtillery(){
@@ -5985,8 +5985,8 @@ class TrainBoss{
     spawnVfx('explosion',this.x-TRAIN_HALF_LEN*0.35,cy,{scale:1.8});
     spawnVfx('explosion',this.x+TRAIN_HALF_LEN*0.30,cy,{scale:1.8,delay:0.13});
     sfxExplosion(); sfxShot(3);
-    spawnPowerup(this.x-46,this.y-24,'shield');
-    spawnPowerup(this.x+46,this.y-24,'health');
+    spawnPowerup(this.x-46,this.y-24,BOSS_DROP_TYPES[0]);
+    spawnPowerup(this.x+46,this.y-24,BOSS_DROP_TYPES[1]);
     trainBoss=null;
     checkAch();
   }
@@ -6114,6 +6114,11 @@ const POWERUP_DEFS={
   shield:{icon:'S',color:'#88ccff'}, freeze:{icon:'*',color:'#aaddff'}, bomb:{icon:'!',color:'#ff3333'},
   fury:{icon:'F',color:'#ff6644'}, boost:{icon:'>',color:'#66ff99'}
 };
+// Единственный пул выпадения подбираемых бонусов (обычные враги и грузы).
+// Бомба намеренно исключена: тип и эффект остаются в коде, но не выпадают.
+const POWERUP_DROP_POOL=['coins','health','shield','freeze','fury','boost'];
+// Дроп боссов (включая бронепоезд) — только ремонт и щит.
+const BOSS_DROP_TYPES=['shield','health'];
 // Эффект бонуса без начисления монет за подбор (нужен и грузам).
 function applyBonusEffect(p,type,x,y){
   const bx=x!==undefined?x:p.x, by=y!==undefined?y:p.y;
@@ -6193,14 +6198,12 @@ class Crate{
         p.hp=Math.min(p.maxHp,p.hp+30);
         floaters.push(new Floater(this.x,this.y-18,'+30 HP','#66ff88'));
       } else {
-        const ts=['shield','freeze','fury','boost','coins','health'];
-        const bt=ts[randInt(0,ts.length-1)];
+        const bt=POWERUP_DROP_POOL[randInt(0,POWERUP_DROP_POOL.length-1)];
         floaters.push(new Floater(this.x,this.y-34,t('bonus_'+bt),POWERUP_DEFS[bt].color,64));
         applyBonusEffect(p,bt,this.x,this.y);
       }
     } else {
-      const ts=['shield','freeze','fury','boost','coins','health'];
-      const bt=ts[randInt(0,ts.length-1)];
+      const bt=POWERUP_DROP_POOL[randInt(0,POWERUP_DROP_POOL.length-1)];
       floaters.push(new Floater(this.x,this.y-34,t('bonus_'+bt),POWERUP_DEFS[bt].color,64));
       applyBonusEffect(p,bt,this.x,this.y);
     }
@@ -11397,6 +11400,11 @@ function runSelfTest(){
   const twinBossProbe=new EnemyTank(0,0,9,true,0.62,null,'twin');
   add(twinBossProbe.maxHp===Math.round(bossHp*0.62),'баланс: twin — 62% общего HP');
   add(Math.round(bossProbe.damage*0.27)===22&&Math.round(bossProbe.damage*0.45)===36,'баланс: вторая пушка 22, залп 5×36');
+  // Дроп бонусов: бомба не выпадает нигде, у боссов только ремонт и щит.
+  add(Array.isArray(POWERUP_DROP_POOL)&&!POWERUP_DROP_POOL.includes('bomb')&&POWERUP_DROP_POOL.every(t=>!!POWERUP_DEFS[t])&&POWERUP_DROP_POOL.length>=5,
+    'дроп: пул без бомбы ('+POWERUP_DROP_POOL.join(',')+')');
+  add(Array.isArray(BOSS_DROP_TYPES)&&same(BOSS_DROP_TYPES,['shield','health']),
+    'дроп: у боссов только ремонт и щит ('+BOSS_DROP_TYPES.join(',')+')');
   const bakSectorT=playingSector, bakBulletsT=enemyBullets;
   playingSector=5; enemyBullets=[];
   const trainProbe=new TrainBoss(500);
