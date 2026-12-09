@@ -605,16 +605,16 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 #cmRouteWrap::-webkit-scrollbar{width:6px;height:0}
 #cmRouteWrap::-webkit-scrollbar-thumb{background:#8F8A70;border-radius:4px}
 /* Маршрут: узлы стоят по процентам (CM_LAYOUT), тропа — SVG-кривые под ними. */
-#cmRoute{position:relative;width:100%;max-width:430px;height:clamp(1400px,396vw,1600px);margin:0 auto;--cmtok:64px}
+#cmRoute{position:relative;width:100%;max-width:430px;height:clamp(2000px,560vw,2200px);margin:0 auto;--cmtok:112px}
 /* Пустые поля сверху/снизу полотна: дают доскроллить крайние узлы в центр экрана. */
-.cmPad{height:clamp(110px,27vh,340px);width:1px;margin:0 auto}
+.cmPad{height:clamp(140px,45vh,560px);width:1px;margin:0 auto}
 .cmTrail{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:visible}
-.cmTrail path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:8 6}
-.cmTrail .trFuture{stroke:rgba(43,47,38,.28);stroke-width:4}
-.cmTrail .trDone{stroke:rgba(43,47,38,.62);stroke-width:6}
+.cmTrail path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:13 9}
+.cmTrail .trFuture{stroke:rgba(43,47,38,.28);stroke-width:6}
+.cmTrail .trDone{stroke:rgba(43,47,38,.62);stroke-width:7}
 /* Туман войны: клочья вокруг скрытых узлов + полоса над ними. Фон между клочьями виден. */
 .cmFog{position:absolute;inset:0;z-index:5;pointer-events:none;display:none}
-.cmFogBlob{position:absolute;left:calc(var(--x,50)*1%);top:calc(var(--y,50)*1%);width:var(--s,190px);height:var(--s,190px);transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;
+.cmFogBlob{position:absolute;left:calc(var(--x,50)*1%);top:calc(var(--y,50)*1%);width:var(--s,246px);height:var(--s,246px);transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;
   background:radial-gradient(circle at 50% 50%,rgba(250,252,251,var(--a,.5)) 0%,rgba(250,252,251,calc(var(--a,.5)*.9)) 44%,rgba(250,252,251,calc(var(--a,.5)*.42)) 66%,rgba(250,252,251,0) 84%);
   backdrop-filter:blur(2px) saturate(.78);
   -webkit-backdrop-filter:blur(2px) saturate(.78)}
@@ -630,13 +630,13 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
     radial-gradient(ellipse 40% 15% at 90% 92%,rgba(248,251,250,.5),rgba(248,251,250,0) 70%);
   -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 56%,rgba(0,0,0,0) 100%);
   mask-image:linear-gradient(to bottom,#000 0,#000 56%,rgba(0,0,0,0) 100%)}
-.cmNode{position:absolute;left:calc(var(--x,50)*1%);top:calc(var(--y,50)*1%);width:96px;transform:translate(-50%,calc(var(--cmtok) * -0.5));display:flex;flex-direction:column;align-items:center;padding:0;background:transparent;border:0;color:inherit;font:inherit;cursor:pointer;border-radius:var(--r-panel);min-width:0;z-index:3}
+.cmNode{position:absolute;left:calc(var(--x,50)*1%);top:calc(var(--y,50)*1%);width:136px;transform:translate(-50%,calc(var(--cmtok) * -0.5));display:flex;flex-direction:column;align-items:center;padding:0;background:transparent;border:0;color:inherit;font:inherit;cursor:pointer;border-radius:var(--r-panel);min-width:0;z-index:3}
 .cmNode:hover,.cmNode:focus-visible{z-index:6}
 .cmDot{position:relative;z-index:1;width:var(--cmtok);height:var(--cmtok);border-radius:50%;display:block;background:var(--paper);box-shadow:0 3px 6px rgba(43,47,38,.3);transition:transform .12s}
 .cmDot .cmArt{width:100%;height:100%;display:block;border-radius:50%;object-fit:cover;pointer-events:none}
 .cmDot.fb{border:2px solid var(--ink);background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:var(--fs-title);color:var(--ink)}
 .cmDot.fb .cmArt{display:none}
-.cmDot.fb .cmFb{font-size:26px;font-weight:800;color:var(--ink);line-height:1}
+.cmDot.fb .cmFb{font-size:42px;font-weight:800;color:var(--ink);line-height:1}
 .cmNode:hover .cmDot{transform:translateY(-2px)}
 .cmNode.done .cmDot{box-shadow:0 3px 6px rgba(43,47,38,.22)}
 .cmNode.current .cmDot{animation:cmPulse 1.15s infinite alternate}
@@ -644,29 +644,31 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 .cmNode.unknown .cmArt{filter:grayscale(.3) contrast(.92)}
 .cmNode.unknown .cmName{visibility:hidden}
 .cmNode.unknown .cmIco{display:none}
-@keyframes cmPulse{from{box-shadow:0 0 0 0 rgba(224,184,0,.6)}to{box-shadow:0 0 0 10px rgba(224,184,0,0)}}
+@keyframes cmPulse{from{box-shadow:0 0 0 0 rgba(224,184,0,.6)}to{box-shadow:0 0 0 16px rgba(224,184,0,0)}}
 /* Штамп «сектор пройден»: понятная галочка вместо красного индикатора */
-.cmStamp{position:absolute;top:-5px;right:-5px;z-index:3;width:22px;height:22px;border-radius:50%;display:none;align-items:center;justify-content:center;background:var(--gold);border:2px solid var(--paper);transform:rotate(-8deg);box-shadow:0 2px 0 rgba(43,47,38,.22)}
-.cmStamp .ico{width:12px;height:12px;color:var(--ink);stroke-width:3}
+.cmStamp{position:absolute;top:-7px;right:-7px;z-index:3;width:30px;height:30px;border-radius:50%;display:none;align-items:center;justify-content:center;background:var(--gold);border:2px solid var(--paper);transform:rotate(-8deg);box-shadow:0 2px 0 rgba(43,47,38,.22)}
+.cmStamp .ico{width:16px;height:16px;color:var(--ink);stroke-width:3}
 .cmNode.done .cmStamp{display:flex}
-.cmLock{position:absolute;right:-5px;bottom:-3px;width:22px;height:22px;border-radius:50%;background:var(--paper);border:2px solid #8F8A70;display:none;align-items:center;justify-content:center}
-.cmLock svg{width:11px;height:11px;stroke:#6B6450;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.cmLock{position:absolute;right:-7px;bottom:-6px;width:28px;height:28px;border-radius:50%;background:var(--paper);border:2px solid #8F8A70;display:none;align-items:center;justify-content:center}
+.cmLock svg{width:14px;height:14px;stroke:#6B6450;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .cmNode.locked .cmLock{display:flex}
-.cmIco{position:absolute;left:-6px;bottom:-3px;z-index:2;width:23px;height:23px;border-radius:50%;background:var(--paper);border:2px solid var(--khaki);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 rgba(43,47,38,.18)}
-.cmIco svg{width:13px;height:13px;fill:none;stroke:var(--khaki-deep);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cmIco{position:absolute;left:-7px;bottom:-6px;z-index:2;width:30px;height:30px;border-radius:50%;background:var(--paper);border:2px solid var(--khaki);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 rgba(43,47,38,.18)}
+.cmIco svg{width:17px;height:17px;fill:none;stroke:var(--khaki-deep);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .cmNode.locked .cmIco{border-color:#8F8A70}
 .cmNode.locked .cmIco svg{stroke:#7C7561;opacity:.75}
-/* Бейдж с номером сектора — мелкий, в верхнем левом углу жетона. */
-.cmNum{position:absolute;top:-3px;left:-3px;z-index:4;min-width:19px;height:19px;padding:0 4px;border-radius:10px;background:var(--ink);color:var(--paper);font-size:11px;font-weight:800;line-height:19px;text-align:center;box-shadow:0 1px 0 rgba(43,47,38,.3);font-variant-numeric:tabular-nums}
+/* Бейдж с номером сектора — крупный, в верхнем левом углу жетона. */
+.cmNum{position:absolute;top:-6px;left:-6px;z-index:4;min-width:26px;height:26px;padding:0 6px;border-radius:13px;background:var(--ink);color:var(--paper);font-size:15px;font-weight:800;line-height:26px;text-align:center;box-shadow:0 2px 0 rgba(43,47,38,.3);font-variant-numeric:tabular-nums}
 .cmNode.done .cmNum{background:var(--khaki-deep)}
 .cmNode.current .cmNum{background:var(--rust-ink)}
 .cmNode.unknown .cmNum{background:#6B6450}
-.cmName{width:auto;max-width:100px;margin-top:3px;font-size:12px;line-height:1.2;font-weight:700;color:var(--ink);text-align:center;display:block;white-space:nowrap;min-height:14px;padding:0 2px;
-  text-shadow:0 1px 0 rgba(245,239,224,.95),0 0 4px rgba(245,239,224,.95),1px 1px 0 rgba(245,239,224,.85)}
-.cmStars{display:flex;gap:2px;margin-top:2px;line-height:1;color:#A79C82}
-.cmStars .ico{width:12px;height:12px;stroke-width:2.2;fill:none}
+/* Подпись сектора: 17px, до двух строк, на светлой подложке — читается на любой карте. */
+.cmName{width:auto;max-width:136px;margin-top:5px;font-size:17px;line-height:1.16;font-weight:800;letter-spacing:.1px;color:var(--ink);text-align:center;display:block;white-space:normal;min-height:0;padding:2px 7px;border-radius:8px;
+  background:rgba(246,241,228,.9);box-shadow:0 2px 5px rgba(43,47,38,.22),inset 0 0 0 1px rgba(168,160,138,.45);
+  text-shadow:0 1px 0 rgba(245,239,224,.9)}
+.cmStars{display:flex;gap:4px;margin-top:3px;line-height:1;color:#A79C82}
+.cmStars .ico{width:16px;height:16px;stroke-width:2.2;fill:none}
 .cmStars .ico.on{color:var(--gold);fill:var(--gold)}
-.cmTank{position:absolute;top:-24px;left:50%;transform:translateX(-50%);width:42px;height:24px;color:var(--rust);display:none;filter:drop-shadow(0 2px 2px rgba(43,47,38,.35))}
+.cmTank{position:absolute;top:-31px;left:50%;transform:translateX(-50%);width:58px;height:32px;color:var(--rust);display:none;filter:drop-shadow(0 2px 2px rgba(43,47,38,.35))}
 .cmTank svg{width:100%;height:100%;fill:currentColor;stroke:var(--ink);stroke-width:1.4}
 .cmNode.current .cmTank{display:block;animation:cmBob 1.1s infinite alternate}
 @keyframes cmBob{from{transform:translate(-50%,0)}to{transform:translate(-50%,-3px)}}
@@ -684,9 +686,10 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 @media(min-width:820px){
   #cmHub{grid-template-columns:repeat(3,minmax(0,1fr));max-width:760px;padding-bottom:16px}
   .cmBtn.primary{grid-column:1/-1}
-  #cmRoute{max-width:460px;--cmtok:72px;height:1600px}
-  .cmNode{width:112px}
-  .cmDot.fb{font-size:24px}
+  #cmRoute{max-width:460px;--cmtok:128px;height:2200px}
+  .cmNode{width:140px}
+  .cmNum{min-width:28px;height:28px;line-height:28px;font-size:16px;border-radius:14px}
+  .cmDot.fb{font-size:30px}
 }
 /* Широкий экран: хаб в один ряд. Пока ежедневка закрыта (секторы 1–2),
    ряд из 6 кнопок; с 3-го сектора добавляется 7-я. Колонка ежедневки —
@@ -9978,8 +9981,9 @@ const TIER_LABEL={2:'скоростной танк',3:'тяжёлый танк',
 const BOSS_LABEL={train:'Босс «Бронепоезд»',siege:'Босс «Осадная пушка»',twin:'Босс «Близнец»',double:'Двойной босс'};
 const SECTOR_ICONS={1:'i-sec-crate',2:'i-sec-tree',3:'i-sec-house',4:'i-sec-bridge',5:'i-sec-rails',6:'i-sec-cistern',7:'i-sec-mountain',8:'i-gear',9:'i-sec-blast',10:'i-shield'};
 /* Раскладка карты кампании: [x%, y%] жетона на полотне. Снизу вверх, зигзагом,
-   y=88 — первый сектор у низа карты, y=10 — финал у верха. */
-const CM_LAYOUT=[[48,88],[23,80],[63,72],[35,63],[70,54],[44,45],[19,36],[58,27],[33,18],[60,10]];
+   y=94 — первый сектор у низа карты, y=4 — финал у верха. Шаг ровно 10%:
+   при полотне 2000–2200 px это 200–220 px между центрами жетонов (≥190). */
+const CM_LAYOUT=[[48,94],[23,84],[63,74],[35,64],[70,54],[44,44],[19,34],[58,24],[33,14],[60,4]];
 const CM_NODE_ART=id=>'assets/art/nodes/node-'+String(id).padStart(2,'0')+'.png';
 const CM_UNKNOWN_ART='assets/art/nodes/node-unknown.png';
 function cmNodeArt(id,unknown){
@@ -10036,12 +10040,12 @@ function renderCampaignMap(){
       const p=CM_LAYOUT[id-1]||[50,50];
       const t=hidden.length>1?i/(hidden.length-1):1;
       const a=(0.34+0.36*t).toFixed(2);
-      const s=Math.round(176+20*i);
+      const s=Math.round(232+22*i);
       fogHtml+='<span class="cmFogBlob" style="--x:'+p[0]+';--y:'+p[1]+';--a:'+a+';--s:'+s+'px"></span>';
     });
   }
   fogHtml+='</div>';
-  let html='<svg class="cmTrail" aria-hidden="true" focusable="false" viewBox="0 0 360 1400"><path class="trFuture"></path><path class="trDone"></path></svg>'+fogHtml;
+  let html='<svg class="cmTrail" aria-hidden="true" focusable="false" viewBox="0 0 360 2200"><path class="trFuture"></path><path class="trDone"></path></svg>'+fogHtml;
   for(const sec of SECTORS){
     const id=sec.id;
     const n=sectorStars(id);
@@ -10112,7 +10116,7 @@ function renderTrail(){
   if(!route)return;
   const svg=route.querySelector('.cmTrail');
   if(!svg)return;
-  const w=route.clientWidth||360, h=route.clientHeight||1400;
+  const w=route.clientWidth||360, h=route.clientHeight||2200;
   svg.setAttribute('viewBox','0 0 '+w+' '+h);
   const pts=CM_LAYOUT.map(p=>[w*p[0]/100,h*p[1]/100]);
   const cur=clamp(sector-1,0,9);
@@ -11789,7 +11793,7 @@ function runSelfTest(){
   // Раскладка: 10 разных точек в процентах, не в линию.
   const posKeys=mapNodes.map(n=>n.dataset.x+','+n.dataset.y);
   add(new Set(posKeys).size===10&&posKeys.every(k=>k.indexOf(',')>0),'карта: 10 узлов на разных точках');
-  add(mapNodes.every(n=>{ const x=Number(n.dataset.x), y=Number(n.dataset.y); return x>=5&&x<=95&&y>=5&&y<=95; }),'карта: узлы внутри полотна');
+  add(mapNodes.every(n=>{ const x=Number(n.dataset.x), y=Number(n.dataset.y); return x>=5&&x<=95&&y>=3&&y<=95; }),'карта: узлы внутри полотна');
   add(new Set(mapNodes.map(n=>n.dataset.x)).size>=5&&new Set(mapNodes.map(n=>n.dataset.y)).size===10,'карта: узлы разбросаны зигзагом');
   // Тропа: пунктирные квадратичные кривые, пройденная часть короче полной.
   const trail=UI.cmRoute.querySelector('.cmTrail');
@@ -11802,13 +11806,15 @@ function runSelfTest(){
   add(unknownNodes.every(n=>!n.querySelector('.cmStar')&&n.querySelector('.cmName').textContent===''),'карта: у скрытых узлов нет звёзд и названий');
   add(mapNodes[4].classList.contains('locked')&&!mapNodes[4].classList.contains('unknown')&&mapNodes[4].querySelector('.cmName').textContent===SECTORS[4].short,'карта: сектор 5 виден полностью и подписан');
   add(mapNodes[3].classList.contains('current')&&!mapNodes[3].classList.contains('unknown')&&mapNodes[3].querySelector('.cmName').textContent===SECTORS[3].short,'карта: текущий узел виден и подписан');
-  // Короткие имена на карте, полные — в карточке. Подпись в одну строку, 12px, без многоточия.
+  // Короткие имена на карте, полные — в карточке. Подпись 17 px, до двух строк,
+  // на светлой подложке; многоточия нет.
   add(SECTORS.every(s=>typeof s.short==='string'&&s.short.length>0&&s.short.length<=s.name.length),'карта: у всех секторов есть короткое имя');
   add(SECTORS.map(s=>s.short).join('|')==='Ангар|Гать|Мельница|Мост|Разъезд|Склад|Перевал|Завод|Минное поле|Рубеж','карта: короткие имена по списку');
   const nameEl=mapNodes[0].querySelector('.cmName');
   const nameCs=nameEl?getComputedStyle(nameEl):null;
-  add(!!nameCs&&nameCs.whiteSpace==='nowrap'&&nameCs.textOverflow!=='ellipsis'&&parseFloat(nameCs.fontSize)>=12,'карта: подпись в одну строку, 12px, без многоточия');
-  add(CM_LAYOUT.every((p,i)=>i===0||CM_LAYOUT[i-1][1]-p[1]>=8),'карта: вертикальный шаг узлов ≥ 8% (token+46)');
+  add(!!nameCs&&nameCs.textOverflow!=='ellipsis'&&parseFloat(nameCs.fontSize)>=17,'карта: подпись 17px, без многоточия');
+  add(!!nameCs&&nameCs.whiteSpace!=='nowrap'&&nameCs.backgroundColor!=='rgba(0, 0, 0, 0)'&&nameCs.backgroundColor!=='transparent','карта: подпись на подложке (читается на любой карте)');
+  add(CM_LAYOUT.every((p,i)=>i===0||CM_LAYOUT[i-1][1]-p[1]>=9.5),'карта: вертикальный шаг узлов ≥ 9.5% полотна');
   // Туман: клочья только у скрытых узлов, sector+1 и текущий не накрыты.
   const fog=UI.cmRoute.querySelector('.cmFog');
   const blobs=fog?Array.from(fog.querySelectorAll('.cmFogBlob')):[];
@@ -11908,6 +11914,38 @@ function runSelfTest(){
         'карта поверх магазина: кнопка «В бой» видна');
       add(!!hit&&!!hit.closest&&!!hit.closest('#campaignMap'),
         'карта поверх магазина: «В бой» не перекрыт чужим слоем');
+      // Размеры карты: жетон 112/128 px, подпись 17 px, шаг центров ≥190 px,
+      // подписи целиком внутри полотна и не заходят на соседние жетоны.
+      const nodes=Array.from(UI.cmRoute.querySelectorAll('.cmNode'));
+      add(nodes.length===10,'карта: 10 узлов отрисованы для замеров');
+      const dotR=n=>n.querySelector('.cmDot').getBoundingClientRect();
+      const tokPx=nodes.length?dotR(nodes[0]).width:0;
+      const nmCs=nodes.length?getComputedStyle(nodes[0].querySelector('.cmName')):null;
+      const starEl=nodes.length?nodes[0].querySelector('.cmStars .ico'):null;
+      const numEl=nodes.length?nodes[0].querySelector('.cmNum'):null;
+      const routeH=UI.cmRoute.clientHeight;
+      const wrapR=UI.cmRouteWrap.getBoundingClientRect();
+      let stepPx=Infinity, labelsOk=true;
+      for(let i=0;i<nodes.length;i++){
+        const a=dotR(nodes[i]);
+        const nb=i<nodes.length-1?dotR(nodes[i+1]):null;
+        if(nb)stepPx=Math.min(stepPx,Math.abs((nb.top+nb.height/2)-(a.top+a.height/2)));
+        const lb=nodes[i].querySelector('.cmName').getBoundingClientRect();
+        if(lb.height>2){
+          const below=i>0?dotR(nodes[i-1]):null;    // жетон предыдущего сектора (ниже)
+          if(below&&lb.bottom>below.top+1)labelsOk=false;
+          if(nb&&lb.top<nb.bottom-1)labelsOk=false;
+          if(lb.left<wrapR.left+1||lb.right>wrapR.right-1)labelsOk=false;
+        }
+      }
+      const tokWant=window.innerWidth>=820?128:112;
+      add(tokPx===tokWant,'карта: жетон '+Math.round(tokPx)+'px (ждём '+tokWant+'px)');
+      add(tokPx<=128,'карта: жетон не крупнее исходного арта 128px (не мыльный)');
+      add(!!nmCs&&parseFloat(nmCs.fontSize)>=17,'карта: подпись '+Math.round(nmCs?parseFloat(nmCs.fontSize):0)+'px (≥17)');
+      add(!!starEl&&parseFloat(getComputedStyle(starEl).width)>=16,'карта: звезда 16px');
+      add(!!numEl&&parseFloat(getComputedStyle(numEl).fontSize)>=14,'карта: номер сектора 14–16px');
+      add(routeH>=2000&&stepPx>=190,'карта: полотно '+routeH+'px, шаг центров '+Math.round(stepPx)+'px (≥190)');
+      add(labelsOk,'карта: подписи целиком внутри полотна и не наезжают на соседние жетоны');
     }catch(e){
       add(false,'карта поверх магазина: '+((e&&e.message)||e));
     }finally{
