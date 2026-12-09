@@ -111,18 +111,37 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 
 
 
-/* Плашка управления на первом уровне: бумажная, как уведомления кита,
-   не ловит ввод и исчезает сама. */
-#controlTip{position:fixed;left:50%;top:64px;transform:translate(-50%,-10px);z-index:130;
-  display:flex;align-items:center;gap:9px;max-width:calc(100vw - 28px);padding:9px 15px;
-  background:var(--paper);border:2px solid var(--ink);border-radius:12px;color:var(--ink);
-  box-shadow:0 5px 14px rgba(43,47,38,.28);font-weight:700;font-size:var(--fs-body);line-height:1.25;
-  text-align:center;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .25s,transform .25s}
+/* Плашка управления на первом бою: пергаментная, как панели кита.
+   Сверху по центру, ввод не ловит, кнопок нет — исчезает сама. */
+#controlTip{position:fixed;left:50%;top:72px;transform:translate(-50%,-10px);z-index:130;
+  width:min(342px,calc(100vw - 24px));padding:9px 12px 10px;box-sizing:border-box;
+  background:linear-gradient(180deg,rgba(245,239,224,.93),rgba(238,229,210,.90)),
+    url('assets/ui-kit/panel-parchment@2x.png') center/cover no-repeat;
+  border:1px solid rgba(43,47,38,.55);border-radius:14px;color:var(--ink);
+  box-shadow:0 10px 26px rgba(20,24,18,.34),inset 0 0 0 1px rgba(255,255,255,.35),inset 0 0 22px rgba(190,168,124,.35);
+  font-weight:600;line-height:1.2;text-align:left;pointer-events:none;
+  opacity:0;visibility:hidden;transition:opacity .25s,transform .25s}
 #controlTip.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
-#controlTip .ico{width:20px;height:20px;flex:0 0 auto;color:var(--rust)}
-#controlTipText{display:block}
+#controlTip .ctHead{font-size:11px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;
+  color:var(--khaki-ink);text-align:center;padding-bottom:5px;margin-bottom:5px;
+  border-bottom:1px solid rgba(43,47,38,.22)}
+#controlTip .ctRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2.5px 0;font-size:12.5px}
+#controlTip .ctName{color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#controlTip .ctKeys{display:flex;align-items:center;justify-content:flex-end;gap:3px;flex:0 0 auto;min-width:88px}
+#controlTip .ctVal{font-weight:700;color:var(--khaki-ink);white-space:nowrap;text-align:right}
+#controlTip kbd{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:19px;
+  padding:0 5px;border:1px solid rgba(43,47,38,.75);border-radius:5px;
+  background:linear-gradient(180deg,#FFFDF7,#EDE3CB);
+  box-shadow:0 2px 0 rgba(43,47,38,.28);font-family:var(--font);font-size:10.5px;font-weight:800;
+  line-height:1;letter-spacing:.3px;color:var(--ink)}
+#controlTip .ctFoot{margin-top:6px;padding-top:5px;border-top:1px solid rgba(43,47,38,.16);
+  font-size:10px;line-height:1.3;color:var(--khaki-ink);text-align:center}
+#controlTip .ctFoot.hide{display:none}
 @media (pointer: coarse) and (hover: none){
-  #controlTip{top:52px;font-size:12px;padding:8px 12px;border-width:1px}
+  #controlTip{top:66px;width:min(330px,calc(100vw - 20px));padding:8px 10px 9px}
+  #controlTip .ctRow{padding:2px 0}
+  #controlTip .ctVal{font-size:12px}
+  #controlTip kbd{min-width:22px;height:21px;font-size:11px}
 }
 /* Большая кнопка «Огонь» под правый большой палец. Живёт над канвасом и
    overlay-слоем, не перекрывает джойстик (слева) и способности (над ней). */
@@ -282,15 +301,20 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 .shop-actions #continueBtn{flex:2}
 #shopExitBtn{flex:1;background:transparent;border:1px solid var(--paper-dark);padding:11px 10px;border-radius:var(--r-card);color:var(--ink);cursor:pointer;box-shadow:0 4px 0 rgba(43,47,38,.14);transition:transform .1s,box-shadow .1s}
 #shopExitBtn:active{transform:translateY(2px);box-shadow:var(--shadow-press)}
-/* ---- реликвии ---- */
-#relicGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;max-width:800px;width:100%}
-.relic{background:var(--paper);border:1px solid var(--paper-dark);border-radius:var(--r-card);padding:12px;cursor:pointer;transition:.15s;text-align:left;color:var(--ink);box-shadow:var(--shadow)}
-.relic:hover{border-color:var(--khaki);transform:translateY(-1px)}
-.relic:active{transform:translateY(2px);box-shadow:var(--shadow-press)}
-.relic .icon{display:block;margin-bottom:4px;text-align:center}
-.relic .icon .ico{color:var(--gold-ink)}
-.relic .rname{font-weight:700;font-size:var(--fs-body);color:var(--ink);margin-bottom:3px}
-.relic .rdesc{font-size:var(--fs-cap);color:var(--khaki-ink);line-height:1.35}
+/* ---- реликвии: три компактные карточки в один ряд на всех ширинах ---- */
+#relicGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin:0 auto}
+.relic{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;
+  min-height:100px;padding:8px 5px 9px;cursor:pointer;text-align:center;color:var(--ink);
+  font-family:var(--font);   /* кнопка не наследует шрифт — иначе имя набирается Arial и рвётся */
+  background:var(--paper);border:1px solid var(--paper-dark);border-radius:var(--r-card);
+  box-shadow:var(--shadow);transition:border-color .15s,transform .1s,box-shadow .1s}
+.relic:hover,.relic:focus-visible{border-color:var(--gold);outline:2px solid var(--gold);outline-offset:0;transform:translateY(-1px)}
+.relic:active{transform:translateY(1px);box-shadow:var(--shadow-press)}
+.relic .icon{display:flex;align-items:center;justify-content:center;height:30px;margin:0}
+.relic .icon .ico{width:28px;height:28px;color:var(--gold-ink)}
+.relic .rname{font-weight:700;font-size:12.5px;line-height:1.15;color:var(--ink);margin:0;
+  letter-spacing:-.15px;overflow-wrap:anywhere}
+.relic .rdesc{font-size:10.5px;line-height:1.25;color:var(--khaki-ink);overflow-wrap:anywhere}
 #gameOver{position:absolute;inset:0;background:var(--sand) url('assets/art/tex-sand.png') center/cover no-repeat;display:none;justify-content:center;align-items:center;flex-direction:column;color:var(--ink);z-index:50;padding:20px;gap:10px;text-align:center;transition:background .5s}
 #gameOver.gray-bg{background:var(--sand)}
 #gameOver h2{font-size:var(--fs-title);letter-spacing:1px;color:var(--rust-ink)}
@@ -524,7 +548,7 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 .ico{width:20px;height:20px;display:inline-block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px;flex:0 0 auto}
 .bigBtn .ico,.smallBtn .ico{width:18px;height:18px;margin-right:8px;vertical-align:-3px}
 .daily-cell .ico{width:24px;height:24px;color:var(--gold-ink)}
-.relic .ico{width:26px;height:26px}
+.relic .ico{width:28px;height:28px}
 #achBtn::before,#ctrlBtn::before,#supportBtn::before,#buyCoinsBtn::before{content:'';display:inline-block;width:16px;height:16px;margin-right:8px;vertical-align:-3px;background-repeat:no-repeat;background-size:contain;flex:0 0 auto}
 #achBtn::before{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234C5B33' stroke-width='2' stroke-linecap='round'><path d='M8 4h8v5a4 4 0 0 1-8 0z'/><path d='M8 6H5a3 3 0 0 0 3 3M16 6h3a3 3 0 0 1-3 3'/><path d='M12 13v4M9 20h6'/></svg>")}
 #ctrlBtn::before{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234C5B33' stroke-width='2' stroke-linecap='round'><path d='M4 7h9M19 7h1M4 17h4M14 17h6'/><circle cx='15' cy='7' r='2'/><circle cx='10' cy='17' r='2'/></svg>")}
@@ -765,10 +789,6 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 #levelComplete .bigBtn,#levelComplete .smallBtn{min-width:min(240px,80vw);margin:0 auto}
 @media (max-width:520px){
   #levelComplete{gap:8px;padding:66px 14px 22px}
-  #relicGrid{grid-template-columns:1fr;gap:8px}
-  .relic{display:flex;align-items:center;gap:10px;padding:9px 11px}
-  .relic .icon{margin:0;flex:0 0 26px}
-  .relic .rname{margin-bottom:1px}
   #lcStars .ico{width:32px;height:32px}
 }
 /* ================= ВСТАВКИ: кат-сцены на статичных кадрах =================
@@ -948,7 +968,7 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
 .confirmHint b{color:var(--paper)}
 
 /* ---- 3. СЛУЖЕБНЫЕ СПИСКИ: кремовая панель Kenney ---- */
-.ach-item,.ctrl-group,.ctrl-row,.vol-row,.cvStat,.relic,.notifCard,
+.ach-item,.ctrl-group,.ctrl-row,.vol-row,.cvStat,.notifCard,
 #cloudStatus,#cloudOffline,#cmProgress,.cmResItem,.coins-show{
   background:transparent;
   border:8px solid transparent;
@@ -962,7 +982,6 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
 .ctrl-row{padding:5px 8px}
 .ctrl-row:hover{background:transparent;border-image-source:url('assets/ui-kit/panel-paper@2x.png');filter:brightness(.97)}
 .vol-row{padding:8px 10px}
-.relic{box-shadow:var(--shadow)}
 .notifCard{background:transparent}
 #cloudStatus,#cloudOffline{background:transparent}
 #cmProgress{color:var(--ink)}
@@ -1342,6 +1361,32 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
 @media (max-width:700px) and (min-height:660px) and (max-height:819px){
   #shopPanel{height:auto !important;max-height:94vh !important}
 }
+
+/* ================= ИТОГ СЕКТОРА: компактный лист и три карточки =================
+   Телефон: лист по центру, рамка пергамента тоньше (12 px вместо 18),
+   чтобы три карточки по ~105 px влезли в ряд и весь итог был виден без
+   прокрутки на 360×640. Правила идут последними — перекрывают скин-панель. */
+#levelComplete #relicGrid{max-width:420px;margin-left:auto;margin-right:auto}
+@media (max-width:520px){
+  #levelComplete{inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);width:100%;height:auto;
+    max-height:calc(100% - 12px);border-width:12px;padding:12px 4px 14px;gap:6px;justify-content:flex-start;
+    box-shadow:0 0 0 100vmax rgba(20,24,18,.58),var(--shadow)}
+  #levelComplete>*{max-width:100%}
+  #levelComplete h1{font-size:clamp(18px,5.2vw,22px);letter-spacing:1px;margin:0}
+  #lcSectorName{font-size:13px;line-height:1.2}
+  #lcStars{gap:8px;margin:0}
+  #lcStars .ico{width:28px;height:28px}
+  #lcStarHint,#lcCoins{font-size:12px;line-height:1.25}
+  #lcRelicTitle{font-size:13px;margin-top:2px}
+  #relicGrid{gap:6px}
+  .relic{min-height:96px;padding:7px 3px 8px;border-radius:8px}
+  .relic .icon{height:28px}
+  .relic .icon .ico{width:26px;height:26px}
+  .relic .rname{font-size:12px}
+  .relic .rdesc{font-size:10px}
+  #levelComplete .bigBtn,#levelComplete .smallBtn{min-width:min(220px,72vw);min-height:48px;margin-top:2px}
+  #lcDoubleBtn,#shareWinBtn{margin-top:2px}
+}
 </style>
 
 <div id="gameContainer">
@@ -1391,9 +1436,10 @@ button.ui-focus{outline:2px solid var(--gold);outline-offset:2px}
 <div id="killStreak"><div class="eng"></div><div class="ru"></div></div>
 <div id="upgradeFlash"></div>
 <div id="winOverlay"><div class="txt">VICTORY!</div></div>
-<div id="controlTip" role="status" aria-live="polite">
-  <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flame"/></svg>
-  <span id="controlTipText">Стик — движение · Огонь — стрельба</span>
+<div id="controlTip" role="status" aria-live="polite" aria-hidden="true">
+  <div class="ctHead" id="controlTipHead">Управление</div>
+  <div class="ctRows" id="controlTipRows"></div>
+  <div class="ctFoot" id="controlTipFoot">На телефоне: стик — движение, кнопка «Огонь» — стрельба.</div>
 </div>
 <button id="fireBtn" type="button" aria-label="Огонь">
   <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flame"/></svg>
@@ -2126,6 +2172,11 @@ cloudSaved:'Сохранено в VK', cloudSavedOK:'\u0421\u043e\u0445\u0440\u0
 title:'Танковый Рубеж',
 hud_kills:'Уб.:', hud_level:'Ур.', hud_wave:'Волна', hud_progress:'Прогресс:', hud_hp:'HP:', langLbl:'Язык:',
 toExitLbl:'До выхода', metersShort:'м', exitSign:'ВЫХОД', controlTipTouch:'Стик — движение · Огонь — стрельба', controlTipKb:'WASD — движение · ЛКМ — огонь',
+// Плашка управления на первом бою (пергамент, без кнопок).
+ctHead:'Управление', ctMove:'Движение', ctFire:'Огонь', ctShop:'Магазин', ctAbil:'Способности', ctPause:'Пауза',
+ctKeyLMB:'ЛКМ', ctKeySpace:'Пробел',
+ctTouchMove:'стик', ctTouchFire:'кнопка «Огонь»', ctTouchShop:'кнопка магазина', ctTouchAbil:'кнопки умений', ctTouchPause:'кнопка меню',
+ctFoot:'На телефоне: стик — движение, кнопка «Огонь» — стрельба.',
 easy:'Легкий', normal:'Средний', hard:'Тяжелый',
 langAuto:'Авто', langRu:'Русский', langEn:'English',
 newGame:'НОВАЯ ИГРА', continueGame:'ПРОДОЛЖИТЬ', achBtn:'Достижения', settingsBtn:'Настройки',
@@ -2224,6 +2275,10 @@ cloudSaved:'Saved to VK', cloudSavedOK:'Saved to OK', cloudFail:'Save failed', c
 title:'Tank Frontier',
 hud_kills:'Kills:', hud_level:'Lv.', hud_wave:'Wave', hud_progress:'Progress:', hud_hp:'HP:', langLbl:'Language:',
 toExitLbl:'To the exit', metersShort:'m', exitSign:'EXIT', controlTipTouch:'Stick — move · Fire — shoot', controlTipKb:'WASD — move · LMB — fire',
+ctHead:'Controls', ctMove:'Move', ctFire:'Fire', ctShop:'Shop', ctAbil:'Abilities', ctPause:'Pause',
+ctKeyLMB:'LMB', ctKeySpace:'Space',
+ctTouchMove:'stick', ctTouchFire:'“Fire” button', ctTouchShop:'shop button', ctTouchAbil:'ability buttons', ctTouchPause:'menu button',
+ctFoot:'On phone: stick — move, “Fire” button — shoot.',
 easy:'Easy', normal:'Normal', hard:'Hard',
 langAuto:'Auto', langRu:'Russian', langEn:'English',
 newGame:'NEW GAME', continueGame:'CONTINUE', achBtn:'Achievements', settingsBtn:'Settings',
@@ -7243,7 +7298,7 @@ function cacheUI(){
   ['welcomeScreen','welcomePlayBtn','hpDisplay','waveNum','waveTotal','hudWave','hudProgress','progressValue','coinsDisplay','livesDisplay','bossWarning','shopPanel','shopCoins','shopCards','shopBars','shopTank','shopEquip','shopArsenal','shopScroll','continueBtn','shopExitBtn','gameOver','gameOverReason','statsContainer','flash','menu','levelComplete','relicGrid','lcNext','lcNextLine','lcSectorName','lcStars','lcStarHint','lcCoins','lcRelicTitle','lcNextBtn','musicBtn','weaponBar','recordBox','recLevel','recCoins','recKills','continueGameBtn','startBtn','achBtn','ctrlBtn','achList','controlsList','winOverlay','killStreak','upgradeFlash','achievementPanel','settingsPanel','stabControls','stabSound','volMasterSlider','volStreakSlider','volMasterLabel','volStreakLabel','restartBtn','menuTitle','lvlDoneH1','gameOverTitle','exitConfirm','exitConfirmTitle','exitConfirmText','exitConfirmYes','exitConfirmNo','levelIntro','introLbl','introNum','introWave','introHint',
    'diffRow','diffPrev','diffNext','diffValue','langRow','langPrev','langNext','langValue','rateBtn','cloudOffline','supportBtn','buyCoinsBtn','buyCoinsPanel','buyCoinsCloseBtn','achCloseX','dailyBtn','dailyPanel','claimDailyBtn','dailyGrid','dailyCloseX','lcDoubleBtn','reviveAdBtn',
    'campaignMap','cmTop','cmProgress','cmSecNum','cmLeft','cmCoins','cmStars','cmRouteWrap','cmRoute','cmFight','cmShopBtn','cmCard','cmCardClose','cmCardIco','cmCardArt','cmCardKicker','cmCardTitle','cmCardMeta','cmCardNew','cmCardCond','cmCardJournal','cmCardAction','campaignVictory','cvStats','cvSub','cvNgPlus','cvToMap','cvBtns','roadDone','roadPlate','welcomeGear',
-   'sceneOverlay','sceneImg','sceneSub','sceneSkip','fireBtn','controlTip','controlTipText']
+   'sceneOverlay','sceneImg','sceneSub','sceneSkip','fireBtn','controlTip','controlTipHead','controlTipRows','controlTipFoot']
    .forEach(id => { UI[id] = document.getElementById(id); });
   // Старый экран #menu заменён картой кампании: сохраняем алиас,
   // чтобы существующие вызовы UI.menu продолжали работать.
@@ -7478,21 +7533,58 @@ function maybeShowControlTip(){
   if(playingSector!==1||save.seenControlTip)return false;
   return showControlTip(false);
 }
+/* Содержимое плашки: [ключ названия, клавиши]. Телефон — те же действия,
+   но словами про стик/кнопки: клавиатурные строки ему не нужны. */
+function controlTipRows(){
+  if(IS_TOUCH) return [
+    ['ctMove',[t('ctTouchMove')]],
+    ['ctFire',[t('ctTouchFire')]],
+    ['ctShop',[t('ctTouchShop')]],
+    ['ctAbil',[t('ctTouchAbil')]],
+    ['ctPause',[t('ctTouchPause')]]
+  ];
+  return [
+    ['ctMove',['W','A','S','D']],
+    ['ctFire',[t('ctKeyLMB'),t('ctKeySpace')]],
+    ['ctShop',['Tab']],
+    ['ctAbil',['Q','E']],
+    ['ctPause',['Esc']]
+  ];
+}
+function controlTipHtml(){
+  let html='';
+  for(const [key,keys] of controlTipRows()){
+    const vals=IS_TOUCH
+      ?keys.map(k=>'<span class="ctVal">'+k+'</span>').join('')
+      :keys.map(k=>'<kbd>'+k+'</kbd>').join('');
+    html+='<div class="ctRow"><span class="ctName">'+t(key)+'</span><span class="ctKeys">'+vals+'</span></div>';
+  }
+  return html;
+}
+const CONTROL_TIP_MS=4500;   // гаснет сама: кнопки подтверждения нет
 let controlTipTimer=0;
 function hideControlTip(){
   if(controlTipTimer){ clearTimeout(controlTipTimer); controlTipTimer=0; }
-  if(UI.controlTip)UI.controlTip.classList.remove('show');
+  if(UI.controlTip){ UI.controlTip.classList.remove('show'); UI.controlTip.setAttribute('aria-hidden','true'); }
 }
 function showControlTip(force){
   if(!force&&(save.seenControlTip||playingSector!==1))return false;
-  if(!UI.controlTip||!UI.controlTipText)return false;
+  if(!UI.controlTip||!UI.controlTipRows)return false;
   save.seenControlTip=true;
-  UI.controlTipText.textContent=IS_TOUCH?t('controlTipTouch'):t('controlTipKb');
+  if(UI.controlTipHead)UI.controlTipHead.textContent=t('ctHead');
+  UI.controlTipRows.innerHTML=controlTipHtml();
+  if(UI.controlTipFoot){
+    UI.controlTipFoot.textContent=t('ctFoot');
+    UI.controlTipFoot.classList.toggle('hide',IS_TOUCH);
+  }
   UI.controlTip.classList.remove('show');
   void UI.controlTip.offsetWidth;
   UI.controlTip.classList.add('show');
+  UI.controlTip.setAttribute('aria-hidden','false');
   if(controlTipTimer)clearTimeout(controlTipTimer);
-  controlTipTimer=setTimeout(()=>{ UI.controlTip.classList.remove('show'); controlTipTimer=0; },4000);
+  controlTipTimer=setTimeout(()=>{
+    UI.controlTip.classList.remove('show'); UI.controlTip.setAttribute('aria-hidden','true'); controlTipTimer=0;
+  },CONTROL_TIP_MS);
   saveAll();
   return true;
 }
@@ -11090,7 +11182,98 @@ function runSelfTest(){
   const tipFirst=showControlTip(true);
   const tipSecond=showControlTip(false);
   add(tipFirst===true&&tipSecond===false&&UI.controlTip.classList.contains('show'),'сектор 1: плашка управления показывается один раз');
+  // Плашка: пергамент без кнопок, строки управления, ввод не перехватывает.
+  {
+    const tipEl=UI.controlTip, tipCs=getComputedStyle(tipEl);
+    const tipRows=UI.controlTipRows?UI.controlTipRows.querySelectorAll('.ctRow'):[];
+    const tipNames=Array.from(tipRows).map(r=>r.querySelector('.ctName').textContent);
+    const tipKeys=Array.from(tipRows).map(r=>{
+      const kb=Array.from(r.querySelectorAll('kbd')).map(k=>k.textContent);
+      const val=r.querySelector('.ctVal');
+      return kb.length?kb.join('/'):(val?val.textContent:'');
+    });
+    const wantRows=[t('ctMove'),t('ctFire'),t('ctShop'),t('ctAbil'),t('ctPause')];
+    add(tipRows.length===5&&tipNames.join('|')===wantRows.join('|'),
+      'плашка: 5 строк управления — '+tipNames.join(', '));
+    const wantKeys=IS_TOUCH
+      ?[t('ctTouchMove'),t('ctTouchFire'),t('ctTouchShop'),t('ctTouchAbil'),t('ctTouchPause')]
+      :['W/A/S/D',t('ctKeyLMB')+'/'+t('ctKeySpace'),'Tab','Q/E','Esc'];
+    add(tipKeys.join('|')===wantKeys.join('|'),
+      'плашка: '+wantKeys.join(' · ')+' ('+(IS_TOUCH?'телефон':'клавиатура')+')');
+    add(tipEl.querySelectorAll('button').length===0,
+      'плашка: кнопки подтверждения нет — только текст и клавиши');
+    add(tipCs.pointerEvents==='none'&&parseFloat(tipCs.borderTopLeftRadius)>=10,
+      'плашка: pointer-events none (ввод не перехватывает), скруглённые углы '+tipCs.borderTopLeftRadius);
+    add(!!UI.controlTipFoot&&UI.controlTipFoot.textContent===t('ctFoot')&&
+      (IS_TOUCH?UI.controlTipFoot.classList.contains('hide'):!UI.controlTipFoot.classList.contains('hide')),
+      'плашка: мелкая строка про телефон — '+t('ctFoot'));
+    add(CONTROL_TIP_MS===4500&&controlTipTimer!==0,
+      'плашка: таймер автоскрытия 4,5 с взведён');
+  }
   hideControlTip(); save.seenControlTip=bakTip;
+  // Итог сектора: три реликвии в ряд, компактные карточки, всё влезает в кадр.
+  try{
+    const lc=UI.levelComplete, grid=UI.relicGrid;
+    const shareBtn=document.getElementById('shareWinBtn');
+    const bakLc={style:lc.getAttribute('style'),gridStyle:grid.getAttribute('style'),gridHtml:grid.innerHTML,
+      h1:UI.lvlDoneH1.textContent,sector:UI.lcSectorName.textContent,stars:UI.lcStars.innerHTML,
+      hint:UI.lcStarHint.textContent,coins:UI.lcCoins.textContent,
+      title:UI.lcRelicTitle.textContent,titleStyle:UI.lcRelicTitle.getAttribute('style'),
+      nextStyle:UI.lcNextBtn.getAttribute('style'),nextText:UI.lcNextBtn.textContent,
+      doubleStyle:UI.lcDoubleBtn?UI.lcDoubleBtn.getAttribute('style'):null,
+      shareStyle:shareBtn?shareBtn.getAttribute('style'):null};
+    lc.style.display='flex';
+    UI.lvlDoneH1.textContent=t('sectorDone');
+    UI.lcSectorName.textContent=t('sectorLbl')+' 7 · '+SECTORS[6].name;
+    UI.lcStars.innerHTML=starHtml(3);
+    UI.lcStarHint.textContent=t('starHints')+' 2/2';
+    UI.lcCoins.textContent='+1960 · '+t('starsCoins')+' +450';
+    UI.lcRelicTitle.textContent=t('chooseRelic'); UI.lcRelicTitle.style.display='';
+    UI.lcNextBtn.style.display='none';
+    if(UI.lcDoubleBtn)UI.lcDoubleBtn.style.display='inline-block';
+    if(shareBtn)shareBtn.style.display='none';
+    renderRelicChoices();
+    const cards=Array.from(grid.querySelectorAll('.relic'));
+    const cols=getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean);
+    const rr=cards.map(c=>c.getBoundingClientRect());
+    const sameRow=rr.length===3&&rr.every(r=>Math.abs(r.top-rr[0].top)<1.5);
+    const cw=Math.round(rr[0]?rr[0].width:0), ch=Math.round(rr[0]?rr[0].height:0);
+    add(cards.length===3&&cols.length===3&&sameRow,
+      'итог: три реликвии в один ряд ('+cols.length+' колонки, карточка '+cw+' px)');
+    add(ch>=92&&ch<=120,'итог: карточка компактная — '+cw+'×'+ch+' px');
+    const names=cards.map(c=>c.querySelector('.rname'));
+    add(names.every(e=>getComputedStyle(e).textOverflow!=='ellipsis'&&e.scrollWidth<=e.clientWidth+1),
+      'итог: названия переносятся, без ellipsis и обрезки');
+    const fitSel=['#lvlDoneH1','#lcSectorName','#lcStars','#lcStarHint','#lcCoins','#lcRelicTitle','#relicGrid','#lcDoubleBtn'];
+    const measure=()=>{
+      const box=lc.getBoundingClientRect(); let bottom=0;
+      for(const sel of fitSel){
+        const e=document.querySelector(sel);
+        if(!e||getComputedStyle(e).display==='none')continue;
+        bottom=Math.max(bottom,e.getBoundingClientRect().bottom);
+      }
+      return {box,content:Math.round(bottom-box.top),over:lc.scrollHeight-lc.clientHeight};
+    };
+    const fitA=measure();
+    add(fitA.over<=1&&fitA.content<=Math.round(fitA.box.height),
+      'итог: влезает целиком при '+innerWidth+'×'+innerHeight+' — контент '+fitA.content+' из '+Math.round(fitA.box.height)+' px, прокрутка '+fitA.over);
+    grid.style.display='none'; UI.lcRelicTitle.style.display='none';
+    UI.lcNextBtn.style.display='inline-block'; UI.lcNextBtn.textContent=t('mapBtn');
+    const fitB=measure();
+    const btnBottom=UI.lcNextBtn.getBoundingClientRect().bottom;
+    add(fitB.over<=1&&btnBottom<=fitB.box.bottom,
+      'итог: после выбора реликвии кнопка «'+UI.lcNextBtn.textContent+'» в кадре');
+    lc.setAttribute('style',bakLc.style||'');
+    grid.setAttribute('style',bakLc.gridStyle||'');
+    grid.innerHTML=bakLc.gridHtml;
+    UI.lvlDoneH1.textContent=bakLc.h1; UI.lcSectorName.textContent=bakLc.sector;
+    UI.lcStars.innerHTML=bakLc.stars; UI.lcStarHint.textContent=bakLc.hint;
+    UI.lcCoins.textContent=bakLc.coins; UI.lcRelicTitle.textContent=bakLc.title;
+    UI.lcRelicTitle.setAttribute('style',bakLc.titleStyle||'');
+    UI.lcNextBtn.setAttribute('style',bakLc.nextStyle||''); UI.lcNextBtn.textContent=bakLc.nextText;
+    if(UI.lcDoubleBtn)UI.lcDoubleBtn.setAttribute('style',bakLc.doubleStyle||'');
+    if(shareBtn)shareBtn.setAttribute('style',bakLc.shareStyle||'');
+  }catch(e){ add(false,'итог сектора: '+((e&&e.message)||e)); }
   // 1б-маршруты 2–10: точное число врагов, тиры по секторам, патрули,
   // группы у заграждений, старт/выход и боссы. Числа печатаем отдельными строками.
   const routeIssues=[], routeRows=[];
@@ -12202,7 +12385,21 @@ function finaleSelftest(lines){
             'вставки: вшитые тайминги целы (9 реплик, 17,808 с; timing.json не прочитан)');
         }
       }catch(e){ add(false,'вставки: сверка timing.json — '+((e&&e.message)||e)); }
-      resolve(selftestWrite(lines));
+      // Плашка управления: автоскрытие через 4,5 с — реальный таймер, без кнопок.
+      const seenBak=save.seenControlTip;
+      save.seenControlTip=false;
+      const tipT0=Date.now();
+      showControlTip(true);
+      const tipPoll=()=>{
+        const shown=!!(UI.controlTip&&UI.controlTip.classList.contains('show'));
+        if(shown&&Date.now()-tipT0<5600){ setTimeout(tipPoll,120); return; }
+        const dt=Date.now()-tipT0;
+        add(!shown&&dt>=4300&&dt<=5600&&CONTROL_TIP_MS===4500,
+          'плашка: исчезает сама через '+(dt/1000).toFixed(1)+' с (цель 4,5 с), кнопки нет');
+        hideControlTip(); save.seenControlTip=seenBak; saveAll();
+        resolve(selftestWrite(lines));
+      };
+      tipPoll();
     };
     try{
       // 13а. Карточка сектора: квадратный арт над названием, файлы 1–10.
