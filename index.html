@@ -151,8 +151,8 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
 @media (max-width:380px){.abBtn{width:60px;height:60px}}
 .abBtn .abKey{position:absolute;top:2px;left:6px;font-size:10px;font-weight:800;line-height:1.1;color:var(--ink);z-index:2}
 .abBtn .abIco{display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding-top:4px;position:relative;z-index:1}
-.abBtn .abIco svg{width:30px;height:30px}
-@media (max-width:380px){.abBtn .abIco svg{width:28px;height:28px}}
+.abBtn .abIco svg{width:32px;height:32px}
+@media (max-width:380px){.abBtn .abIco svg{width:30px;height:30px}}
 .abBtn .abMask{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(43,47,38,.45);pointer-events:none;z-index:2}
 .abBtn .abSec{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
   font:800 19px/1 Arial,sans-serif;color:#7E6000;text-shadow:0 1px 0 var(--paper),0 0 3px var(--paper);pointer-events:none;z-index:3}
@@ -9160,7 +9160,7 @@ function drawMobileUI(){
     uiCtx.strokeStyle=left>0?'rgba(126,96,0,0.5)':'#E0B800'; uiCtx.lineWidth=3;
     uiCtx.beginPath(); uiCtx.arc(0,0,abR-5,0,Math.PI*2); uiCtx.stroke();
     // Крупная иконка: в кулдауне приглушена, цифра и дуга читаются поверх.
-    drawAbilityGlyph(uiCtx,id,0,0,Math.round(abR*0.95),left>0?'rgba(43,47,38,0.62)':'#2B2F26');
+    drawAbilityGlyph(uiCtx,id,0,0,Math.round(abR*1.12),left>0?'rgba(43,47,38,0.62)':'#2B2F26');
     if(left>0){
       const frac=Math.min(1,left/def.cd);
       uiCtx.strokeStyle='#8A6A00'; uiCtx.lineWidth=6;
