@@ -3698,10 +3698,44 @@ function spriteMuzzle(key,hullLen,radius){
 function hullTurretMuzzle(hullLen,radius){
   return Math.max(radius*1.6,spriteMuzzlePx('turret')*spriteScale('hull',hullLen));
 }
+/* ФРАКЦИОННЫЕ ТОНА (раунд 3): игрок и враг были одним бежевым (ΔRGB 6,1,1).
+   Перекраска — один кэш на (спрайт, тон): 'color' переносит светотень,
+   заклёпки и блики исходного PNG на новый тон (яркость каждого пикселя
+   сохраняется), 'multiply' приглушает корпус до «темнее земли», а
+   'destination-in' возвращает исходную альфу. PNG не трогаем: ни работы
+   на кадр, ни сдвига пивотов/хитбоксов — размеры канвы те же. */
+const FACTION_TONE={player:'#56705E',enemy:'#8C4A26'};
+const FACTION_MUL={player:'#DCDCDC',enemy:'#BDBDBD'};
+const FACTION_ART={};
+function factionToneOf(key){
+  if(key==='player')return 'player';
+  if(key==='train')return null; // фото-локомотив уже тёплый: не перекрашиваем
+  return 'enemy';
+}
+function factionArt(key){
+  const f=factionToneOf(key); if(!f)return null;
+  const tag=key+'|'+f;
+  let c=FACTION_ART[tag]; if(c)return c;
+  const d=TANK_SPRITES[key]; if(!d)return null;
+  const img=spriteArt(d.file); if(!artReady(img))return null;
+  c=document.createElement('canvas'); c.width=img.width; c.height=img.height;
+  const g=c.getContext('2d');
+  g.drawImage(img,0,0);
+  g.globalCompositeOperation='color';
+  g.fillStyle=FACTION_TONE[f]; g.fillRect(0,0,c.width,c.height);
+  g.globalCompositeOperation='multiply';
+  g.fillStyle=FACTION_MUL[f]; g.fillRect(0,0,c.width,c.height);
+  g.globalCompositeOperation='destination-in';
+  g.drawImage(img,0,0);
+  g.globalCompositeOperation='source-over';
+  FACTION_ART[tag]=c;
+  return c;
+}
 // Центр корпуса ставится в (x,y); scaleOverride нужен для башни.
 function drawTankSprite(key,x,y,angle,hullLen,scaleOverride){
   const d=TANK_SPRITES[key]; if(!d)return false;
-  const img=spriteArt(d.file); if(!artReady(img))return false;
+  const toned=factionArt(key);
+  const img=toned||spriteArt(d.file); if(!toned&&!artReady(img))return false;
   const s=scaleOverride||spriteScale(key,hullLen);
   const w=img.width*s,h=img.height*s;
   ctx.save(); ctx.translate(x,y); ctx.rotate(angle+Math.PI/2);
@@ -6044,8 +6078,10 @@ class Tank{
     const hullLen=this.radius*2.625;
     if(VISUAL_SPIKE){
       // Контактная тень вместо «парящего» спрайта; голубой ореол убран.
+      // Кремовый контур — знак «свой»: холодный оливковый корпус отделяется
+      // и от песка, и от тёмных теней/пропсов.
       drawTankShadow(this.x,this.y,playerBodyWidth()*1.45);
-      if(spriteReady('player')) drawTankRim('player',this.x,this.y,this.bodyAngle,hullLen,'#e39a4a',1.07,0.8);
+      if(spriteReady('player')) drawTankRim('player',this.x,this.y,this.bodyAngle,hullLen,'#F5EFE0',1.055,0.9);
     }
     if(spriteReady('player')){
       if(VISUAL_SPIKE){
@@ -6062,6 +6098,19 @@ class Tank{
       drawTankTurret(this.x,this.y,this.bodyAngle,this.radius,bodyKey,tierBarrel);
     }
     ctx.globalAlpha=1;
+    if(VISUAL_SPIKE){
+      // Кремовый шеврон над корпусом: постоянная метка игрока. Не пульсирует,
+      // не зависит от поворота корпуса, стоит над полосой HP — «свой»
+      // опознаётся за один взгляд даже когда танк почти целиком в тени.
+      const cy=this.y-this.radius-31;
+      ctx.save();
+      ctx.lineJoin='round'; ctx.lineCap='round';
+      ctx.strokeStyle='rgba(43,47,38,0.78)'; ctx.lineWidth=4.5;
+      ctx.beginPath(); ctx.moveTo(this.x-8,cy-6); ctx.lineTo(this.x,cy+2.5); ctx.lineTo(this.x+8,cy-6); ctx.stroke();
+      ctx.strokeStyle='#F5EFE0'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(this.x-8,cy-6); ctx.lineTo(this.x,cy+2.5); ctx.lineTo(this.x+8,cy-6); ctx.stroke();
+      ctx.restore();
+    }
     const hpPct=this.hp/this.maxHp;
     drawBarKit(this.x-23,this.y-this.radius-13,46,9,hpPct,hpPct>0.5?'#4caf50':hpPct>0.25?'#ff9800':'#f44336');
     if(this.effects.shield>0){ ctx.strokeStyle='rgba(100,200,255,0.9)'; ctx.lineWidth=2;
@@ -7075,7 +7124,8 @@ class EnemyTank{
     if(VISUAL_SPIKE){
       if(rKey && rKey!=='artillery'){
         // Тёмный контур корпуса: враг читается силуэтом даже без полосы HP.
-        drawTankRim(rKey,this.x,this.y,this.bodyAngle,(this.isBoss?this.bossHullLen:this.radius*2.7)*artScale,'#141812',1.04,0.5);
+        // Чуть плотнее, чем было: корпус теперь тёплый ржавый и тоже темнее земли.
+        drawTankRim(rKey,this.x,this.y,this.bodyAngle,(this.isBoss?this.bossHullLen:this.radius*2.7)*artScale,'#141812',1.05,0.62);
       }
     }
     if(artScale!==1){ ctx.save(); ctx.translate(this.x,this.y); ctx.scale(artScale,artScale); ctx.translate(-this.x,-this.y); }
@@ -7823,11 +7873,11 @@ function tileJitter(i,j){
   return { s:0.94+((h&255)/255)*0.12, a:((((h>>>8)&255)/255)*2-1)*3*Math.PI/180 };
 }
 function steelSpriteName(i,j){ return ((tileHash(i,j)>>>3)&1)?'steel-rust':'steel'; }
-/* Контактная тень препятствия: мягкий эллипс rgba(43,47,38,0.28),
-   радиус по ширине спрайта, смещение +2 px вниз. Один спрайт на всю игру,
+/* Контактная тень препятствия: мягкий эллипс rgba(43,47,38,0.33),
+   радиус по ширине спрайта, смещение +3 px вниз. Один спрайт на всю игру,
    чтобы не считать градиент на каждой клетке каждый кадр. */
-const PROP_SHADOW_COLOR='rgba(43,47,38,0.28)';
-const PROP_SHADOW_DY=2;
+const PROP_SHADOW_COLOR='rgba(43,47,38,0.33)';
+const PROP_SHADOW_DY=3;
 let PROP_SHADOW_C=null;
 function propShadowSprite(){
   if(PROP_SHADOW_C)return PROP_SHADOW_C;
@@ -7835,7 +7885,7 @@ function propShadowSprite(){
   const g=c.getContext('2d');
   const grad=g.createRadialGradient(64,24,2,64,24,62);
   grad.addColorStop(0,PROP_SHADOW_COLOR);
-  grad.addColorStop(0.55,'rgba(43,47,38,0.20)');
+  grad.addColorStop(0.55,'rgba(43,47,38,0.23)');
   grad.addColorStop(1,'rgba(43,47,38,0)');
   g.save(); g.translate(64,24); g.scale(1,0.36); g.translate(-64,-24);
   g.fillStyle=grad; g.beginPath(); g.arc(64,24,62,0,Math.PI*2); g.fill();
@@ -7845,7 +7895,7 @@ function propShadowSprite(){
 }
 function drawPropShadow(g,cx,cy,w){
   const sh=propShadowSprite();
-  g.drawImage(sh,cx-w*0.53,cy+PROP_SHADOW_DY-w*0.185,w*1.06,w*0.37);
+  g.drawImage(sh,cx-w*0.57,cy+PROP_SHADOW_DY-w*0.21,w*1.14,w*0.42);
 }
 /* ?visualspike=1: единая контактная тень техники — тот же радиальный градиент,
    что у пропсов, но плотнее и со смещением от света (+2.5, +3.5), чтобы танк
@@ -7918,26 +7968,48 @@ function arenaIsDark(n){
   return arenaDarkFromLuma(live==null?ARENA_LUMA_REF[i]:live);
 }
 const PROP_TINT_CACHE={};
+/* Земля после светлотного паса стала на 10% темнее, поэтому и препятствия
+   приглушаем на то же: иначе бетонные плиты «светятся» поверх грунта.
+   Один кэш на имя спрайта: multiply + возврат исходной альфы, детали целы. */
+function propArtDim(name){
+  const img=propArt(name);
+  if(!artReady(img))return img;
+  const key=name+'|dim';
+  let c=PROP_TINT_CACHE[key];
+  if(c)return c;
+  c=document.createElement('canvas'); c.width=img.width; c.height=img.height;
+  const g=c.getContext('2d');
+  g.drawImage(img,0,0);
+  g.globalCompositeOperation='multiply';
+  g.fillStyle='#EFEFEF';
+  g.fillRect(0,0,c.width,c.height);
+  g.globalCompositeOperation='destination-in';
+  g.drawImage(img,0,0);
+  g.globalCompositeOperation='source-over';
+  c.ready=true; PROP_TINT_CACHE[key]=c;
+  return c;
+}
 function concreteArt(name){
   const img=propArt(name);
-  if(!artReady(img)||!arenaIsDark(playingSector))return img;
+  if(!artReady(img))return img;
+  if(!arenaIsDark(playingSector))return propArtDim(name);
   const key=name+'|dark';
   let c=PROP_TINT_CACHE[key];
   if(c)return c;
   c=document.createElement('canvas'); c.width=img.width; c.height=img.height;
   const g=c.getContext('2d');
   if('filter' in g){
-    g.filter='saturate(0.88) brightness(0.92)'; g.drawImage(img,0,0); g.filter='none';
+    g.filter='saturate(0.88) brightness(0.86)'; g.drawImage(img,0,0); g.filter='none';
   } else {
     g.drawImage(img,0,0);
-    g.fillStyle='rgba(43,47,38,0.09)'; g.fillRect(0,0,c.width,c.height);
+    g.fillStyle='rgba(43,47,38,0.15)'; g.fillRect(0,0,c.width,c.height);
   }
   c.ready=true; PROP_TINT_CACHE[key]=c;
   return c;
 }
 // Спрайт препятствия в клетку 50×50 вокруг её центра. false — нет картинки.
 function paintProp(g,name,px,py,i,j){
-  const img=name.indexOf('concrete')===0?concreteArt(name):propArt(name);
+  const img=name.indexOf('concrete')===0?concreteArt(name):propArtDim(name);
   if(!artReady(img))return false;
   const jt=tileJitter(i,j), d=TILE_SIZE*jt.s;
   drawPropShadow(g,px+TILE_SIZE/2,py+TILE_SIZE/2,d);
@@ -8157,6 +8229,9 @@ function paintBushTile(g,i,j){
   g.save();
   drawPropShadow(g,cx,cy,TILE_SIZE*0.86);
   const r=11+((h>>6)&5);
+  // Плотная тень кроны: гасит низ до L 0.45 под кустом, как настоящая листва.
+  g.fillStyle='rgba(38,44,30,0.30)';
+  g.beginPath(); g.ellipse(cx+1,cy+3,r*1.08,r*0.56,0,0,Math.PI*2); g.fill();
   g.fillStyle='#4F5C34'; g.beginPath(); g.arc(cx-r*0.55,cy+2,r*0.72,0,Math.PI*2); g.arc(cx+r*0.55,cy+2,r*0.68,0,Math.PI*2); g.arc(cx,cy-r*0.35,r*0.78,0,Math.PI*2); g.fill();
   g.fillStyle='#6B7A45'; g.beginPath(); g.arc(cx-r*0.5,cy-1,r*0.52,0,Math.PI*2); g.arc(cx+r*0.45,cy-2,r*0.46,0,Math.PI*2); g.arc(cx,cy-r*0.55,r*0.5,0,Math.PI*2); g.fill();
   g.fillStyle='#8E9B60'; g.beginPath(); g.arc(cx-r*0.25,cy-r*0.6,r*0.22,0,Math.PI*2); g.arc(cx+r*0.3,cy-r*0.45,r*0.18,0,Math.PI*2); g.fill();
@@ -8322,24 +8397,95 @@ function paintRuts(g,rut){
   if(!rut)return;
   const y0=rut.y||350, amp=rut.amp||0, wl=rut.wl||900, ph=rut.phase||0;
   const x0=Math.max(0,rut.from||0), x1=Math.min(W,rut.to||W);
-  g.save();
-  for(const off of [-11,11]){
-    for(let x=x0;x<x1;x+=13){
-      const a=Math.sin((x+ph*120)/wl)*amp;
-      const b=Math.sin((x+13+ph*120)/wl)*amp;
-      if(!decorGround(g,x,y0+a)||!decorGround(g,x+13,y0+b))continue;
-      g.strokeStyle='rgba(88,76,54,0.30)'; g.lineWidth=3;
-      g.beginPath(); g.moveTo(x,y0+a+off); g.lineTo(x+10,y0+b+off); g.stroke();
-      g.strokeStyle='rgba(232,220,192,0.14)'; g.lineWidth=1;
-      g.beginPath(); g.moveTo(x,y0+a+off-1.5); g.lineTo(x+10,y0+b+off-1.5); g.stroke();
+  const yAt=x=>y0+Math.sin((x+ph*120)/wl)*amp;
+  g.save(); g.lineCap='round';
+  const seg=(off,width,color,dy)=>{
+    let prev=null;
+    for(let x=x0;x<=x1;x+=6){
+      const yy=yAt(x)+off+(dy||0);
+      if(!decorGround(g,x,yy)){ prev=null; continue; }
+      if(prev){
+        g.strokeStyle=color; g.lineWidth=width;
+        g.beginPath(); g.moveTo(prev.x,prev.y); g.lineTo(x,yy); g.stroke();
+      }
+      prev={x:x,y:yy};
     }
+  };
+  // Сплошная колея вместо пунктира-«линейки»: пыльная полоса 26 px, две нитки
+  // 5 px и светлая кромка 1.4 px. Шаг 6 px с круглыми стыками — шва не видно.
+  seg(0,26,'rgba(146,126,92,0.12)');
+  seg(-11,5,'rgba(84,72,52,0.38)');
+  seg(11,5,'rgba(84,72,52,0.38)');
+  seg(-11,1.4,'rgba(236,226,202,0.10)',-2.2);
+  seg(11,1.4,'rgba(236,226,202,0.10)',-2.2);
+  g.restore();
+}
+/* СВЕТЛОТНЫЙ ПАС (раунд 3): вывести кадр из единственной полосы L 0.8–0.9.
+   Всё запекается в кэш земли один раз на карту, поэтому стоит ноль на кадр:
+   1) нейтральный multiply −10% по всей земле (сделан ниже, после настилов, —
+      чтобы мост/рельсы/площадка не «светились» поверх затемнённого песка);
+   2) крупная маска «низкого грунта»: плавное поле 2D-шума в 1/4 разрешения,
+      порог по квантилю — ~18% карты уходит в низины L 0.45–0.55 связными
+      пятнами, а не точками. Заодно прячет период тайла 162 px;
+   3) плоские островки сухого дёрна — локальная вариация без «запотевания».
+   Детерминировано по seed: между кадрами и перезагрузками не мерцает. */
+/* Поле «низкого грунта». Маска считается в 1/4 разрешения (184 тыс. точек на
+   самой длинной карте), поэтому сборка кэша не заметна, а блит — один multiply. */
+function groundShadeCanvas(w,h){
+  const SC=4;
+  const mw=Math.max(4,Math.ceil(w/SC)), mh=Math.max(4,Math.ceil(h/SC));
+  const c=document.createElement('canvas'); c.width=mw; c.height=mh;
+  const g=c.getContext('2d');
+  const img=g.createImageData(mw,mh), d=img.data;
+  const smooth=t=>t*t*(3-2*t);
+  const lat=(seed,step)=>{
+    const gw=Math.ceil(mw/step)+2, gh=Math.ceil(mh/step)+2, a=new Float32Array(gw*gh);
+    const rnd=tileRng(seed); for(let i=0;i<a.length;i++)a[i]=rnd();
+    return {a,gw,gh,step};
+  };
+  const L1=lat(1337,9), L2=lat(4242,3), L3=lat(777,1);
+  const val=(L,x,y)=>{
+    const fx=x/L.step, fy=y/L.step, x0=Math.floor(fx), y0=Math.floor(fy);
+    const tx=smooth(fx-x0), ty=smooth(fy-y0), i=y0*L.gw+x0;
+    return (L.a[i]*(1-tx)+L.a[i+1]*tx)*(1-ty)+(L.a[i+L.gw]*(1-tx)+L.a[i+L.gw+1]*tx)*ty;
+  };
+  const n=new Float32Array(mw*mh);
+  // Три октавы: крупные низины + средние пятна + зерно. Без зерна маска
+  // читается как «запотевшее стекло», с ним — как неровный грунт.
+  for(let y=0;y<mh;y++)for(let x=0;x<mw;x++)
+    n[y*mw+x]=val(L1,x,y)*0.50+val(L2,x,y)*0.32+val(L3,x,y)*0.18;
+  // Порог по квантилю: ровно ~18% площади получают полную глубину, поэтому
+  // доля «тёмного кадра» не зависит от размера карты.
+  const sorted=Float32Array.from(n).sort();
+  const q=sorted[Math.floor(sorted.length*0.82)]||0.62;
+  for(let i=0;i<mw*mh;i++){
+    let k=(n[i]-q)/Math.max(0.02,1-q); k=k<0?0:k>1?1:k; k=k*k*(3-2*k);
+    const r=Math.round(255*(1-0.34*k)), gg=Math.round(255*(1-0.33*k)), b=Math.round(255*(1-0.27*k));
+    d[i*4]=r; d[i*4+1]=gg; d[i*4+2]=b; d[i*4+3]=255;
   }
-  // Пыльная середина колеи.
-  for(let x=x0;x<x1;x+=19){
-    const a=Math.sin((x+ph*120)/wl)*amp;
-    if(!decorGround(g,x,y0+a))continue;
-    g.fillStyle='rgba(214,199,164,0.13)';
-    g.fillRect(x,y0+a-8,15,16);
+  g.putImageData(img,0,0);
+  return c;
+}
+/* Слой земли: маска низин + плоские островки дёрна. */
+function gradeGroundLayer(g,w,h,arena){
+  g.save();
+  const shade=groundShadeCanvas(w,h);
+  g.imageSmoothingEnabled=true;
+  // Маска — множитель: белое не меняет базу, тёмное уводит низины в L 0.3–0.45.
+  g.globalCompositeOperation='multiply';
+  g.drawImage(shade,0,0,w,h);
+  g.globalCompositeOperation='source-over';
+  // Лёгкие плоские островки сухого дёрна: вариация без «запотевшего стекла».
+  const rnd=tileRng(90210);
+  const n=Math.max(5,Math.round(w*h/58000));
+  for(let k=0;k<n;k++){
+    const x=rnd()*w, y=rnd()*h, r=(14+rnd()*26), ry=r*(0.6+rnd()*0.3);
+    g.fillStyle='rgba(96,94,64,'+(0.10+rnd()*0.07).toFixed(2)+')';
+    g.beginPath(); g.ellipse(x,y,r,ry,rnd()*0.6,0,Math.PI*2); g.fill();
+    if(rnd()<0.5){
+      g.fillStyle='rgba(60,58,40,0.14)';
+      g.beginPath(); g.ellipse(x+r*0.3,y+ry*0.25,r*0.5,ry*0.4,0,0,Math.PI*2); g.fill();
+    }
   }
   g.restore();
 }
@@ -8429,12 +8575,15 @@ function ensureMapCache(){
     if(arena){
       gg.imageSmoothingEnabled=true;
       gg.drawImage(arena,0,0,W,H,0,0,W,H);
+      gradeGroundLayer(gg,W,H,true);
     } else {
       gg.fillStyle='#E8DCC0'; gg.fillRect(0,0,W,H);
       if(bgOk){
         if(!MAP_CACHE.pat)MAP_CACHE.pat=gg.createPattern(bg,'repeat');
         if(MAP_CACHE.pat){ gg.fillStyle=MAP_CACHE.pat; gg.fillRect(0,0,W,H); }
       }
+      // Одна палитра земли на все карты: база −10% и мягкие пятна грунта.
+      gradeGroundLayer(gg,W,H,false);
     }
     // Настилы/мост/бетонная площадка/конвейер + фоновая «одежда»: трава,
     // камни, пятна, воронки, следы гусениц. Всё под танками и без коллизий.
@@ -8446,6 +8595,13 @@ function ensureMapCache(){
       // и pattern-заливка на каждом кадре — главный тормоз сектора 5).
       paintRails(gg,curDef);
     }
+    // Одна экспозиция на всю землю: база, настилы, мост, рельсы и декор темнеют
+    // вместе на 10%, поэтому настил не «светится» поверх затемнённого песка.
+    gg.save();
+    gg.globalCompositeOperation='multiply';
+    gg.fillStyle='#E5E5E5';
+    gg.fillRect(0,0,W,H);
+    gg.restore();
     gg.restore();
     g.drawImage(ground,0,0,W,H,0,0,W*CACHE_RES,H*CACHE_RES);
     MAP_CACHE.baked.fill(255); // всё «устарело»
@@ -10484,8 +10640,11 @@ function drawWorld(){
   for(const dn of damageNumbers)dn.draw();
   if(PERF)PERF.mark('fx');
 }
-/* Лёгкая вигнетка 0.12 к краям — заранее отрисованный слой в размер экрана.
-   Градиент в реальном времени стоил ~11 мс на кадр; блит 1:1 — 0.9 мс. */
+/* Лёгкая вигнетка: заранее отрисованный слой в размер экрана.
+   Градиент в реальном времени стоил ~11 мс на кадр; блит 1:1 — 0.9 мс.
+   Плотность усилена (раунд 3): кадр почти целиком лежал в одной полосе L,
+   и мягкая тень по периметру — способ дать глубину, не двигая геймплей.
+   Центр кадра (где едут танки) не темнее 0.02, читаемость не страдает. */
 function drawVignette(){
   const cw=Math.max(1,Math.round(canvasCssW)), ch=Math.max(1,Math.round(canvasCssH));
   if(!drawVignette._c||drawVignette._cw!==cw||drawVignette._ch!==ch||drawVignette._dpr!==canvasDpr){
@@ -10493,9 +10652,10 @@ function drawVignette(){
     c.width=Math.max(1,Math.round(cw*canvasDpr)); c.height=Math.max(1,Math.round(ch*canvasDpr));
     const g=c.getContext('2d');
     const w=c.width,h=c.height;
-    const grad=g.createRadialGradient(w/2,h/2,Math.min(w,h)*0.42,w/2,h/2,Math.max(w,h)*0.74);
-    grad.addColorStop(0,'rgba(43,47,38,0)');
-    grad.addColorStop(1,'rgba(43,47,38,0.12)');
+    const grad=g.createRadialGradient(w/2,h*0.48,Math.min(w,h)*0.34,w/2,h*0.48,Math.hypot(w/2,h/2));
+    grad.addColorStop(0,'rgba(56,46,30,0)');
+    grad.addColorStop(0.40,'rgba(52,44,28,0.16)');
+    grad.addColorStop(1,'rgba(46,38,24,0.66)');
     g.fillStyle=grad; g.fillRect(0,0,w,h);
     drawVignette._c=c; drawVignette._cw=cw; drawVignette._ch=ch; drawVignette._dpr=canvasDpr;
   }
@@ -14347,8 +14507,8 @@ function runSelfTest(){
     const g=c.getContext('2d'); drawPropShadow(g,24,24,30);
     const p=g.getImageData(24,24+PROP_SHADOW_DY,1,1).data;
     add(p[3]>20&&Math.abs(p[0]-43)<=8&&Math.abs(p[1]-47)<=8&&Math.abs(p[2]-38)<=8,
-      'тень: под препятствием мягкий эллипс rgba(43,47,38,0.28)');
-    add(PROP_SHADOW_DY===2,'тень: смещение +2 px вниз');
+      'тень: под препятствием мягкий эллипс rgba(43,47,38,0.33)');
+    add(PROP_SHADOW_DY===3,'тень: смещение +3 px вниз');
     add(ARENA_LUMA_REF.length===10&&arenaIsDark(5)&&arenaIsDark(9)&&!arenaIsDark(4)&&!arenaIsDark(8),
       'бетон: тёмные арены 5/9 затемняются на 8%, мост 4 и завод 8 — без изменений');
   }
