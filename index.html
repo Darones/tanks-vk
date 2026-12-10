@@ -6150,6 +6150,34 @@ function hasLineOfFire(x1,y1,x2,y2){
   }
   return true;
 }
+/* Отрезок против прямоугольника (Liang–Barsky): нужен, чтобы баррикада
+   перекрывала линию огня по всей высоте/ширине, а не только центром. */
+function segmentHitsRect(x1,y1,x2,y2,rx,ry,rw,rh){
+  const dx=x2-x1, dy=y2-y1;
+  let t0=0, t1=1;
+  const p=[-dx,dx,-dy,dy], q=[x1-rx,rx+rw-x1,y1-ry,ry+rh-y1];
+  for(let i=0;i<4;i++){
+    if(p[i]===0){ if(q[i]<0)return false; continue; }
+    const r=q[i]/p[i];
+    if(p[i]<0){ if(r>t1)return false; if(r>t0)t0=r; }
+    else { if(r<t0)return false; if(r<t1)t1=r; }
+  }
+  return true;
+}
+function barricadesBlockLine(x1,y1,x2,y2,margin){
+  const m=margin||0;
+  for(const b of barricades){
+    if(!b||b.hp<=0)continue;
+    if(segmentHitsRect(x1,y1,x2,y2,b.x-b.w/2-m,b.y-b.h/2-m,b.w+2*m,b.h+2*m))return true;
+  }
+  return false;
+}
+// Чистая линия огня: стены/сталь (тайлы) и баррикады. Для пуль врага
+// баррикада — препятствие: стрелять в неё впустую состав не должен.
+function hasClearShot(x1,y1,x2,y2){
+  if(barricadesBlockLine(x1,y1,x2,y2,2))return false;
+  return hasLineOfFire(x1,y1,x2,y2);
+}
 /* Дальность обзора/огня врага привязана к кадру. Раньше было
    max(120, min(520, viewW/2)): на 360 px телефоне viewW=232.26 и sight=120,
    то есть центр врага на пределе дальности стоял на screenX=366 — за краем,
@@ -6779,7 +6807,14 @@ const TRAIN_BODY_TOP=TRAIN_BODY_BOTTOM-TRAIN_BODY_H;
 const TRAIN_TURRET_HULL=62;
 const TRAIN_CAR_OFFSET=99; // вагон с башней — слева от центра состава
 const TRAIN_TURRET_Y=TRAIN_BODY_TOP+34;
-const TRAIN_LOCO_Y=TRAIN_BODY_TOP+40;
+// Дуло пушки паровоза — на оси лобовой части котла (спрайт: ствол у края).
+const TRAIN_LOCO_Y=TRAIN_BODY_TOP+37;
+const TRAIN_LOCO_MUZZLE_X=TRAIN_HALF_LEN+4;
+// Бой с поездом: игрок в этой полосе — состав может таранить; вне её он
+// ходит вокруг игрока, чтобы башня не стояла в одной точке.
+const TRAIN_RAIL_BAND=55;
+const TRAIN_SWEEP=70;
+const TRAIN_HYSTERESIS=8;
 
 class TrainBoss{
   constructor(x,minX,maxX){
@@ -6802,7 +6837,67 @@ class TrainBoss{
     this.turretY=TRAIN_TURRET_Y;
     this.turretCd=60; this.aimTimer=0; this.locoCd=90; this.ramCd=0;
     this.hitFlash=0;
+    this.sweepDir=1;        // куда состав идёт в обход, когда таранить нечем
+    this.hasLOS=false;      // башня видит игрока в этом кадре
+    this.seekX=null;        // найденная позиция с чистой линией огня
+    this.holdTimer=0;       // короткая пауза на выстрел с найденной позиции
+    this.sweepCommit=0;     // после выстрела — манёвр, без мгновенного поиска
+    this.aimGrace=0;        // сколько кадров ещё считаем линию огня рабочей
     this.spawnTime=0; this.spawnTotal=1;
+  }
+  // Линия огня башни/пушки из конкретной точки состава. Тайлы + баррикады:
+  // за укрытием игрок неуязвим для башни, пока состав не сместится.
+  turretLOSAt(x,px,py){
+    return hasClearShot(x-TRAIN_CAR_OFFSET,TRAIN_TURRET_Y,px,py);
+  }
+  turretLOS(px,py){ return this.turretLOSAt(this.x,px,py); }
+  // Ближайшая к текущей позиция по x, откуда башня достаёт игрока: берём
+  // середину ближайшего «окна» с чистой линией огня, а не его край — иначе
+  // состав дёргается на границе укрытия.
+  findLosX(px,py){
+    const STEP=10, SPAN=400;
+    let best=null, bestD=Infinity, runStart=null, runEnd=null;
+    const flush=()=>{
+      if(runStart===null)return;
+      const c=(runStart+runEnd)/2, d=Math.abs(c-this.x);
+      if(d<bestD){ bestD=d; best=c; }
+      runStart=runEnd=null;
+    };
+    for(let off=-SPAN;off<=SPAN;off+=STEP){
+      const cx=clamp(this.x+off,this.minX,this.maxX);
+      if(this.turretLOSAt(cx,px,py)){ if(runStart===null)runStart=cx; runEnd=cx; }
+      else flush();
+    }
+    flush();
+    return best;
+  }
+  moveToX(tx,dt){
+    const dx=tx-this.x;
+    if(Math.abs(dx)<0.01)return;
+    this.dir=dx>0?1:-1;
+    this.x+=this.dir*this.speed*dt;
+    if((this.dir>0&&this.x>tx)||(this.dir<0&&this.x<tx))this.x=tx;
+  }
+  // Погоня/таран: гистерезис 8 px — в мёртвой зоне не дёргаемся, а проезжаем
+  // сквозь неё и разворачиваемся уже за игроком, поэтому состав всегда в ходу.
+  chaseX(px,dt){
+    const dx=px-this.x;
+    if(Math.abs(dx)>TRAIN_HYSTERESIS)this.dir=dx>0?1:-1;
+    this.x+=this.dir*this.speed*dt;
+  }
+  // Игрок вне колеи: ходим ±70 px вокруг его x, не останавливаясь.
+  sweepX(px,dt){
+    let lo=clamp(px-TRAIN_SWEEP,this.minX,this.maxX);
+    let hi=clamp(px+TRAIN_SWEEP,this.minX,this.maxX);
+    // У края мира полоса схлопывается: ходим по доступной стороне.
+    if(hi-lo<40){
+      if(hi>=this.maxX-1)lo=Math.max(this.minX,hi-TRAIN_SWEEP*2);
+      else hi=Math.min(this.maxX,lo+TRAIN_SWEEP*2);
+    }
+    if(this.sweepDir>0&&this.x>=hi-1)this.sweepDir=-1;
+    else if(this.sweepDir<0&&this.x<=lo+1)this.sweepDir=1;
+    this.dir=this.sweepDir;
+    this.x+=this.dir*this.speed*dt;
   }
   update(dt){
     if(!this.alive)return;
@@ -6810,16 +6905,44 @@ class TrainBoss{
     // поравняется, и не уезжает «по патрулю» от танка. Без игрока — патруль.
     const chase=players&&players[0]&&players[0].alive?players[0]:null;
     if(chase){
-      const dx=chase.x-this.x;
-      if(Math.abs(dx)>36){
-        this.dir=dx>0?1:-1;
-        this.x+=this.dir*this.speed*dt;
+      const px=chase.x, py=chase.y;
+      const onRails=Math.abs(py-TRAIN_RAIL_Y)<=TRAIN_RAIL_BAND;
+      if(onRails){
+        // Игрок на рельсах — его можно таранить: погоня важнее линии огня.
+        this.seekX=null; this.holdTimer=0; this.sweepCommit=0;
+        this.chaseX(px,dt);
+      } else {
+        // Нет линии огня (укрытие/сталь/баррикада) — ищем позицию по x, откуда
+        // башня достаёт игрока; ничего не нашли — продолжаем ходить, а не стоим.
+        const losHere=this.turretLOS(px,py);
+        this.hasLOS=losHere;
+        if(losHere){
+          // Приехали на позицию с линией огня: короткая пауза на выстрел,
+          // потом снова манёвр — иначе состав «прилипает» к укрытию.
+          if(this.seekX!==null){ this.seekX=null; this.holdTimer=40; }
+          if(this.holdTimer>0){
+            this.holdTimer-=dt;
+            if(this.holdTimer<=0)this.sweepCommit=45;
+          }
+          else this.sweepX(px,dt);
+        } else {
+          this.holdTimer=0;
+          if(this.sweepCommit>0){
+            this.sweepCommit-=dt;
+            this.sweepX(px,dt);
+          } else {
+            this.seekX=this.findLosX(px,py);
+            if(this.seekX!==null)this.moveToX(this.seekX,dt);
+            else this.sweepX(px,dt);
+          }
+        }
       }
     } else {
+      this.seekX=null; this.holdTimer=0; this.sweepCommit=0;
       this.x+=this.dir*this.speed*dt;
     }
-    if(this.x>=this.maxX){ this.x=this.maxX; this.dir=-1; }
-    else if(this.x<=this.minX){ this.x=this.minX; this.dir=1; }
+    if(this.x>=this.maxX){ this.x=this.maxX; this.dir=-1; this.sweepDir=-1; }
+    else if(this.x<=this.minX){ this.x=this.minX; this.dir=1; this.sweepDir=1; }
     // Вагон с башней закреплён за корпусом: при развороте не переезжает.
     this.turretX=this.x-TRAIN_CAR_OFFSET;
     this.turretY=TRAIN_TURRET_Y;
@@ -6841,11 +6964,21 @@ class TrainBoss{
       while(da<-Math.PI)da+=Math.PI*2;
       const maxTurn=0.055*dt;
       this.turretAngle+=clamp(da,-maxTurn,maxTurn);
-      if(this.turretCd<=0){
+      // Не палим в баррикаду/стену: очередь только при чистой линии огня.
+      // Короткая потеря линии (граница окна) не сбрасывает прицел с нуля.
+      const losNow=hasClearShot(this.turretX,this.turretY,tgt.x,tgt.y);
+      this.hasLOS=losNow;
+      if(losNow)this.aimGrace=10;
+      else this.aimGrace=Math.max(0,this.aimGrace-dt);
+      if(this.aimGrace<=0)this.aimTimer=0;
+      else if(this.turretCd<=0){
         if(this.aimTimer<=0)this.aimTimer=26;
         else {
           this.aimTimer-=dt;
-          if(this.aimTimer<=0)this.fireTurret();
+          if(this.aimTimer<=0){
+            if(losNow)this.fireTurret();
+            else this.aimTimer=6;
+          }
         }
       }
     } else if(this.aimTimer>0){
@@ -6859,9 +6992,9 @@ class TrainBoss{
     // Короткая пушка паровоза: ствол смотрит вправо вместе со спрайтом
     // (не зеркалится), поэтому цель — в узком секторе ±20° от +X.
     if(tgt&&this.locoCd<=0){
-      const fx=this.x+TRAIN_HALF_LEN-12, fy=TRAIN_LOCO_Y;
+      const fx=this.x+TRAIN_LOCO_MUZZLE_X, fy=TRAIN_LOCO_Y;
       const dx=tgt.x-fx, dy=tgt.y-fy, d=Math.hypot(dx,dy);
-      if(d>10&&d<520&&(dx/d)>0.94)this.fireLoco();
+      if(d>10&&d<520&&(dx/d)>0.94&&hasClearShot(fx,fy,tgt.x,tgt.y))this.fireLoco();
     }
   }
   fireTurret(){
@@ -6873,7 +7006,7 @@ class TrainBoss{
   }
   fireLoco(){
     const a=0;
-    enemyBullets.push(new Bullet(this.x+TRAIN_HALF_LEN-8,TRAIN_LOCO_Y,a,9,12+playingSector,'enemy',0,1,false,0,700,false));
+    enemyBullets.push(new Bullet(this.x+TRAIN_LOCO_MUZZLE_X,TRAIN_LOCO_Y,a,9,12+playingSector,'enemy',0,1,false,0,700,false));
     this.locoCd=130;
     sfxShot(2);
   }
@@ -6944,10 +7077,15 @@ class TrainBoss{
     ctx.save(); ctx.fillStyle='rgba(0,0,0,0.22)';
     ctx.beginPath(); ctx.ellipse(this.turretX+3,this.turretY+4,26,21,0,0,Math.PI*2); ctx.fill(); ctx.restore();
     if(!drawTankSprite('turret',this.turretX,this.turretY,this.turretAngle,TRAIN_TURRET_HULL))this.drawTurretFallback(this.turretX,this.turretY);
-    // Короткий ствол паровоза: всегда вправо, как и сам спрайт.
-    ctx.save(); ctx.translate(this.x+TRAIN_HALF_LEN-12,TRAIN_LOCO_Y);
-    ctx.fillStyle='#2a1a0a'; ctx.fillRect(0,-4,28,8);
-    ctx.fillStyle='#5a4a30'; ctx.fillRect(0,-4,28,2);
+    // Короткая пушка паровоза: ствол выходит из лобовой части котла и нарисован
+    // от корпуса, а не отдельной полоской в воздухе.
+    ctx.save();
+    const bY=TRAIN_LOCO_Y, bX0=this.x+TRAIN_HALF_LEN-64, bX1=this.x+TRAIN_LOCO_MUZZLE_X;
+    ctx.fillStyle='#3d332a'; ctx.fillRect(bX0,bY-7,bX1-bX0,14);      // тело ствола
+    ctx.fillStyle='#7a6a50'; ctx.fillRect(bX0,bY-7,bX1-bX0,3);       // верхний блик
+    ctx.fillStyle='#1c1813'; ctx.fillRect(bX0,bY+4,bX1-bX0,3);       // тень снизу
+    ctx.fillStyle='#12100d'; ctx.fillRect(bX1-7,bY-9,7,18);          // дульный срез
+    ctx.fillStyle='#5a4c38'; ctx.fillRect(bX1-7,bY-9,7,3);
     ctx.restore();
     if(this.hitFlash>0){
       ctx.save(); ctx.globalAlpha=0.4; ctx.fillStyle='#fff';
@@ -12924,6 +13062,27 @@ function runSelfTest(){
   players=[{x:500,y:600,alive:true,radius:18}];
   tbChase.update(120);
   add(tbChase.x<890,'бронепоезд: едет в сторону игрока (900 → '+Math.round(tbChase.x)+'), а не от него');
+  // Под рельсами и за укрытием состав не стоит: ходит вокруг игрока и ищет
+  // позицию по x, откуда башня достаёт цель (баррикада её перекрывает).
+  const bakBarTrain=barricades;
+  barricades=[];
+  loadMap('rails');
+  players=[{x:900,y:650,alive:true,radius:18,takeDamage(){}}];
+  const tbSweep=new TrainBoss(900,160,3700);
+  tbSweep.turretCd=999999; tbSweep.locoCd=999999;
+  let sweepPath=0, sweepPrev=tbSweep.x;
+  for(let k=0;k<180;k++){ tbSweep.update(1); sweepPath+=Math.abs(tbSweep.x-sweepPrev); sweepPrev=tbSweep.x; }
+  add(sweepPath>=100,'бронепоезд: под рельсами ходит вокруг игрока ('+Math.round(sweepPath)+' px за 3 с)');
+  barricades=[new Barricade(1151,375,120,120,'concrete',300)];
+  players=[{x:1250,y:650,alive:true,radius:18,takeDamage(){}}];
+  const tbSeek=new TrainBoss(1250,160,3700);
+  tbSeek.turretCd=999999; tbSeek.locoCd=999999;
+  const seekX0=tbSeek.x;
+  let seekLos=false;
+  for(let k=0;k<300;k++){ tbSeek.update(1); if(tbSeek.hasLOS)seekLos=true; }
+  add(seekLos&&Math.abs(tbSeek.x-seekX0)>=100,
+    'бронепоезд: за баррикадой смещается к линии огня ('+Math.round(Math.abs(tbSeek.x-seekX0))+' px, LOS '+seekLos+')');
+  barricades=bakBarTrain;
   players=bakPlayers;
   // ИИ: в ближней зоне танк останавливается, доворачивает корпус на игрока и
   // не «застревает» — иначе через 2 с начинает метаться и уводит ствол.
