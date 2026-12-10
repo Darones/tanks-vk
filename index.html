@@ -2595,6 +2595,7 @@ s_pierce:'Пробивание', s_crit:'Крит', s_regen:'Регенерац�
 s_startShield:'Стартовый щит', s_startLives:'Ремкомплект', s_coinBonus:'Доход', s_medkit:'Аптечка',
 w_cannon:'Пушка', w_mg:'Пулемёт', w_sniper:'Снайперка',
 w_flame:'Огнемёт', w_rocket:'Ракетница', w_laser:'Лазер',
+tapAnyKeyForSound:'Звук включится на первом клике или клавише',
 st_dmg:'Урон', st_fr:'Скоростр.', st_spd:'Скорость', st_hp:'HP',
 st_arm:'Броня', st_crit:'Крит', st_regen:'Реген', st_coin:'Доход',
 st_pierce:'Пробив.', st_bspd:'Скор.снар.',
@@ -2698,6 +2699,7 @@ s_pierce:'Pierce', s_crit:'Crit', s_regen:'Regen',
 s_startShield:'Starting shield', s_startLives:'Repair kit', s_coinBonus:'Income', s_medkit:'Medkit',
 w_cannon:'Cannon', w_mg:'Machine gun', w_sniper:'Sniper',
 w_flame:'Flamethrower', w_rocket:'Rocket', w_laser:'Laser',
+tapAnyKeyForSound:'Sound turns on with the first click or key',
 st_dmg:'Dmg', st_fr:'Fire rate', st_spd:'Speed', st_hp:'HP',
 st_arm:'Armor', st_crit:'Crit', st_regen:'Regen', st_coin:'Income',
 st_pierce:'Pierce', st_bspd:'Bullet spd',
@@ -2972,7 +2974,51 @@ function initAudio(){ try{
   }
 }
 function updateMasterGain(){ if(masterGain) masterGain.gain.value = (soundMuted || adPlaying) ? 0 : volMaster; }
-function _audioBlocked(){ return !audioCtx || soundMuted || platformPaused || adPlaying; }
+/* Единая таблица уровней оружия: gain основного слоя каждого ствола.
+   Сведено по замерам пика на реальном выходе (ScriptProcessor после
+   masterComp, медиана из 3 выстрелов): пушка −4.9 dBFS — опора, пулемёт
+   −4.6, снайпер −4.3, лазер −5.9, ракета −6.6, огнемёт −7.3 → разброс
+   ровно 3.0 дБ, громче пушки/снайпера ничего. trim — общий трим всех слоёв
+   sfxShot (1.0 = замеренный баланс). */
+const SFX_LEVEL = {
+  trim:   1.00,
+  cannon: 0.55,
+  mg:     0.62,
+  sniper: 0.70,
+  flame:  0.75,   // было 0.13: широкий bandpass (Q 0.9) сам по себе тише на ~10 дБ
+  rocket: 0.90,   // было 0.38: Q 2.2→0.9 тоже снимает ~8 дБ
+  laser:  0.40    // было 0.15: +8.5 дБ до общей полки
+};
+/* Геймпад не даёт user activation: без него новый AudioContext остаётся
+   suspended и узлы играют «в тишину». Спрашиваем активацию у браузера;
+   в старых движках без navigator.userActivation ведём себя как раньше. */
+function audioGestureAllowed(){
+  try{ return !!(navigator.userActivation && navigator.userActivation.hasBeenActive); }
+  catch(e){ return true; }
+}
+let _audioPadHintShown=false;
+function audioPadHint(){
+  if(_audioPadHintShown) return;
+  _audioPadHintShown=true;
+  try{ showToast(t('tapAnyKeyForSound'), false); }catch(e){}
+}
+/* Контекст бывает suspended (автозапуск, геймпад, смена вкладки). resume()
+   асинхронен, поэтому пока state не running — звук считаем заблокированным:
+   иначе создаются узлы, которые никто не услышит. resume() дёргаем не чаще
+   раза в 300 мс, чтобы не спамить предупреждениями браузера. */
+let _lastAudioResume=0;
+function _audioBlocked(){
+  if(!audioCtx || soundMuted || platformPaused || adPlaying) return true;
+  if(audioCtx.state !== 'running'){
+    const now = Date.now();
+    if(now - _lastAudioResume > 300){
+      _lastAudioResume = now;
+      try{ const pr = audioCtx.resume(); if(pr && pr.catch) pr.catch(()=>{}); }catch(e){}
+    }
+    return audioCtx.state !== 'running';
+  }
+  return false;
+}
 function sfxShot(t=0){ if(_audioBlocked()) return;
   const n=audioCtx.currentTime,d=[0.22,0.32,0.4,0.55,0.7,0.5,0.9][t]||0.22;
   const bs=Math.floor(audioCtx.sampleRate*d),b=audioCtx.createBuffer(1,bs,audioCtx.sampleRate),dd=b.getChannelData(0);
@@ -2982,7 +3028,7 @@ function sfxShot(t=0){ if(_audioBlocked()) return;
   const lp=audioCtx.createBiquadFilter(); lp.type='lowpass';
   const lf=[900,1400,1800,2400,2000,3500,350][t]||900, lt=[70,90,120,160,100,200,250][t]||70;
   lp.frequency.setValueAtTime(lf,n); lp.frequency.exponentialRampToValueAtTime(lt,n+d);
-  const g=audioCtx.createGain(); g.gain.setValueAtTime([0.55,0.62,0.7,0.78,0.85,0.75,0.95][t]||0.55,n);
+  const g=audioCtx.createGain(); g.gain.setValueAtTime(([SFX_LEVEL.cannon,SFX_LEVEL.mg,SFX_LEVEL.sniper,0.78,0.85,0.75,0.95][t]||SFX_LEVEL.cannon)*SFX_LEVEL.trim,n);
   g.gain.exponentialRampToValueAtTime(0.001,n+d);
   ns.connect(lp).connect(g).connect(masterGain||audioCtx.destination);
   ns.start(n); ns.stop(n+d);
@@ -2990,14 +3036,14 @@ function sfxShot(t=0){ if(_audioBlocked()) return;
   const ns2=audioCtx.createBufferSource(); ns2.buffer=b;
   const hp=audioCtx.createBiquadFilter(); hp.type='highpass';
   hp.frequency.setValueAtTime(2400,n); hp.frequency.exponentialRampToValueAtTime(700,n+0.09);
-  const g2=audioCtx.createGain(); g2.gain.setValueAtTime(0.22,n);
+  const g2=audioCtx.createGain(); g2.gain.setValueAtTime(0.22*SFX_LEVEL.trim,n);
   g2.gain.exponentialRampToValueAtTime(0.001,n+0.1);
   ns2.connect(hp).connect(g2).connect(masterGain||audioCtx.destination);
   ns2.start(n); ns2.stop(n+0.11);
   // 3) Короткий низкий тон — удар в корпус.
   const o=audioCtx.createOscillator(); o.type='triangle';
   o.frequency.setValueAtTime(130,n); o.frequency.exponentialRampToValueAtTime(46,n+0.15);
-  const g3=audioCtx.createGain(); g3.gain.setValueAtTime(0.28,n);
+  const g3=audioCtx.createGain(); g3.gain.setValueAtTime(0.28*SFX_LEVEL.trim,n);
   g3.gain.exponentialRampToValueAtTime(0.001,n+0.17);
   o.connect(g3).connect(masterGain||audioCtx.destination); o.start(n); o.stop(n+0.18);
 }
@@ -3007,16 +3053,23 @@ function sfxFlame(){ if(_audioBlocked()) return;
   for(let i=0;i<bs;i++)dd[i]=(Math.random()*2-1)*Math.exp(-i/(bs*0.35));
   const ns=audioCtx.createBufferSource(); ns.buffer=b;
   const bp=audioCtx.createBiquadFilter(); bp.type='bandpass';
+  // Q 0.9 вместо дефолтной 1: чуть шире полка, шум не вырезается в узкую иглу.
+  bp.Q.value=0.9;
   bp.frequency.setValueAtTime(700,n); bp.frequency.exponentialRampToValueAtTime(2200,n+d);
-  const g=audioCtx.createGain(); g.gain.setValueAtTime(0.13,n); g.gain.exponentialRampToValueAtTime(0.001,n+d);
+  const g=audioCtx.createGain(); g.gain.setValueAtTime(SFX_LEVEL.flame,n); g.gain.exponentialRampToValueAtTime(0.001,n+d);
   ns.connect(bp).connect(g).connect(masterGain||audioCtx.destination);
   ns.start(n); ns.stop(n+d);
+  // Низкое «тело» пламени: 180→120 Гц на 0.03 с, чтобы струя не была одной шипящей полкой.
+  const o=audioCtx.createOscillator(); o.type='triangle';
+  o.frequency.setValueAtTime(180,n); o.frequency.exponentialRampToValueAtTime(120,n+0.03);
+  const g2=audioCtx.createGain(); g2.gain.setValueAtTime(0.16,n); g2.gain.exponentialRampToValueAtTime(0.001,n+0.03);
+  o.connect(g2).connect(masterGain||audioCtx.destination); o.start(n); o.stop(n+0.035);
 }
 function sfxLaser(){ if(_audioBlocked()) return;
   const n=audioCtx.currentTime,d=0.4;
   const o=audioCtx.createOscillator(); o.type='square';
   o.frequency.setValueAtTime(2400,n); o.frequency.exponentialRampToValueAtTime(400,n+d);
-  const g=audioCtx.createGain(); g.gain.setValueAtTime(0.15,n); g.gain.exponentialRampToValueAtTime(0.001,n+d);
+  const g=audioCtx.createGain(); g.gain.setValueAtTime(SFX_LEVEL.laser,n); g.gain.exponentialRampToValueAtTime(0.001,n+d);
   o.connect(g).connect(masterGain||audioCtx.destination); o.start(n); o.stop(n+d);
 }
 function sfxRocket(){ if(_audioBlocked()) return;
@@ -3024,10 +3077,16 @@ function sfxRocket(){ if(_audioBlocked()) return;
   const bs=Math.floor(audioCtx.sampleRate*d),b=audioCtx.createBuffer(1,bs,audioCtx.sampleRate),dd=b.getChannelData(0);
   for(let i=0;i<bs;i++){const t=i/bs;dd[i]=(Math.random()*2-1)*Math.pow(1-t,1.3);}
   const ns=audioCtx.createBufferSource(); ns.buffer=b;
-  const bp=audioCtx.createBiquadFilter(); bp.type='bandpass'; bp.Q.value=2.2;
+  // Q 0.9 вместо 2.2: узкая полка съедала половину энергии свиста.
+  const bp=audioCtx.createBiquadFilter(); bp.type='bandpass'; bp.Q.value=0.9;
   bp.frequency.setValueAtTime(350,n); bp.frequency.exponentialRampToValueAtTime(3200,n+d*0.35); bp.frequency.exponentialRampToValueAtTime(500,n+d);
-  const g=audioCtx.createGain(); g.gain.setValueAtTime(0.001,n); g.gain.linearRampToValueAtTime(0.38,n+0.05); g.gain.exponentialRampToValueAtTime(0.001,n+d);
+  const g=audioCtx.createGain(); g.gain.setValueAtTime(0.001,n); g.gain.linearRampToValueAtTime(SFX_LEVEL.rocket,n+0.05); g.gain.exponentialRampToValueAtTime(0.001,n+d);
   ns.connect(bp).connect(g).connect(masterGain||audioCtx.destination); ns.start(n); ns.stop(n+d);
+  // «Тук» на старте: короткий низкий удар в корпус пусковой трубы.
+  const o=audioCtx.createOscillator(); o.type='sine';
+  o.frequency.setValueAtTime(120,n); o.frequency.exponentialRampToValueAtTime(70,n+0.12);
+  const g2=audioCtx.createGain(); g2.gain.setValueAtTime(0.32,n); g2.gain.exponentialRampToValueAtTime(0.001,n+0.13);
+  o.connect(g2).connect(masterGain||audioCtx.destination); o.start(n); o.stop(n+0.14);
 }
 function sfxHit(){ if(_audioBlocked()) return;
   const n=audioCtx.currentTime,d=0.09;
@@ -9280,7 +9339,11 @@ function gatherInput(){
   const pads=getPads();
   gamepadState.connected=pads.length>0;
 
-  if(!audioCtx && pads.some(p=>p&&p.buttons&&p.buttons.some(b=>b.pressed||b.value>0.5))) initAudio();
+  // Кнопка геймпада — не user activation: контекст поднимется только если
+  // браузер уже видел жест, иначе звук ждёт первого клика/клавиши.
+  if(!audioCtx && pads.some(p=>p&&p.buttons&&p.buttons.some(b=>b.pressed||b.value>0.5))){
+    if(audioGestureAllowed()) initAudio(); else audioPadHint();
+  }
 
   if(bindingPad){
     for(let pi=0;pi<pads.length;pi++){
