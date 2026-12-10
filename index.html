@@ -1888,6 +1888,73 @@ body.overlay-open #notifColumn{display:none!important}
   box-shadow:0 2px 8px rgba(20,24,18,.35);pointer-events:none}
 #shopPanel.scroll-more #shopMoreHint{display:block}
 </style>
+<style>
+/* ================= FIX R3: ландшафт 640–1440 =================
+   Правки по критику r2: скрим под панелями, корзина только в бою,
+   попап звука левее кнопок, крупные слоты и «BOSS» с плашкой. */
+
+/* 1. Общий скрим под настройками/достижениями/ежедневкой. Лежит выше карты
+   (z 100) и ниже панелей (z 600), поэтому клик мимо панели гасится здесь,
+   а не проваливается в кнопки под ним. */
+#panelScrim{position:fixed;inset:0;z-index:590;background:rgba(20,24,18,.48);
+  display:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+#panelScrim.show{display:block}
+
+/* 2. Корзина магазина нужна только в бою: на карте есть свой «Магазин». */
+body.map-open #shopOpenBtn{display:none!important}
+
+/* 3. Попап звука открывается левее ряда кнопок (право: 166 px, на широком —
+   216 px: там music/menu сдвинуты и увеличены ×1.35). На узком экране места
+   слева нет — там попап идёт вниз, под кнопки, с зазором 14 px. */
+body.spike-hud #volumePopup{right:216px!important}
+@media (max-width:520px){
+  #volumePopup{right:12px!important;top:74px!important;max-width:calc(100vw - 24px)}
+}
+
+/* 4. Нажатие слотов: body.spike-hud #shopOpenBtn (1,1,1) перебивал
+   #shopOpenBtn:active — возвращаем просадку явно; слотам даём hover/active.
+   :active идёт после :hover, иначе при нажатой кнопке побеждает hover. */
+body.spike-hud #shopOpenBtn:active{transform:scale(1.28) translateY(2px);top:20px}
+@media (hover:hover) and (pointer:fine){
+  button.wslot:not(.locked):hover{transform:translateY(-1px);filter:brightness(1.04)}
+}
+button.wslot:not(.locked):active{transform:translateY(2px) scale(.93);filter:brightness(.97)}
+
+/* 5. Слоты на широком экране: 42 → 54 px, иконка 28, хоткей 13. */
+body.spike-hud .wslot{width:54px;height:54px}
+body.spike-hud .wslot .ico{width:28px;height:28px}
+body.spike-hud .wslot .hotkey{font-size:13px;line-height:17px}
+
+/* 6. Магазин: колонка карточки ≥210 px, имя переносится по словам,
+   а не «Скорос/ть» (на 1440 было 73 px под overflow-wrap:anywhere). */
+@media (min-width:1000px){
+  .shopCards{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+  .shopCards .shop-card,.shopCards .shop-card:nth-child(4){grid-column:auto}
+  .shop-card .shop-card-name{font-size:14px}
+}
+.shop-card .shop-card-name{overflow-wrap:break-word;hyphens:auto}
+
+/* 7. «БОСС» в бою: белый по песку давал 1.36:1. Бумажная плашка + ржавый
+   оттенок (--rust-ink по --paper ≈ 6.4:1). */
+#bossWarning{color:var(--rust-ink);background:var(--paper);
+  border:2px solid var(--paper-dark);border-radius:12px;padding:6px 22px;
+  box-shadow:0 6px 18px rgba(20,24,18,.30);text-shadow:none}
+
+/* 8. HUD на 640/915: шаг 1.1 (11 → 12 px). Портрет <600 px не трогаем. */
+@media (pointer:coarse) and (hover:none) and (min-width:600px){
+  #ui{font-size:12px!important}
+  #ui>div>span{font-size:12px!important}
+}
+
+/* 9. Мобильный ландшафт: способности — в правом нижнем углу, под «Огнём»
+   (рисует canvas, позиции из mobileAbilityCenters). «Огонь» и ряд кружков
+   поднимаются на safe-area вместе, поэтому зазор 36 px не меняется. */
+:root{--sab:env(safe-area-inset-bottom,0px)}
+#fireBtn{bottom:calc(96px + var(--sab))!important}
+@media (max-width:380px){
+  #fireBtn{bottom:calc(88px + var(--sab))!important}
+}
+</style>
 
 <div id="gameContainer">
 <canvas id="gameCanvas" width="1000" height="700" tabindex="0"></canvas>
@@ -1914,7 +1981,7 @@ body.overlay-open #notifColumn{display:none!important}
 </div>
 <button id="menuBtn" title="Меню"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <button id="musicBtn"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M11 5l7-2v11"/><circle cx="8" cy="17" r="3"/><circle cx="18" cy="14" r="3"/></svg></button>
-<div id="volumePopup" style="display:none; position:absolute; right:62px; top:65px; width:260px; z-index:250; flex-direction:column; gap:10px;">
+<div id="volumePopup" style="display:none; position:absolute; right:166px; top:12px; width:260px; max-height:calc(100dvh - 24px); overflow-y:auto; z-index:250; flex-direction:column; gap:10px;">
   <div class="volTitle">
     <span>Звук</span>
     <button id="closeVolumePopup" aria-label="Закрыть"><svg class="ico viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
@@ -2024,6 +2091,8 @@ body.overlay-open #notifColumn{display:none!important}
 <button id="restartBtn" data-i18n="toMenuBtn">В меню</button>
 </div>
 </div>
+
+<div id="panelScrim" aria-hidden="true"></div>
 
 <div id="achievementPanel">
 <button id="achCloseX" aria-label="Закрыть" data-sfx="cancel"><svg class="ico" viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
@@ -7102,7 +7171,26 @@ class EnemyTank{
     if(this.isBoss){ const sy=bossBarY-26; ctx.fillStyle='#e8b100'; ctx.beginPath(); ctx.moveTo(this.x-11,sy); ctx.lineTo(this.x-7,sy-9); ctx.lineTo(this.x,sy-1); ctx.lineTo(this.x+7,sy-9); ctx.lineTo(this.x+11,sy); ctx.closePath(); ctx.fill(); }
     const hpPct=this.hp/this.maxHp; const bw=this.isBoss?150:34, bh=this.isBoss?12:8;
     drawBarKit(this.x-bw/2,bossBarY,bw,bh,hpPct,hpBarColor(hpPct,true));
-    if(this.isBoss){ ctx.fillStyle='#fff'; ctx.font='bold 12px Arial'; ctx.textAlign='center'; ctx.fillText('BOSS',this.x,bossBarY-10); }
+    if(this.isBoss){
+      /* «BOSS» на песке белым давал 1.36:1. Плашка чернильная, текст бумажный
+         (≈11:1), рамка бумажная — читается и на светлом, и на тёмном фоне. */
+      ctx.save();
+      ctx.font='bold 12px Arial'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      const _lt='BOSS', _tw=ctx.measureText(_lt).width;
+      const _pw=Math.ceil(_tw)+14, _ph=15;
+      const _px=this.x-_pw/2, _py=bossBarY-10-_ph/2;
+      ctx.fillStyle='rgba(43,47,38,.92)';
+      ctx.beginPath();
+      if(ctx.roundRect) ctx.roundRect(_px,_py,_pw,_ph,3); else ctx.rect(_px,_py,_pw,_ph);
+      ctx.fill();
+      ctx.strokeStyle='rgba(245,239,224,.6)'; ctx.lineWidth=1;
+      ctx.beginPath();
+      if(ctx.roundRect) ctx.roundRect(_px+0.5,_py+0.5,_pw-1,_ph-1,3); else ctx.rect(_px+0.5,_py+0.5,_pw-1,_ph-1);
+      ctx.stroke();
+      ctx.fillStyle='#F5EFE0';
+      ctx.fillText(_lt,this.x,bossBarY-10);
+      ctx.restore();
+    }
     if(this.frozen>0){ ctx.strokeStyle='rgba(120,200,255,0.9)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(this.x,this.y,this.radius+4,0,Math.PI*2); ctx.stroke(); }
     // ?debug: круг хитбокса у обычных врагов; у босса — OBB корпуса спрайта
     // (нос/корма/борта), чтобы видеть, что коллизия совпадает с картинкой.
@@ -8718,7 +8806,7 @@ function updateShopOpenBtnVisibility(){
   const btn=document.getElementById('shopOpenBtn');
   if(!btn) return;
   if(!gameRunning){ btn.style.display='none'; return; }
-  const visible = gameRunning && !shopOpen && !levelCompleteOpen && !adPlaying;
+  const visible = gameRunning && !shopOpen && !levelCompleteOpen && !adPlaying && !mapOpen();
   btn.style.display = visible ? 'flex' : 'none';
 }
 function updateWeaponBar(){
@@ -8892,12 +8980,41 @@ function flushDeferredNotifs(){
   ach.forEach(msg=>{ if(msg)showToast(msg,true,'ach'); });
 }
 function setupOverlayObserver(){
-  const obs=new MutationObserver(()=>syncOverlayChrome());
+  const obs=new MutationObserver(()=>{ syncOverlayChrome(); syncPanelScrim(); });
   MODAL_LAYER_IDS.concat(MODAL_LAYER_CLASS).forEach(id=>{
     const el=document.getElementById(id);
     if(el)obs.observe(el,{attributes:true,attributeFilter:['style','class']});
   });
   syncOverlayChrome();
+  setupPanelScrim();
+}
+/* Слои панелей настроек/достижений/ежедневки: общий затемняющий скрим ловит
+   клики мимо панели. Без него тап (8,340) на 640 закрывал настройки и попадал
+   в «Купить монеты» под ними. */
+function scrimOpenPanel(){
+  for(const id of ['settingsPanel','achievementPanel','dailyPanel']){
+    const el=document.getElementById(id);
+    if(el&&getComputedStyle(el).display!=='none')return id;
+  }
+  return null;
+}
+function syncPanelScrim(){
+  const scrim=document.getElementById('panelScrim');
+  if(!scrim)return;
+  const open=!!scrimOpenPanel();
+  scrim.classList.toggle('show',open);
+  scrim.setAttribute('aria-hidden',open?'false':'true');
+}
+function setupPanelScrim(){
+  const scrim=document.getElementById('panelScrim');
+  if(!scrim)return;
+  scrim.addEventListener('click',e=>{
+    const id=scrimOpenPanel();
+    if(!id)return;
+    e.preventDefault(); e.stopPropagation();
+    closePanel(id);
+  });
+  syncPanelScrim();
 }
 function pushNotifCard(card, ttl){
   if(modalLayerOpen()){
@@ -9469,7 +9586,7 @@ function achIconIndex(id){
   return i<0?0:i+1;
 }
 function achIconSrc(id){ return 'assets/art/icons/ach-'+achIconIndex(id)+'.png'; }
-function openAchievements(){ UI.achievementPanel.style.display='flex'; renderAchievements(); }
+function openAchievements(){ UI.achievementPanel.style.display='flex'; renderAchievements(); syncPanelScrim(); }
 function renderAchievements(){
   let html='';
   for(const ach of ACHIEVEMENTS){
@@ -9493,6 +9610,7 @@ function closePanel(id){
   el.style.display='none';
   gamepadCooldown = Math.max(gamepadCooldown, 15);
   if(wasOpen)armModalCloseGuard('panel:'+id);
+  syncPanelScrim();
 }
 function showToast(msg, ok, kind){
   // Достижения на экранах итога/победы/магазина не перекрывают панель:
@@ -9534,7 +9652,7 @@ function padAlreadyUsed(who,act,index){
   }
   return false;
 }
-function openSettings(){ UI.settingsPanel.style.display='flex'; switchSettingsTab('controls'); renderControls(); updateVolumeSliders(); }
+function openSettings(){ UI.settingsPanel.style.display='flex'; switchSettingsTab('controls'); renderControls(); updateVolumeSliders(); syncPanelScrim(); }
 function switchSettingsTab(tab){
   currentSettingsTab=tab;
   UI.settingsPanel.querySelectorAll('.set-tabs .tab').forEach(t=>t.classList.toggle('active',t.dataset.stab===tab));
@@ -9595,7 +9713,7 @@ function updateDailyGate(){
   if(hub&&hub.id==='cmHub')hub.classList.toggle('has-daily',sector>=3);
   updateDailyBtn();
 }
-function openDaily(){ normalizeDaily(); resetLiveInput(); UI.dailyPanel.style.setProperty('display','flex','important'); renderDaily(); updateDailyClaimBtn(); updateMetaCoinsDisplay(); }
+function openDaily(){ normalizeDaily(); resetLiveInput(); UI.dailyPanel.style.setProperty('display','flex','important'); renderDaily(); updateDailyClaimBtn(); updateMetaCoinsDisplay(); syncPanelScrim(); }
 function claimDaily(){
   if(!canClaimDaily())return;
   if(progressLoaded !== true && !ensureSaveBeforeWalletAction()){ showToast(t('loadWait'),false); return; }
@@ -10574,17 +10692,35 @@ const MOBILE_STICK_RADIUS=52, MOBILE_STICK_DEADZONE=15;
 let mobileMoveTouch=null, mobileFireTouch=null, mobileEdgeVibrated=false, mobileFireAlpha=0;
 let MOBILE_MOVE_CENTER={x:0,y:0};
 let MOBILE_FIRE_CENTER={x:0,y:0};
+/* Ландшафт: две способности — кружки 48 px в правом нижнем углу, под «Огнём»,
+   в ряд с видимым зазором 16 px. Тач-зона R+2 = 26 (52 < 64) — не пересекаются. */
+const MOBILE_ABILITY_D=48, MOBILE_ABILITY_GAP=16, MOBILE_ABILITY_EDGE=12;
+/* env(safe-area-inset-bottom) из CSS-переменной --sab: отступ способностей и
+   «Огня» растёт вместе, зазор между ними не меняется. */
+let _sabPx=-1;
+function safeBottomInset(){
+  if(_sabPx>=0)return _sabPx;
+  let v=0;
+  try{ v=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab'))||0; }catch(e){ v=0; }
+  _sabPx=isFinite(v)?Math.max(0,Math.min(48,v)):0;
+  return _sabPx;
+}
+function mobileAbilityDiameter(){
+  return (overlayW>overlayH)?MOBILE_ABILITY_D:abilityBtnDiameter(overlayW);
+}
 function updateMobileCenters(){
   // Поле заполняет весь экран: джойстик слева, «Огонь» — справа снизу
-  // (как CSS #fireBtn: 84/76 px, отступ 18 справа и 96/88 снизу).
+  // (как CSS #fireBtn: 84/76 px, отступ 18 справа и 96/88 снизу + safe-area).
+  const sab=safeBottomInset();
   const stickX=Math.max(70,Math.min(96,overlayW*0.20));
   MOBILE_MOVE_CENTER={x:stickX,y:overlayH-110};
   const bw=overlayW<=380?76:84;
-  const bottom=overlayW<=380?88:96;
+  const bottom=(overlayW<=380?88:96)+sab;
   MOBILE_FIRE_CENTER={x:overlayW-18-bw/2,y:overlayH-bottom-bw/2};
 }
 function resizeOverlay(){
   const dpr=window.devicePixelRatio||1;
+  _sabPx=-1;
   uiOverlay.style.width=window.innerWidth+'px';
   uiOverlay.style.height=window.innerHeight+'px';
   overlayW=window.innerWidth;
@@ -10595,13 +10731,16 @@ function resizeOverlay(){
   updateMobileCenters();
 }
 const MOBILE_WEAPONS=[
-  {id:'cannon',side:'left',y:25},
-  {id:'mg',side:'left',y:55},
-  {id:'sniper',side:'left',y:85},
-  {id:'flame',side:'right',y:25},
-  {id:'rocket',side:'right',y:55},
-  {id:'laser',side:'right',y:85}
+  {id:'cannon',side:'left',y:28},
+  {id:'mg',side:'left',y:80},
+  {id:'sniper',side:'left',y:132},
+  {id:'flame',side:'right',y:28},
+  {id:'rocket',side:'right',y:80},
+  {id:'laser',side:'right',y:132}
 ];
+/* Плитка 40 px, тач-зона 48 px, шаг 52 px: хит-зоны соседей не пересекаются
+   (было 22 px и шаг 30 → наложение 14 px, визуал мельче 24 px). */
+const MOBILE_WEAPON_SLOT=40, MOBILE_WEAPON_HIT=24;
 function screenToCanvas(touch){
   const r=canvas.getBoundingClientRect();
   return {x:touch.clientX-r.left,y:touch.clientY-r.top};
@@ -10621,11 +10760,11 @@ function mobileSetMove(pt){
   if(len>80&&!mobileEdgeVibrated){ mobileVibrate(5); mobileEdgeVibrated=true; }
 }
 function mobileAbilityCenters(){
-  // Кнопки способностей 64 px (≤380 — 60 px). В портрете — столбиком справа
-  // над «Огнём»; в горизонтали (640×360) столбик не помещается между верхними
-  // кнопками и «Огнём», поэтому там две кнопки в ряд над «Огнём».
-  // Всю колонку поднимаем на ABOVE_HUD: нижняя кнопка не ложится на HUD-пилюлю
-  // и не закрывает монеты (дефект 5).
+  // Портрет: способности 64 px (≤380 — 60) столбиком справа над «Огнём»,
+  // ABOVE_HUD не даёт нижней лечь на HUD-пилюлю.
+  // Ландшафт (640×360, 915×412): два кружка 48 px в правом нижнем углу, ПОД
+  // «Огнём», в ряд с видимым зазором 16 px — «Огонь» остаётся наверху и не
+  // перекрывается; край экрана и safe-area учтены.
   const ABOVE_HUD=20;
   const cx=MOBILE_FIRE_CENTER.x, cy=MOBILE_FIRE_CENTER.y;
   const R=abilityBtnDiameter(overlayW)/2;
@@ -10633,17 +10772,19 @@ function mobileAbilityCenters(){
   const gap=8;
   const landscape=overlayW>overlayH;
   if(landscape){
-    const y=cy-fireR-gap-R-ABOVE_HUD;
-    const dx=R*2+gap;
+    const D=mobileAbilityDiameter(), rad=D/2, sab=safeBottomInset();
+    const y=overlayH-MOBILE_ABILITY_EDGE-sab-rad;
+    const rightX=overlayW-MOBILE_ABILITY_EDGE-rad;
+    const leftX=rightX-D-MOBILE_ABILITY_GAP;
     const both=!!abilitySlots()[0]&&!!abilitySlots()[1];
-    return [{x:both?cx-dx:cx,y},{x:cx,y}];
+    return both?[{x:leftX,y},{x:rightX,y}]:[{x:rightX,y}];
   }
   const y1=cy-fireR-gap-R-ABOVE_HUD;
   return [{x:cx,y:y1},{x:cx,y:y1-(R*2+gap)}];
 }
 function mobileAbilityHit(pt){
   const centers=mobileAbilityCenters(), slots=abilitySlots();
-  const R=abilityBtnDiameter(overlayW)/2;
+  const R=mobileAbilityDiameter()/2;
   for(let i=0;i<2;i++){
     if(!slots[i])continue;
     if(Math.hypot(pt.x-centers[i].x,pt.y-centers[i].y)<=R+2)return i;
@@ -10658,10 +10799,9 @@ function mobileFire(){
 }
 function mobileWeaponTap(pt){
   if(!gameRunning||shopOpen)return;
-  /* Тач-зона 44×44 (было ±15 = 30×30): по заблокированному оружию тоже
-     нужен отклик. Соседние плитки стоят через 30 px, поэтому берём
-     ближайшую, а не первую попавшуюся. */
-  const HIT=22;
+  /* Тач-зона 48×48 (было 44×44 при шаге 30 → зоны перекрывались на 14 px).
+     Шаг колонки 52 px, поэтому ближайший слот — единственный. */
+  const HIT=MOBILE_WEAPON_HIT;
   let best=-1,bestD=Infinity;
   for(let i=0;i<MOBILE_WEAPONS.length;i++){
     const w=MOBILE_WEAPONS[i];
@@ -10780,14 +10920,14 @@ function drawMobileUI(){
   drawMobileStick(MOBILE_MOVE_CENTER,{x:MOBILE_MOVE_CENTER.x+(mobileMoveTouch===null?0:mdx),y:MOBILE_MOVE_CENTER.y+(mobileMoveTouch===null?0:mdy)});
   // Кнопка «Огонь» — настоящий DOM-элемент #fireBtn (position:fixed), поэтому
   // на канвасе её больше не рисуем: иначе было бы два круга.
-  uiCtx.font='bold 12px Arial'; uiCtx.textAlign='center'; uiCtx.textBaseline='middle';
+  uiCtx.font='bold 14px Arial'; uiCtx.textAlign='center'; uiCtx.textBaseline='middle';
   for(let i=0;i<MOBILE_WEAPONS.length;i++){
     const w=MOBILE_WEAPONS[i],owned=!!unlockedWeapons[w.id],selected=currentWeaponIds[0]===w.id;
     uiCtx.fillStyle=selected?'#C0553A':owned?'rgba(232,220,192,0.95)':'rgba(214,206,188,0.72)';
     uiCtx.strokeStyle=selected?'#2B2F26':owned?'#2B2F26':'rgba(107,100,80,0.55)'; uiCtx.lineWidth=2;
-    const wx=(w.side==='left')?32:overlayW-32;
-    uiCtx.beginPath(); uiCtx.roundRect(wx-11,w.y-11,22,22,4); uiCtx.fill(); uiCtx.stroke();
-    if(selected){ uiCtx.strokeStyle='rgba(224,184,0,0.95)'; uiCtx.lineWidth=2; uiCtx.beginPath(); uiCtx.roundRect(wx-8,w.y-8,16,16,3); uiCtx.stroke(); }
+    const wx=(w.side==='left')?32:overlayW-32, hs=MOBILE_WEAPON_SLOT/2;
+    uiCtx.beginPath(); uiCtx.roundRect(wx-hs,w.y-hs,MOBILE_WEAPON_SLOT,MOBILE_WEAPON_SLOT,6); uiCtx.fill(); uiCtx.stroke();
+    if(selected){ uiCtx.strokeStyle='rgba(224,184,0,0.95)'; uiCtx.lineWidth=2; uiCtx.beginPath(); uiCtx.roundRect(wx-hs+4,w.y-hs+4,MOBILE_WEAPON_SLOT-8,MOBILE_WEAPON_SLOT-8,4); uiCtx.stroke(); }
     /* Заблокировано: плитка остаётся светлой, но цифра читается (было .55 → 1.6:1). */
     uiCtx.globalAlpha=owned?1:0.86; uiCtx.fillStyle=selected?'#F5EFE0':'#2B2F26'; uiCtx.fillText(String(i+1),wx,w.y); uiCtx.globalAlpha=1;
   }
@@ -13271,7 +13411,7 @@ function runSelfTest(){
   add(coins===bakAb.coins,'selftest: состояние восстановлено после проверки покупки');
 
   // 7б. Магазин 2.0: один экран, 5 карточек, 5 шкал, покупка и арсенал.
-  const bakShop={coins, damage:skillTree.damage, weapons:{...unlockedWeapons}, sector, stars:{...stars}, achievements:{...achievements}, purchased:{...(save.purchasedWeapons||{})}};
+  const bakShop={coins, damage:skillTree.damage, weapons:{...unlockedWeapons}, weaponIds:[...currentWeaponIds], sector, stars:{...stars}, achievements:{...achievements}, purchased:{...(save.purchasedWeapons||{})}};
   coins=99999; skillTree.damage=0; unlockedWeapons={cannon:true}; achievements.w1=true;
   renderShop();
   const shopCards=Array.from(document.querySelectorAll('#shopCards .shop-card'));
@@ -13322,6 +13462,10 @@ function runSelfTest(){
   window.__weaponVotes=false;
   // восстановление
   coins=bakShop.coins; skillTree.damage=bakShop.damage; unlockedWeapons={...bakShop.weapons};
+  /* Купленная в тесте пушка встаёт в слот (это проверяется выше) — возвращаем
+     исходное оружие, иначе saveAll() сохранит чужое и следующий прогон
+     selftest начнёт с пулемёта (груз перестаёт ломаться с двух выстрелов). */
+  currentWeaponIds=[...bakShop.weaponIds];
   sector=bakShop.sector; stars={...bakShop.stars}; achievements={...bakShop.achievements}; save.purchasedWeapons={...bakShop.purchased};
   renderShop(); saveAll();
   add(coins===bakShop.coins&&skillTree.damage===bakShop.damage,'магазин: состояние восстановлено после проверки');
@@ -14650,23 +14794,37 @@ function runSelfTest(){
     UI.shopPanel.style.display=bakShopDisp;
     add(nameOk,'магазин: названия карточек не под бейджем «+»'+(nameInfo?' ('+nameInfo+')':''));
 
-    // 17д. Способности не пересекают HUD на 360, 412 и 640×360.
+    // 17д. Способности не пересекают HUD и «Огонь» на 360, 412, 640×360 и 915×412;
+    // в ландшафте — две кнопки в ряд в правом нижнем углу с зазором ≥16 px.
     const bakSlots=JSON.parse(JSON.stringify(save.abilities&&save.abilities.slots||[null,null]));
     save.abilities=save.abilities||{owned:[],slots:[null,null]}; save.abilities.slots=['dash','shield'];
     const hudR=document.getElementById('ui').getBoundingClientRect();
-    const abR=abilityBtnDiameter(overlayW)/2;
-    const curClear=mobileAbilityCenters().every(c=>c.y+abR<=hudR.top-2);
-    const bakW=overlayW, bakH=overlayH, bakFire={...MOBILE_FIRE_CENTER};
-    let fit=true;
-    for(const [vw,vh] of [[360,640],[412,915],[640,360]]){
+    const hudW=hudR.width>0?hudR.width:250, hudH=hudR.height>0?hudR.height:30;
+    const bakW=overlayW, bakH=overlayH, bakFire={...MOBILE_FIRE_CENTER}, bakSab=_sabPx;
+    _sabPx=0;
+    const circRect=(cx,cy,r,rc)=>cx+r>rc.left&&cx-r<rc.right&&cy+r>rc.top&&cy-r<rc.bottom;
+    let fit=true, landGap=0, fitInfo='';
+    for(const [vw,vh] of [[360,640],[412,915],[640,360],[915,412]]){
       overlayW=vw; overlayH=vh;
       const bw=vw<=380?76:84, bottom=vw<=380?88:96;
       MOBILE_FIRE_CENTER={x:vw-18-bw/2,y:vh-bottom-bw/2};
-      const r=abilityBtnDiameter(vw)/2, hudTop=vh-8-34;
-      if(!mobileAbilityCenters().every(c=>c.y+r<=hudTop-2))fit=false;
+      const r=mobileAbilityDiameter()/2, cs=mobileAbilityCenters();
+      const hud={left:vw/2-hudW/2,right:vw/2+hudW/2,top:vh-8-hudH,bottom:vh-8};
+      const fire={left:MOBILE_FIRE_CENTER.x-bw/2,right:MOBILE_FIRE_CENTER.x+bw/2,
+                  top:MOBILE_FIRE_CENTER.y-bw/2,bottom:MOBILE_FIRE_CENTER.y+bw/2};
+      for(const c of cs){
+        if(circRect(c.x,c.y,r,hud)||circRect(c.x,c.y,r,fire)||
+           c.x-r<0||c.x+r>vw||c.y-r<0||c.y+r>vh)fit=false;
+      }
+      if(vw>vh&&cs.length===2){
+        const g=Math.abs(cs[0].x-cs[1].x)-2*r;
+        if(!landGap||g<landGap)landGap=g;
+        if(g<16)fit=false;
+        fitInfo=vw+'×'+vh+': d='+(r*2)+' зазор='+g.toFixed(0)+' y='+Math.round(cs[0].y);
+      }
     }
-    overlayW=bakW; overlayH=bakH; MOBILE_FIRE_CENTER=bakFire; save.abilities.slots=bakSlots;
-    add(curClear&&fit,'способности: кнопки выше HUD на 360, 412 и 640×360');
+    overlayW=bakW; overlayH=bakH; MOBILE_FIRE_CENTER=bakFire; _sabPx=bakSab; save.abilities.slots=bakSlots;
+    add(fit&&landGap>=16,'способности: вне HUD и «Огня», в ландшафте ряд с зазором '+landGap.toFixed(0)+' px ('+fitInfo+')');
     const abBar=document.getElementById('abilityBar');
     const abBottom=abBar?parseFloat(getComputedStyle(abBar).bottom)||0:0;
     add(abBottom>=hudR.height+8,'способности: DOM-бар поднят над HUD (bottom '+abBottom+' ≥ '+(hudR.height+8).toFixed(0)+')');
