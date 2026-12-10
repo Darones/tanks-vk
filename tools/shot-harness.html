@@ -1771,9 +1771,10 @@
           return waitGameMs(300);
         })
         .then(function(){
-          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({bossR:enemies[0].radius,normW:spriteBodyWidth("medium",ENEMY_TIERS[0].radius*2.7)*ENEMY_DRAW_SCALE,ratio:enemies[0].radius/(spriteBodyWidth("medium",ENEMY_TIERS[0].radius*2.7)*ENEMY_DRAW_SCALE/2)})'));
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({bossR:enemies[0].radius,normW:spriteBodyWidth("medium",ENEMY_TIERS[0].radius*2.7)*ENEMY_DRAW_SCALE,ratio:enemies[0].radius/(spriteBodyWidth("medium",ENEMY_TIERS[0].radius*2.7)*ENEMY_DRAW_SCALE/2),obb:enemies[0].bossObb,nose:enemyHitTest(enemies[0],enemies[0].x,enemies[0].y+enemies[0].bossObb.front-1,0),past:enemyHitTest(enemies[0],enemies[0].x,enemies[0].y+enemies[0].bossObb.front+8,0)})'));
           hlog('bossscale ' + JSON.stringify(s));
-          if(Math.abs(s.ratio-2) > 0.05) throw new Error('boss radius not 2x normal half-width: ' + JSON.stringify(s));
+          if(Math.abs(s.ratio-1.5) > 0.05) throw new Error('boss body not 1.5x normal width: ' + JSON.stringify(s));
+          if(!s.nose || s.past) throw new Error('boss OBB nose test wrong: ' + JSON.stringify(s));
         });
     },
     // Э13: бронепоезд на рельсах арены (кадр для 360 и 1440).
