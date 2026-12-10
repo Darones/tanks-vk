@@ -6419,19 +6419,21 @@ function hasClearShot(x1,y1,x2,y2){
   if(barricadesBlockLine(x1,y1,x2,y2,2))return false;
   return hasLineOfFire(x1,y1,x2,y2);
 }
-/* Дальность обзора/огня врага привязана к кадру. Раньше было
-   max(120, min(520, viewW/2)): на 360 px телефоне viewW=232.26 и sight=120,
-   то есть центр врага на пределе дальности стоял на screenX=366 — за краем,
-   видно 36% корпуса. Теперь половина кадра минус AI_SIGHT_PAD (24 ≈ радиус
-   корпуса + запас): на 360 это 92 px (screenX≈323 при ширине 360),
-   на 1440 — 483 px (было 507 и корпус торчал за край). */
+/* Дальность обзора/огня врага привязана к кадру. Сначала считали по одной
+   ширине (min(520, viewW/2−24)): в ландшафте по вертикали кадр уже, и враг
+   сверху/снизу стрелял из-за края (на 640×360 sight был 201 px при видимой
+   половине кадра 127). Теперь берём МЕНЬШУЮ половину кадра минус AI_SIGHT_PAD
+   (24 ≈ радиус корпуса + запас): 640×360 → 103, 915×412 → 109, 1280×720 и
+   1440×810 → 176 px. Центр врага на пределе дальности вместе с корпусом
+   остаётся в кадре по обеим осям. */
 const AI_SIGHT_PAD=24;
 // Погоня: 1.6× мало для обычного танка (0.52 px/кадр → 50 px/с при 60 px/с
 // у игрока), поэтому на дальней дистанции держим ещё и пол 1.08 px/кадр
 // (65 px/с) — враг догоняет убегающего, но в ближней зоне стоит и стреляет.
 const AI_CHASE_BOOST=1.6, AI_CHASE_MIN_SPEED=1.08;
 function enemySightRange(){
-  return Math.max(90,Math.min(520,viewW()*0.5-AI_SIGHT_PAD));
+  // min(viewW,viewH): в ландшафте ограничивает высота, в портрете — ширина.
+  return Math.max(90,Math.min(520,Math.min(viewW(),viewH())*0.5-AI_SIGHT_PAD));
 }
 // ПТ-САУ бьёт на 90 px дальше обычного, но не больше 760.
 function enemyWeaponRange(isPT){
@@ -6659,11 +6661,11 @@ class EnemyTank{
     }
     if(!cl){ return; }
     // Дальность боя привязана к обзору камеры: на телефоне враг не стреляет
-    // из-за края экрана, на ПК держит 520 px. Обычный танк подходит на 280,
+    // из-за края экрана, на ПК держит до 520 px. Обычный танк подходит на 280,
     // тяжёлый — на 320, ПТ стреляет на 90 px дальше обычного (~600 на ПК).
-    // viewW() — ширина всего видимого мира, берём половину минус 24 px
-    // (радиус корпуса + запас): центр врага на пределе дальности стоит внутри
-    // кадра целиком, а не на 36% за краем.
+    // enemySightRange() — меньшая половина кадра минус 24 px (радиус корпуса
+    // + запас): в ландшафте по вертикали видно меньше мира, чем по ширине,
+    // поэтому учитываем и viewH, иначе враг сверху/снизу бьёт из-за края.
     const sight=enemySightRange();
     const weaponRange=enemyWeaponRange(this.isPT);
     const preferredRange=Math.max(55,Math.min(
@@ -13621,11 +13623,14 @@ function runSelfTest(){
   const bakHitLevel=level, bakHitRnd=Math.random;
   try{
     tiles=[]; for(let j=0;j<ROWS;j++){ const row=[]; for(let i=0;i<COLS;i++)row.push(TILE.EMPTY); tiles.push(row); }
-    barricades=[]; canvasCssW=1440; canvasCssH=810; camZoom=1.42;
+    barricades=[]; canvasCssW=1440; canvasCssH=810; camZoom=targetCamZoom();
     level=1; Math.random=()=>0.9;
+    // Дистанция — предел дальности на этом кадре (по меньшей половине кадра),
+    // а не 300 px: с 1440×810 враг дальше не стреляет.
+    const slowRange=enemySightRange()-6;
     const slowTarget={x:600,y:375,alive:true,radius:18,hp:100,maxHp:100,stunTimer:0,invincible:0,takeDamage(d){this.hp-=d;}};
     players=[slowTarget];
-    const slowShooter=new EnemyTank(900,375,1,false);
+    const slowShooter=new EnemyTank(600+slowRange,375,1,false);
     slowShooter.spawnTime=0; slowShooter.placed=true; slowShooter.dormant=false;
     slowShooter.bodyAngle=Math.PI; slowShooter.shootCooldown=0;
     slowShooter.isFast=slowShooter.isFlanker=slowShooter.isSpook=slowShooter.isPT=slowShooter.isHeavy=false;
@@ -13638,7 +13643,7 @@ function runSelfTest(){
     let hitFrames=0;
     while(sb&&sb.life>0&&slowTarget.hp>=100&&hitFrames<400){ sb.update(1); hitFrames++; }
     add(Math.abs(sbSpeed-3)<1e-9&&Math.abs(travelled-30)<1e-9&&slowTarget.hp<100,
-      'скорости: снаряд с 300 px летит '+sbSpeed.toFixed(2)+' px/кадр ('+travelled.toFixed(1)+' px за 10 кадров) и попадает: HP '+slowTarget.hp+' через '+hitFrames+' кадров');
+      'скорости: снаряд с '+Math.round(slowRange)+' px (предел на 1440×810) летит '+sbSpeed.toFixed(2)+' px/кадр ('+travelled.toFixed(1)+' px за 10 кадров) и попадает: HP '+slowTarget.hp+' через '+hitFrames+' кадров');
   } finally {
     tiles=bakHit.tiles; barricades=bakHit.barricades; players=bakHit.players; enemies=bakHit.enemies;
     enemyBullets=bakHit.enemyBullets; canvasCssW=bakHit.w; canvasCssH=bakHit.h; camZoom=bakHit.z;
@@ -13855,23 +13860,80 @@ function runSelfTest(){
   } else add(false,'ИИ: не нашёл открытую площадку для проверки ближней зоны');
   players=bakAiPlayers; enemies=bakAiEnemies;
 
-  // Кадр и дальность: центр врага на пределе дальности должен быть виден
-  // целиком, поэтому sight = viewW/2 − 24 (радиус корпуса + запас).
-  // Проверяем обе ширины кадра (360 и 1440) и реальный выстрел на пределе.
+  // Кадр и дальность: в ландшафте по вертикали видно меньше мира, чем по
+  // ширине, поэтому sight = min(viewW,viewH)/2 − 24 (радиус корпуса + запас).
+  // Зум берём реальный (targetCamZoom), а не «1.42 на 1440»: спайк подтягивает
+  // его до 2.025 на 1440×810 и 1.8 на 1280×720, и старый расчёт давал 331 px
+  // при видимой половине кадра 200.
   const bakFrame={w:canvasCssW,h:canvasCssH,z:camZoom};
   const bakAiRangePlayers=players, bakAiRangeEnemies=enemies, bakAiRangeBullets=enemyBullets, bakAiRangeBar=barricades;
-  canvasCssW=360; canvasCssH=640; camZoom=1.55;
-  const frameFit=(w,h,z)=>{
-    canvasCssW=w; canvasCssH=h; camZoom=z;
-    const sight=enemySightRange(), radius=ENEMY_TIERS[0].radius;
-    const screenX=w/2+sight*z;
-    return {sight,screenX,radius,ok:screenX+radius*z<=w+0.5};
+  const bakRangeTiles=tiles, bakRangeTrain=trainBoss, bakRangeCamX=camX, bakRangeCamY=camY;
+  trainBoss=null;
+  const aiFrameSizes=[[640,360],[915,412],[1280,720],[1440,810]];
+  const oldSightFor=()=>Math.max(90,Math.min(520,viewW()*0.5-AI_SIGHT_PAD));
+  const frameCases=aiFrameSizes.map(([w,h])=>{
+    canvasCssW=w; canvasCssH=h; camZoom=targetCamZoom();
+    const sight=enemySightRange(), oldSight=oldSightFor(), radius=ENEMY_TIERS[0].radius;
+    const halfPx=Math.min(w,h)/2;
+    const fit=s=>halfPx-s*camZoom-radius*camZoom>=-0.5;
+    return {w,h,z:camZoom,sight,oldSight,ok:fit(sight),oldOk:fit(oldSight)};
+  });
+  add(frameCases.every(c=>c.ok&&!c.oldOk),
+    'кадр: sight по меньшей половине кадра — '+frameCases.map(c=>c.w+'×'+c.h+' z '+c.z.toFixed(2)+
+    ' → '+c.sight.toFixed(0)+' px (было '+c.oldSight.toFixed(0)+', корпус за краем)').join('; '));
+  // Реальная стрельба на пустом поле: враг на старой дистанции (по ширине)
+  // молчит — его центр/корпус за краем, а на новой стреляет и попадает.
+  tiles=[]; for(let j=0;j<ROWS;j++){ const row=[]; for(let i=0;i<COLS;i++)row.push(TILE.EMPTY); tiles.push(row); }
+  barricades=[]; enemyBullets=[];
+  const fireProbe=(w,h,dx,dy,d)=>{
+    canvasCssW=w; canvasCssH=h; camZoom=targetCamZoom();
+    const px=W/2, py=H/2;
+    const target={x:px,y:py,alive:true,radius:18,hp:999,maxHp:999,invincible:0,hits:0,
+      takeDamage(dmg){ this.hp-=dmg; this.hits++; }};
+    players=[target];
+    camX=px; camY=py; // камера на игроке: центр кадра = центр карты
+    const ex=px+dx*d, ey=py+dy*d;
+    const e=new EnemyTank(ex,ey,1,false);
+    e.spawnTime=0; e.placed=true; e.dormant=false; e.shootCooldown=0;
+    e.bodyAngle=Math.atan2(py-ey,px-ex);
+    e.isFast=e.isFlanker=e.isSpook=e.isPT=e.isHeavy=false;
+    enemies=[e]; enemyBullets=[];
+    e.update(1);
+    const fired=enemyBullets.length>0;
+    const sc=worldToScreen(e.x,e.y), bodyR=e.radius*camZoom;
+    const inside=Math.min(sc.x,w-sc.x)>=bodyR-0.5&&Math.min(sc.y,h-sc.y)>=bodyR-0.5;
+    // Догоняет и стреляет до первого попадания (игрок стоит).
+    let hit=0;
+    for(let k=0;k<900&&!hit;k++){
+      e.update(1);
+      enemyBullets=enemyBullets.filter(b=>b.life>0);
+      for(const b of enemyBullets)b.update(1);
+      hit=target.hits;
+    }
+    return {fired,hit,inside,sx:sc.x,sy:sc.y};
   };
-  const fit360=frameFit(360,640,1.55), fit1440=frameFit(1440,810,1.42);
-  add(fit360.ok&&fit1440.ok,
-    'враг на пределе дальности целиком в кадре: 360 → sight '+fit360.sight.toFixed(1)+
-    ' px, screenX '+fit360.screenX.toFixed(0)+'+r≤360; 1440 → sight '+fit1440.sight.toFixed(1)+
-    ' px, screenX '+fit1440.screenX.toFixed(0)+'+r≤1440 (корпус '+NORMAL_BODY_W.toFixed(1)+' px)');
+  const fireCases=[];
+  for(const [w,h] of aiFrameSizes){
+    canvasCssW=w; canvasCssH=h; camZoom=targetCamZoom();
+    const sight=enemySightRange(), oldSight=oldSightFor();
+    for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]]){
+      fireCases.push({w,h,axis:dy?'вертикаль':'горизонталь',sight,oldSight,
+        far:fireProbe(w,h,dx,dy,oldSight), near:fireProbe(w,h,dx,dy,sight-6)});
+    }
+  }
+  const farOK=fireCases.filter(c=>!c.far.fired).length;
+  // Врага сверху/снизу на старой дистанции действительно не видно (центр и
+  // корпус за краем) — иначе «0 выстрелов» ничего не доказывает.
+  const farOutOK=fireCases.filter(c=>c.axis==='вертикаль'&&!c.far.inside).length;
+  const nearOK=fireCases.filter(c=>c.near.fired&&c.near.hit>0&&c.near.inside).length;
+  add(farOutOK===8&&farOK===fireCases.length&&nearOK===fireCases.length,
+    'кадр: '+farOutOK+'/8 вертикальных за кадром — 0 выстрелов; на старой дистанции молчит '+farOK+'/'+fireCases.length+
+    ', на новой выстрел+попадание+корпус в кадре '+nearOK+'/'+fireCases.length+
+    ' (640×360: '+fireCases[0].oldSight.toFixed(0)+'→'+fireCases[0].sight.toFixed(0)+
+    '; 915×412: '+fireCases[4].oldSight.toFixed(0)+'→'+fireCases[4].sight.toFixed(0)+
+    '; 1280×720 и 1440×810: '+fireCases[8].oldSight.toFixed(0)+'→'+fireCases[8].sight.toFixed(0)+' px)');
+  tiles=bakRangeTiles; enemies=bakAiRangeEnemies; enemyBullets=bakAiRangeBullets; barricades=bakAiRangeBar;
+  camX=bakRangeCamX; camY=bakRangeCamY; trainBoss=bakRangeTrain;
   // Реальная стрельба на пределе: ряды 6–7 карты rails свободны по всей длине.
   loadMap('rails');
   barricades=[];
