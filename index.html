@@ -3494,8 +3494,8 @@ const TANK_SPRITES={
   enemy4:    {file:'enemy-4.png',         hullLen:227, pivotY:161,    top:1},
   enemy5:    {file:'enemy-5.png',         hullLen:226, pivotY:160.5,  top:1},
   // Боссы (Э8): цельный арт со стволом вверх, поэтому корпус считаем без ствола.
-  siege:     {file:'boss-siege.png',      hullLen:110, pivotY:158,    top:1, bodyW:138},
-  twin:      {file:'boss-twin.png',       hullLen:100, pivotY:145,    top:1, bodyW:138},
+  siege:     {file:'boss-siege.png',      hullLen:110, pivotY:158,    top:1, bodyW:138, artH:215},
+  twin:      {file:'boss-twin.png',       hullLen:100, pivotY:145,    top:1, bodyW:138, artH:195},
   train:     {file:'boss-train.png',      hullLen:420, pivotY:0,      top:1}
 };
 function preloadTankSprites(){ for(const k in TANK_SPRITES)spriteArt(TANK_SPRITES[k].file); }
@@ -4654,8 +4654,9 @@ function isFreeSpawn(x,y,r){
   if(gateBandBlocks(x,y,r))return false;
   for(const p of players){ if(!p||!p.alive)continue; if(circlesHit(x,y,r,p.x,p.y,p.radius))return false; }
   // Враг занимает место уже во время анимации появления. Иначе крупные
-  // боссы и артиллерия могут появиться поверх друг друга.
-  for(const e of enemies){ if(e.hp<=0)continue; if(circlesHit(x,y,r,e.x,e.y,e.radius))return false; }
+  // боссы и артиллерия могут появиться поверх друг друга. У босса место
+  // занимает весь корпус (OBB), а не круг по центру.
+  for(const e of enemies){ if(e.hp<=0)continue; if(enemyHitTest(e,x,y,r))return false; }
   return true;
 }
 function findSafeSpawn(r,px,py){
@@ -5075,7 +5076,7 @@ function fireLaser(sh,ang,isEnemy){
       }
       if(hitTrain)trainBoss.takeDamage(dmg);
     }
-    for(const e of enemies){ if(e.hp<=0||e.spawnTime>0)continue; if(distPointToSegment(e.x,e.y,sx,sy,ex,ey)<e.radius+12){ e.takeDamage(dmg); if(e.hp<=0){ stats.weaponKills.laser=(stats.weaponKills.laser||0)+1; checkAch(); } } }
+    for(const e of enemies){ if(e.hp<=0||e.spawnTime>0)continue; if(enemySegmentHit(e,sx,sy,ex,ey,12)){ e.takeDamage(dmg); if(e.hp<=0){ stats.weaponKills.laser=(stats.weaponKills.laser||0)+1; checkAch(); } } }
   }
   laserBeams.push(new LaserBeam(sx,sy,ex,ey,isEnemy));
 }
@@ -5327,7 +5328,7 @@ class Bullet{
       }
       for(const e of enemies){
         if(e.hp<=0||e.spawnTime>0)continue;
-        if(circlesHit(this.x,this.y,this.radius,e.x,e.y,e.radius)){
+        if(enemyHitTest(e,this.x,this.y,this.radius)){
           const dmg=this.crit?this.damage*2:this.damage; e.takeDamage(dmg);
           if(e.hp<=0&&this.weaponId){ stats.weaponKills[this.weaponId]=(stats.weaponKills[this.weaponId]||0)+1; checkAch(); }
           const color=this.crit?'#ff55ff':(this.isFlame?'#ff8844':'#ffdd44');
@@ -5743,7 +5744,7 @@ class Tank{
     if(routeExitGateBlocks(this.x,this.y,x,y))return true;
     if(trainBoss&&trainBoss.alive&&trainBoss.blocksCircle(x,y,this.radius))return true;
     for(const p of players){ if(p===this||!p||!p.alive)continue; if(circlesHit(x,y,this.radius,p.x,p.y,p.radius))return true; }
-    for(const e of enemies){ if(e.hp<=0||e.spawnTime>0)continue; if(circlesHit(x,y,this.radius,e.x,e.y,e.radius))return true; }
+    for(const e of enemies){ if(e.hp<=0||e.spawnTime>0)continue; if(enemyHitTest(e,x,y,this.radius))return true; }
     return false;
   }
   takeDamage(d){
@@ -6171,10 +6172,10 @@ function enemyWeaponRange(isPT){
 }
 
 const ENEMY_DRAW_SCALE=1.1;
-/* Размер босса. Корпус — ровно 2× обычного врага (считаем по ширине корпуса
+/* Размер босса. Корпус — ровно 1.5× обычного врага (считаем по ширине корпуса
    спрайта: она же задаёт хитбокс). Обычный враг рисуется hullLen=radius*2.7
    и ещё ×ENEMY_DRAW_SCALE, босс — без доп. множителя, масштаб зашит в bossHullLen. */
-const BOSS_HULL_MULT=2;
+const BOSS_HULL_MULT=1.5;
 // Ширина корпуса спрайта в мировых пикселях при отрисовке с hullLen.
 function spriteBodyWidth(key,hullLen){
   const d=TANK_SPRITES[key];
@@ -6182,12 +6183,68 @@ function spriteBodyWidth(key,hullLen){
 }
 // Как рисуется обычный враг (тир 0): ширина его корпуса в мире.
 const NORMAL_BODY_W=spriteBodyWidth('medium',ENEMY_TIERS[0].radius*2.7)*ENEMY_DRAW_SCALE;
-// Хитбокс любого босса = половина ширины его корпуса = ширина обычного врага.
+// Полуширина корпуса любого босса = BOSS_HULL_MULT/2 от ширины обычного врага.
+// Длина корпуса у босса своя (OBB по спрайту), кругом он не описывается.
 const BOSS_RADIUS=NORMAL_BODY_W*BOSS_HULL_MULT/2;
 // hullLen босса, при котором его корпус получается BOSS_HULL_MULT× обычного.
 function bossHullLenFor(key){
   const d=TANK_SPRITES[key]||TANK_SPRITES.siege;
   return d.hullLen*(NORMAL_BODY_W*BOSS_HULL_MULT/d.bodyW);
+}
+/* Ориентированный хитбокс босса = корпус спрайта, а не круг.
+   drawTankSprite рисует PNG от -pivotY·s (вперёд) до (artH-pivotY)·s (назад),
+   поэтому корпус длиннее, чем bossHullLen (в нём сидит ствол). Габариты берём
+   из самой картинки: ширина 2·radius, вперёд front, назад back. */
+function bossObbFor(key,hullLen,halfW){
+  const d=TANK_SPRITES[key]||TANK_SPRITES.siege;
+  const s=hullLen/(d.hullLen||1);
+  const artH=d.artH||d.hullLen*2;
+  return {
+    front:Math.max(1,(d.pivotY-(d.top||0))*s),
+    back:Math.max(1,(artH-d.pivotY)*s),
+    halfW:halfW
+  };
+}
+// Хитбокс врага: у босса — ориентированный прямоугольник по bodyAngle
+// (нос/корма/борта совпадают со спрайтом), у остальных — прежний круг.
+// x,y,r — то, что проверяем (пуля, игрок, другая машина).
+function enemyHitTest(e,x,y,r){
+  if(!e)return false;
+  const rr=r||0;
+  if(!e.isBoss||!e.bossObb)return circlesHit(x,y,rr,e.x,e.y,e.radius||0);
+  const dx=x-e.x, dy=y-e.y;
+  const ca=Math.cos(e.bodyAngle), sa=Math.sin(e.bodyAngle);
+  const along=dx*ca+dy*sa, across=-dx*sa+dy*ca, o=e.bossObb;
+  return along<=o.front+rr&&along>=-o.back-rr&&Math.abs(across)<=o.halfW+rr;
+}
+// Тот же хитбокс босса, но когда движется сам босс: его корпус в (ex,ey).
+function enemyHitTestAt(e,ex,ey,x,y,r){
+  if(!e)return false;
+  return enemyHitTest(e,x-e.x+ex,y-e.y+ey,r);
+}
+// Расстояние от точки до хитбокса (0 — внутри). Для круга = dist-radius,
+// поэтому прежние проверки «в упор» остаются теми же числами.
+function enemyHitDist(e,x,y){
+  if(!e)return Infinity;
+  const dx=x-e.x, dy=y-e.y;
+  if(!e.isBoss||!e.bossObb)return Math.max(0,Math.hypot(dx,dy)-(e.radius||0));
+  const ca=Math.cos(e.bodyAngle), sa=Math.sin(e.bodyAngle);
+  const along=dx*ca+dy*sa, across=-dx*sa+dy*ca, o=e.bossObb;
+  const dAlong=along>o.front?along-o.front:(along<-o.back?-o.back-along:0);
+  const dAcross=Math.max(0,Math.abs(across)-o.halfW);
+  return Math.hypot(Math.max(0,dAcross),Math.max(0,dAlong));
+}
+// Луч лазера: у босса идём по отрезку шагами и проверяем корпус (OBB),
+// у остальных — прежнее расстояние от центра до луча.
+function enemySegmentHit(e,sx,sy,ex,ey,pad){
+  if(!e)return false;
+  if(!e.isBoss||!e.bossObb)return distPointToSegment(e.x,e.y,sx,sy,ex,ey)<(e.radius||0)+pad;
+  const steps=Math.max(1,Math.ceil(Math.hypot(ex-sx,ey-sy)/8));
+  for(let i=0;i<=steps;i++){
+    const t=i/steps;
+    if(enemyHitTest(e,sx+(ex-sx)*t,sy+(ey-sy)*t,pad))return true;
+  }
+  return false;
 }
 class EnemyTank{
   constructor(x,y,ti,isBoss=false,hpMul=1,forceType=null,bossKind=null){
@@ -6195,14 +6252,17 @@ class EnemyTank{
     const t=ENEMY_TIERS[this.tierIdx];
     this.isBoss=isBoss;
     this.bossKind=isBoss?(bossKind||'siege'):null;
-    // Хитбокс босса = половина ширины корпуса спрайта (совпадает с картинкой),
-    // у обычных врагов остаётся радиус тира.
+    // Хитбокс босса = корпус спрайта: полуширина = половина ширины, длина —
+    // вперёд до дула и назад до кормы (OBB по bodyAngle), а не круг.
+    // У обычных врагов остаётся радиус тира.
     if(isBoss){
       const bk=this.bossKind==='twin'?'twin':'siege';
       this.bossHullLen=bossHullLenFor(bk);
       this.radius=spriteBodyWidth(bk,this.bossHullLen)/2;
+      this.bossObb=bossObbFor(bk,this.bossHullLen,this.radius);
     } else {
       this.bossHullLen=0;
+      this.bossObb=null;
       this.radius=t.radius;
     }
     const lvScale=level<=1?0.75:(level<=2?0.9:1+(level-1)*0.08);
@@ -6292,7 +6352,7 @@ class EnemyTank{
     if(this.spawnTime>0){
       this.spawnTime-=dt; if(this.spawnTime<0)this.spawnTime=0;
       if(this.spawnTime<=0){
-        for(const p of players){ if(!p||!p.alive)continue; if(circlesHit(this.x,this.y,this.radius,p.x,p.y,p.radius)){ this.hp=0; return; } }
+        for(const p of players){ if(!p||!p.alive)continue; if(enemyHitTest(this,p.x,p.y,p.radius)){ this.hp=0; return; } }
       }
       return;
     }
@@ -6474,8 +6534,8 @@ class EnemyTank{
       }
       sfxShot(3);
     }
-    if(cl&&canFire&&dC<this.radius+cl.radius+5){ if(this.attackCooldown<=0){ cl.takeDamage(this.meleeDamage); this.attackCooldown=70; } }
-    for(const o of enemies){ if(o===this||o.hp<=0||o.spawnTime>0)continue; if(circlesHit(this.x,this.y,this.radius,o.x,o.y,o.radius)){ const a=Math.atan2(this.y-o.y,this.x-o.x); this.x+=Math.cos(a)*0.4; this.y+=Math.sin(a)*0.4; } }
+    if(cl&&canFire&&enemyHitDist(this,cl.x,cl.y)<cl.radius+5){ if(this.attackCooldown<=0){ cl.takeDamage(this.meleeDamage); this.attackCooldown=70; } }
+    for(const o of enemies){ if(o===this||o.hp<=0||o.spawnTime>0)continue; if(enemyHitTest(o,this.x,this.y,this.radius)||enemyHitTest(this,o.x,o.y,o.radius)){ const a=Math.atan2(this.y-o.y,this.x-o.x); this.x+=Math.cos(a)*0.4; this.y+=Math.sin(a)*0.4; } }
     this.x=clamp(this.x,this.radius+2,W-this.radius-2);
     this.y=clamp(this.y,this.radius+2,H-this.radius-2);
   }
@@ -6540,8 +6600,8 @@ class EnemyTank{
   collidesAny(x,y){
     if(collidesWithTiles(x,y,this.radius))return true;
     if(trainBoss&&trainBoss.alive&&trainBoss.blocksCircle(x,y,this.radius))return true;
-    for(const p of players){ if(!p||!p.alive)continue; if(circlesHit(x,y,this.radius,p.x,p.y,p.radius))return true; }
-    for(const e of enemies){ if(e===this||e.hp<=0||e.spawnTime>0)continue; if(circlesHit(x,y,this.radius,e.x,e.y,e.radius))return true; }
+    for(const p of players){ if(!p||!p.alive)continue; if(enemyHitTestAt(this,x,y,p.x,p.y,p.radius))return true; }
+    for(const e of enemies){ if(e===this||e.hp<=0||e.spawnTime>0)continue; if(enemyHitTest(e,x,y,this.radius)||enemyHitTestAt(this,x,y,e.x,e.y,e.radius))return true; }
     return false;
   }
   takeDamage(d){ if(this.spawnTime>0)return; if(this.isArtillery&&!this.hasFired)return; if(this.isHeavy) d *= 0.5; this.hp-=d; this.hitFlash=5; if(this.hp<=0)this.die(); }
@@ -6715,7 +6775,7 @@ class EnemyTank{
     }
     const bl=this.hitFlash>0;
     const ak=enemyArtKey(this);
-    // Тень — по корпусу спрайта: у босса она шире (он шире обычного вдвое),
+    // Тень — по корпусу спрайта: у босса она шире (он в 1.5 раза шире обычного),
     // но не раздута на весь прежний радиус.
     const shadowRX=this.isBoss?this.radius*1.05:this.radius*1.35;
     const shadowRY=this.isBoss?this.bossHullLen*0.62:shadowRX*0.82;
@@ -6740,17 +6800,22 @@ class EnemyTank{
     drawBarKit(this.x-bw/2,bossBarY,bw,bh,hpPct,hpPct>0.5?'#4caf50':hpPct>0.25?'#ff9800':'#f44336');
     if(this.isBoss){ ctx.fillStyle='#fff'; ctx.font='bold 12px Arial'; ctx.textAlign='center'; ctx.fillText('BOSS',this.x,bossBarY-10); }
     if(this.frozen>0){ ctx.strokeStyle='rgba(120,200,255,0.9)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(this.x,this.y,this.radius+4,0,Math.PI*2); ctx.stroke(); }
-    // ?debug: круг хитбокса (radius = ширина корпуса спрайта / 2) и габарит корпуса.
+    // ?debug: круг хитбокса у обычных врагов; у босса — OBB корпуса спрайта
+    // (нос/корма/борта), чтобы видеть, что коллизия совпадает с картинкой.
     if(DEBUG){
       ctx.save();
       ctx.strokeStyle=this.isBoss?'#ff2d55':'rgba(255,70,70,0.75)';
       ctx.lineWidth=this.isBoss?2:1;
-      ctx.beginPath(); ctx.arc(this.x,this.y,this.radius,0,Math.PI*2); ctx.stroke();
-      if(this.isBoss){
+      if(this.isBoss&&this.bossObb){
+        const o=this.bossObb;
         ctx.translate(this.x,this.y); ctx.rotate(this.bodyAngle+Math.PI/2);
-        ctx.strokeStyle='rgba(90,220,255,0.9)'; ctx.setLineDash([4,3]);
-        ctx.strokeRect(-this.radius,-this.bossHullLen/2,this.radius*2,this.bossHullLen);
+        ctx.strokeRect(-o.halfW,-o.front,o.halfW*2,o.front+o.back);
+        ctx.setLineDash([4,3]);
+        ctx.strokeStyle='rgba(90,220,255,0.9)';
+        ctx.beginPath(); ctx.moveTo(0,-o.front); ctx.lineTo(0,o.back); ctx.stroke();
         ctx.setLineDash([]);
+      } else {
+        ctx.beginPath(); ctx.arc(this.x,this.y,this.radius,0,Math.PI*2); ctx.stroke();
       }
       ctx.restore();
     }
@@ -12879,14 +12944,24 @@ function runSelfTest(){
   add(trainProbe.maxHp===2200&&trainDmg[0]===15&&trainDmg[1]===17,'баланс: поезд HP 2200 на 5-м, башня 15, паровоз 17');
   playingSector=bakSectorT; enemyBullets=bakBulletsT;
   level=bakLvl; enemies=bakEnemiesB; Math.random=bakRnd; lastDifficulty=bakDiff;
-  // Корпус босса — ровно 2× обычного врага; хитбокс = половина ширины спрайта.
+  // Корпус босса — ровно 1.5× обычного врага; хитбокс — OBB по корпусу спрайта.
   const siegeProbe=new EnemyTank(0,0,9,true,1,null,'siege');
   const twinProbe=new EnemyTank(0,0,9,true,0.62,null,'twin');
   const sw=spriteBodyWidth('siege',siegeProbe.bossHullLen), tw=spriteBodyWidth('twin',twinProbe.bossHullLen);
-  add(Math.abs(sw/(NORMAL_BODY_W*BOSS_HULL_MULT)-1)<0.01&&Math.abs(tw/(NORMAL_BODY_W*BOSS_HULL_MULT)-1)<0.01,
-    'боссы: корпус ровно 2× обычного врага (siege '+sw.toFixed(1)+', twin '+tw.toFixed(1)+', обычный '+NORMAL_BODY_W.toFixed(1)+' px)');
+  add(Math.abs(BOSS_HULL_MULT-1.5)<1e-9&&Math.abs(sw/(NORMAL_BODY_W*1.5)-1)<0.01&&Math.abs(tw/(NORMAL_BODY_W*1.5)-1)<0.01,
+    'боссы: корпус ровно 1.5× обычного врага (siege '+sw.toFixed(1)+', twin '+tw.toFixed(1)+', обычный '+NORMAL_BODY_W.toFixed(1)
+    +' px; отношение '+(sw/NORMAL_BODY_W).toFixed(2)+' / '+(tw/NORMAL_BODY_W).toFixed(2)+')');
   add(Math.abs(siegeProbe.radius-sw/2)<0.01&&Math.abs(twinProbe.radius-tw/2)<0.01&&Math.abs(BOSS_RADIUS-siegeProbe.radius)<0.01,
-    'боссы: хитбокс = ширина корпуса спрайта / 2 (radius '+siegeProbe.radius.toFixed(1)+')');
+    'боссы: полуширина хитбокса = ширина спрайта / 2 (radius '+siegeProbe.radius.toFixed(1)+')');
+  // OBB: нос и корма попадают по всей длине корпуса, за спрайтом — нет.
+  const obbProbe=siegeProbe.bossObb, obbX=siegeProbe.x, obbY=siegeProbe.y;
+  add(enemyHitTest(siegeProbe,obbX,obbY+obbProbe.front-1,0)&&enemyHitTest(siegeProbe,obbX,obbY-obbProbe.back+1,0)
+    &&!enemyHitTest(siegeProbe,obbX,obbY+obbProbe.front+6,0)&&!enemyHitTest(siegeProbe,obbX,obbY-obbProbe.back-6,0)
+    &&enemyHitTest(siegeProbe,obbX+obbProbe.halfW-1,obbY+obbProbe.front*0.5,0)&&!enemyHitTest(siegeProbe,obbX+obbProbe.halfW+6,obbY,0),
+    'боссы: хитбокс по спрайту — нос '+obbProbe.front.toFixed(1)+' px и корма '+obbProbe.back.toFixed(1)+' px попадают, за корпусом — нет');
+  // Игрок вплотную к носу упирается в корпус: прежний круг такой точки не видел.
+  add(enemyHitTest(siegeProbe,obbX,obbY+obbProbe.front+16,18)&&!circlesHit(obbX,obbY+obbProbe.front+16,0,obbX,obbY,siegeProbe.radius),
+    'боссы: игрок упирается в нос — OBB ловит то, что круг пропускал');
   add(TRAIN_LEN===420&&TRAIN_RAIL_Y===358&&Math.abs(TRAIN_MIN_X-TRAIN_HALF_LEN)<0.01,'бронепоезд: длина 420, колея y=358');
   // Выход 5-го сектора физически закрыт, пока бронепоезд жив.
   const bakGateSector=playingSector, bakGateCleared=routeBossCleared;
@@ -13142,6 +13217,27 @@ function runSelfTest(){
     tiles[3][10]=TILE.EMPTY;
     enemies=[];
     tiles[7][5]=TILE.EMPTY; tiles[7][10]=TILE.EMPTY;
+
+    // 11б. Босс: хитбокс — корпус спрайта, а не круг. Пули в нос и корму
+    // снимают HP, за концом корпуса — пролетают мимо (раньше круг ловил всё).
+    const bossBullet=new EnemyTank(470,375,9,true,1,null,'siege');
+    bossBullet.bodyAngle=0; bossBullet.spawnTime=0; bossBullet.hp=bossBullet.maxHp=200;
+    enemies=[bossBullet]; bullets=[];
+    const bf=bossBullet.bossObb.front, bb=bossBullet.bossObb.back;
+    const noseHp0=bossBullet.hp;
+    for(let n=0;n<3;n++){ const bl=new Bullet(470+bf-10,375,0,6,20,'player0',0,0,false,0,180,false); bullets=[bl]; bl.update(1); }
+    const noseHp=bossBullet.hp;
+    add(noseHp===noseHp0-60,'босс: 3 пули в нос снимают 60 HP (было '+noseHp0+', стало '+noseHp+')');
+    const rearHp0=bossBullet.hp;
+    for(let n=0;n<3;n++){ const bl=new Bullet(470-bb+4,375,Math.PI,6,20,'player0',0,0,false,0,180,false); bullets=[bl]; bl.update(1); }
+    const rearHp=bossBullet.hp;
+    add(rearHp===rearHp0-60,'босс: 3 пули в корму снимают 60 HP (было '+rearHp0+', стало '+rearHp+')');
+    const past=new Bullet(470+bf+20,375,0,6,20,'player0',0,0,false,0,180,false);
+    bullets=[past]; past.update(1);
+    add(past.life>0&&bossBullet.hp===rearHp,'босс: пуля за концом корпуса пролетает мимо (HP '+bossBullet.hp+')');
+    add(!isFreeSpawn(470+20,375,14)&&isFreeSpawn(470+bf+28,375,14),
+      'босс: спавн не встаёт внутри корпуса, а за носом — свободен');
+    enemies=[]; bullets=[];
 
     // Остов: короткоживущая картинка без коллизий (Э13).
     wrecks=[]; players=[]; enemies=[]; bullets=[]; particles=[];
