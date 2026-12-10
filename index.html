@@ -4565,9 +4565,34 @@ function collidesWithTiles(x,y,r){
   return false;
 }
 function isInWater(x,y){ const i=Math.floor(x/TILE_SIZE),j=Math.floor(y/TILE_SIZE); if(i<0||i>=COLS||j<0||j>=ROWS)return false; return tiles[j][i]===TILE.WATER; }
+// Бронепоезд — не враг, а сплошная броня: точка на корпусе не «свободна».
+// Запас TRAIN_SPAWN_GAP: иначе танк появляется вплотную к борту и первым же
+// тараном теряет HP. trainBoss может быть null (босс убит/другой сектор).
+const TRAIN_SPAWN_GAP=8;
+function trainBlocksSpot(x,y,r){
+  if(!trainBoss||!trainBoss.alive)return false;
+  return trainBoss.hitTest(x,y,(r||0)+TRAIN_SPAWN_GAP);
+}
+// Расстояние от точки до прямоугольника корпуса состава (0 — внутри).
+// Нужно для выбора респавна «подальше от поезда», когда рядом пусто не везде.
+function trainClearance(x,y){
+  if(!trainBoss||!trainBoss.alive)return Infinity;
+  const dx=Math.max(trainBoss.x-TRAIN_HALF_LEN-x,0,x-(trainBoss.x+TRAIN_HALF_LEN));
+  const dy=Math.max(TRAIN_BODY_TOP-y,0,y-TRAIN_BODY_BOTTOM);
+  return Math.hypot(dx,dy);
+}
+// Створ ворот выхода маршрута: пока босс жив, полоса у ворот закрыта на проезд.
+// Возрождение ровно в створе — это «упёрся в невидимую стену» сразу после смерти.
+function gateBandBlocks(x,y,r){
+  const sec=SECTORS[playingSector-1];
+  if(!sec||!sec.route||!sec.boss||routeBossCleared||!sec.exit)return false;
+  return Math.abs(x-(sec.exit.x-28))<=(r||16)+26;
+}
 function isFreeSpawn(x,y,r){
   if(x-r<20||x+r>W-20||y-r<20||y+r>H-20)return false;
   if(collidesWithTiles(x,y,r))return false;
+  if(trainBlocksSpot(x,y,r))return false;
+  if(gateBandBlocks(x,y,r))return false;
   for(const p of players){ if(!p||!p.alive)continue; if(circlesHit(x,y,r,p.x,p.y,p.radius))return false; }
   // Враг занимает место уже во время анимации появления. Иначе крупные
   // боссы и артиллерия могут появиться поверх друг друга.
@@ -4725,6 +4750,14 @@ const ROUTE_ARTILLERY={
   9:[{x:2620,y:560}],
   10:[{x:3000,y:190},{x:3350,y:560}]
 };
+// Сколько врагов реально стоит на маршруте: расставленные по карте плюс
+// артиллерия сектора. Артиллерия спавнится на карте с первого кадра, но в
+// sec.placed её нет — карточка раньше считала только placed и врала на 1–2.
+function routeEnemyTotal(sec){
+  if(!sec)return 0;
+  const placed=Array.isArray(sec.placed)?sec.placed.length:0;
+  return placed+((ROUTE_ARTILLERY[sec.id]||[]).length);
+}
 function spawnRouteArtillery(sec){
   const made=[];
   for(const spec of (ROUTE_ARTILLERY[sec&&sec.id]||[])){
@@ -4746,25 +4779,43 @@ function spawnRouteArtillery(sec){
   }
   return made;
 }
-// Респавн игрока в секторе: свободная клетка, подальше от врагов и ближе к центру.
-function findRespawnPoint(r){
+// Респавн игрока в секторе: свободная клетка, подальше от врагов и поезда,
+// ближе к центру/якорю маршрута.
+// ВАЖНО: точка не должна попадать в бронепоезд. Изнутри корпуса collidesAny
+// блокирует все четыре направления, а таран добивает 100→0 за пару секунд.
+// Поэтому isFreeSpawn отсекает корпус с запасом, а близость к составу ещё и
+// штрафуется в оценке: «свободно, но вплотную к броне» — плохая точка.
+function respawnScore(x,y,anchor){
+  let nearEnemy=1800;
+  for(const e of enemies){
+    if(!e||e.hp<=0||e.spawnTime>0)continue;
+    nearEnemy=Math.min(nearEnemy,dist(x,y,e.x,e.y));
+  }
+  // Место под бортом состава — плохое (таран добивает сразу), но и «на другом
+  // краю карты» ни к чему: первые 180 px зазора важнее расстояния до якоря,
+  // ближе 44 px — сильный штраф.
+  const clear=trainClearance(x,y);
+  const room=Math.min(clear,180)+(clear<44?-260:0);
+  return Math.min(nearEnemy,500)-dist(x,y,anchor.x,anchor.y)*0.45+room;
+}
+function bestRespawnOnGrid(r,step,anchor){
   let best=null,bestScore=-Infinity;
+  for(let gy=TILE_SIZE/2;gy<H;gy+=step)for(let gx=TILE_SIZE/2;gx<W;gx+=step){
+    if(!isFreeSpawn(gx,gy,r))continue;
+    const score=respawnScore(gx,gy,anchor);
+    if(score>bestScore){ bestScore=score; best={x:gx,y:gy}; }
+  }
+  return best;
+}
+function findRespawnPoint(r){
   const routeSec=SECTORS[playingSector-1];
   const anchor=(routeSec&&routeSec.route&&players[0])
     ?{x:players[0].spawnX,y:players[0].spawnY}
     :{x:W/2,y:H/2};
-  for(let j=0;j<ROWS;j++)for(let i=0;i<COLS;i++){
-    const x=i*TILE_SIZE+TILE_SIZE/2,y=j*TILE_SIZE+TILE_SIZE/2;
-    if(!isFreeSpawn(x,y,r))continue;
-    let nearEnemy=1800;
-    for(const e of enemies){
-      if(!e||e.hp<=0||e.spawnTime>0)continue;
-      nearEnemy=Math.min(nearEnemy,dist(x,y,e.x,e.y));
-    }
-    const score=Math.min(nearEnemy,500)-dist(x,y,anchor.x,anchor.y)*0.45;
-    if(score>bestScore){ bestScore=score; best={x,y}; }
-  }
-  return best;
+  // Клетки 50 px: обычный случай. Если свободных центров не осталось
+  // (зажали баррикадами/водой/составом) — шаг вдвое мельче, чтобы найти
+  // щель рядом, а не вернуть точку внутри брони.
+  return bestRespawnOnGrid(r,TILE_SIZE,anchor)||bestRespawnOnGrid(r,TILE_SIZE/2,anchor);
 }
 function findPath(sx,sy,tx,ty){
   const si=Math.floor(sx/TILE_SIZE),sj=Math.floor(sy/TILE_SIZE);
@@ -6040,6 +6091,25 @@ function hasLineOfFire(x1,y1,x2,y2){
   }
   return true;
 }
+/* Дальность обзора/огня врага привязана к кадру. Раньше было
+   max(120, min(520, viewW/2)): на 360 px телефоне viewW=232.26 и sight=120,
+   то есть центр врага на пределе дальности стоял на screenX=366 — за краем,
+   видно 36% корпуса. Теперь половина кадра минус AI_SIGHT_PAD (24 ≈ радиус
+   корпуса + запас): на 360 это 92 px (screenX≈323 при ширине 360),
+   на 1440 — 483 px (было 507 и корпус торчал за край). */
+const AI_SIGHT_PAD=24;
+// Погоня: 1.6× мало для обычного танка (0.52 px/кадр → 50 px/с при 60 px/с
+// у игрока), поэтому на дальней дистанции держим ещё и пол 1.08 px/кадр
+// (65 px/с) — враг догоняет убегающего, но в ближней зоне стоит и стреляет.
+const AI_CHASE_BOOST=1.6, AI_CHASE_MIN_SPEED=1.08;
+function enemySightRange(){
+  return Math.max(90,Math.min(520,viewW()*0.5-AI_SIGHT_PAD));
+}
+// ПТ-САУ бьёт на 90 px дальше обычного, но не больше 760.
+function enemyWeaponRange(isPT){
+  const s=enemySightRange();
+  return isPT?Math.max(180,Math.min(760,s+90)):s;
+}
 
 const ENEMY_DRAW_SCALE=1.1;
 /* Размер босса. Корпус — ровно 2× обычного врага (считаем по ширине корпуса
@@ -6193,16 +6263,15 @@ class EnemyTank{
     // Дальность боя привязана к обзору камеры: на телефоне враг не стреляет
     // из-за края экрана, на ПК держит 520 px. Обычный танк подходит на 280,
     // тяжёлый — на 320, ПТ стреляет на 90 px дальше обычного (~600 на ПК).
-    // viewW() — ширина всего видимого мира, поэтому берём её половину: дальше
-    // враг уже за кадром. На широком экране это 507 → 520 px, на 360 px
-    // телефоне — 116 px, и выстрел всегда виден игроку.
-    const vw=viewW();
-    const sight=Math.max(120,Math.min(520,vw*0.5));
-    const weaponRange=this.isPT?Math.max(180,Math.min(760,sight+90)):sight;
-    const preferredRange=Math.min(
+    // viewW() — ширина всего видимого мира, берём половину минус 24 px
+    // (радиус корпуса + запас): центр врага на пределе дальности стоит внутри
+    // кадра целиком, а не на 36% за краем.
+    const sight=enemySightRange();
+    const weaponRange=enemyWeaponRange(this.isPT);
+    const preferredRange=Math.max(55,Math.min(
       this.isPT?600:(this.isSpook?70:(this.isHeavy?320:(this.isBoss?260:280))),
       weaponRange-30
-    );
+    ));
     if(dC<weaponRange&&hasLineOfFire(this.x,this.y,cl.x,cl.y)){
       canFire=true;
       tX=cl.x; tY=cl.y;
@@ -6269,8 +6338,12 @@ class EnemyTank{
         if(this.pathTimer<=0||this.path.length===0){ this.path=findPath(this.x,this.y,tX,tY); this.pathTimer=35+randInt(0,20); }
       }
       const wM=isInWater(this.x,this.y)?0.5:1;
-      // Догоняет, пока далеко: иначе игрок просто уезжает от медленного танка.
-      const sp=this.speed*wM*dt*(canFire&&dC>preferredRange?1.35:1);
+      // Догоняет, пока далеко: 1.6× к скорости (раньше буст включался только
+      // при canFire, и на дистанции >sight враг не догонял вообще). Если и
+      // с бустом танк медленнее пешего игрока (60 px/с), держим пол
+      // AI_CHASE_MIN_SPEED — иначе разрыв растёт, как в логе 280 → 346 px.
+      const chasing=dC>preferredRange;
+      const sp=(chasing?Math.max(this.speed*AI_CHASE_BOOST,AI_CHASE_MIN_SPEED):this.speed)*wM*dt;
       if(this.path.length>0){
         const wp=this.path[0], dW=dist(this.x,this.y,wp.x,wp.y);
         if(dW<18)this.path.shift();
@@ -7832,8 +7905,10 @@ function paintRails(g,def){
   if(!tr)return;
   const y=tr.y, gauge=tr.gauge||60, sleeper=tr.sleeper||60;
   const x0=0, x1=W;
-  // Балластная призма: ровно по корпусу состава (64 px), шпалы — внутри.
-  const top=y-32, bandH=64;
+  // Балластная призма: максимум 64 px по корпусу состава (y-32..y+32).
+  // Ширина 58 + рваные края ±3 px по 25-пиксельным сегментам дают ровно
+  // 64 px в самом широком месте — ни один край не выходит за габарит корпуса.
+  const top=y-29, bandH=58;
   g.save();
   // Балласт: рваные края по 25-пиксельным сегментам, чтобы не было
   // «наклеенной» полосы и шва между текстурой и землёй.
@@ -7845,31 +7920,35 @@ function paintRails(g,def){
     if(MAP_CACHE.pat){ g.globalAlpha=0.38; g.fillStyle=MAP_CACHE.pat; g.fillRect(gx,top+e,w,bandH-e*2); g.globalAlpha=1; }
   }
   // Гравий: детерминированные крапины по 25-пиксельным ячейкам.
+  // Модуль по отрицательному сдвигу уводил крапины на 40 px выше призмы:
+  // теперь берём abs, и все точки остаются внутри полосы.
   for(let gx=x0;gx<x1;gx+=25){
     const h=tileHash(Math.floor(gx/25),11);
     for(let k=0;k<4;k++){
-      const px=gx+((h>>(k*6))&15), py=top+6+((h>>(k*5+3))%(bandH-12));
+      const px=gx+((h>>(k*6))&15), py=top+6+(Math.abs(h>>(k*5+3))%(bandH-12));
       g.fillStyle=(k%2)?'rgba(43,47,38,.24)':'rgba(232,220,192,.20)';
       g.fillRect(px,py,2,2);
     }
   }
-  // Шпалы через 71 px: доски чуть выступают за нитки.
+  // Шпалы через 60 px: ровно 60 px по высоте (y-30..y+30) — внутри габарита.
   for(let sx=0;sx<x1;sx+=sleeper){
     const cx=sx+sleeper/2;
-    g.fillStyle='rgba(43,47,38,.22)'; g.fillRect(cx-4,y-31,10,62);
-    g.fillStyle='#5C4A36'; g.fillRect(cx-5,y-32,11,64);
-    g.fillStyle='#7A6449'; g.fillRect(cx-4,y-30,7,60);
-    g.fillStyle='rgba(43,47,38,.28)'; g.fillRect(cx+2,y-30,2,60);
-    // Крепёж на головке рельса.
-    g.fillStyle='#39342B'; g.fillRect(cx+4,y-gauge/2-4,3,8); g.fillRect(cx+4,y+gauge/2-4,3,8);
+    g.fillStyle='rgba(43,47,38,.22)'; g.fillRect(cx-4,y-29,10,58);
+    g.fillStyle='#5C4A36'; g.fillRect(cx-5,y-30,11,60);
+    g.fillStyle='#7A6449'; g.fillRect(cx-4,y-28,7,56);
+    g.fillStyle='rgba(43,47,38,.28)'; g.fillRect(cx+2,y-28,2,56);
+    // Крепёж на головке рельса (внутри 60 px колеи).
+    g.fillStyle='#39342B'; g.fillRect(cx+4,y-gauge/2-1,3,3); g.fillRect(cx+4,y+gauge/2-1,3,3);
   }
-  // Две нитки: тёмная подошва, светлая головка.
+  // Две нитки: тёмная подошва, светлая головка. Колея 60 px → центры ниток
+  // y±30, поэтому подошва не шире ±2 px от нитки: 62–64 px по высоте,
+  // низ/верх остаются внутри 326–390 (габарит корпуса 64 px).
   for(const ry of [y-gauge/2,y+gauge/2]){
-    g.fillStyle='#3B362D'; g.fillRect(x0,ry-4,x1-x0,9);
-    g.fillStyle='#8E8B80'; g.fillRect(x0,ry-3,x1-x0,4);
-    g.fillStyle='#D9D4C6'; g.fillRect(x0,ry-2,x1-x0,1.5);
+    g.fillStyle='#3B362D'; g.fillRect(x0,ry-2,x1-x0,4);
+    g.fillStyle='#8E8B80'; g.fillRect(x0,ry-1,x1-x0,2);
+    g.fillStyle='#D9D4C6'; g.fillRect(x0,ry-1,x1-x0,1);
     for(let sx=0;sx<x1;sx+=sleeper){
-      g.fillStyle='#2B2F26'; g.fillRect(sx+sleeper/2-2,ry-5,4,3);
+      g.fillStyle='#2B2F26'; g.fillRect(sx+sleeper/2-2,ry-1,4,2);
     }
   }
   g.restore();
@@ -10896,7 +10975,7 @@ function openSectorCard(id){
   if(UI.cmCardMeta){
     UI.cmCardMeta.style.display=unknown?'none':'block';
     UI.cmCardMeta.textContent=unknown?'':((sec.route
-      ? 'Врагов: '+(sec.placed?sec.placed.length:0)
+      ? 'Врагов: '+routeEnemyTotal(sec)
       : 'Волн: '+sec.waves.length)+bossText+' · Звёзд: '+n+'/3');
   }
   const nw=unknown?[]:sectorNewEnemies(id);
@@ -12533,7 +12612,23 @@ function runSelfTest(){
   renderCampaignMap();
   openSectorCard(4);
   add(UI.cmCard.classList.contains('show')&&UI.cmCardAction.textContent==='В бой','карточка сектора 4: кнопка «В бой»');
-  add(UI.cmCardMeta.textContent.indexOf('Врагов: '+SECTORS[3].placed.length)===0,'карточка сектора 4: '+SECTORS[3].placed.length+' врагов');
+  add(UI.cmCardMeta.textContent.indexOf('Врагов: '+routeEnemyTotal(SECTORS[3]))===0,'карточка сектора 4: '+routeEnemyTotal(SECTORS[3])+' врагов (placed '+SECTORS[3].placed.length+' + артиллерия '+((ROUTE_ARTILLERY[4]||[]).length)+')');
+  // Число врагов в карточке у всех 10 секторов: placed + артиллерия. Числа
+  // не хардкодим — считаем из данных и сверяем с тем, что попало в текст.
+  const cardCountIssues=[], cardCountRows=[];
+  const bakCardSector=sector;
+  sector=10; // все узлы разведаны, карточка показывает число
+  for(let id=1;id<=10;id++){
+    const s=SECTORS[id-1];
+    openSectorCard(id);
+    const want=routeEnemyTotal(s);
+    const txt=UI.cmCardMeta.textContent||'';
+    if(txt.indexOf('Врагов: '+want)!==0)cardCountIssues.push(id+': «'+(txt.split(' · ')[0]||txt)+'» вместо '+want);
+    cardCountRows.push(id+':'+want);
+    closeSectorCard();
+  }
+  sector=bakCardSector;
+  add(cardCountIssues.length===0,'карточка: число врагов = placed + артиллерия — '+cardCountRows.join(' ')+(cardCountIssues.length?' — '+cardCountIssues.join('; '):''));
   add(UI.cmCardCond.querySelectorAll('li').length===3,'карточка: три условия звёзд');
   closeSectorCard();
   add(sectorNewEnemies(5).some(x=>x.indexOf('Бронепоезд')>=0),'карточка: в секторе 5 новый босс «Бронепоезд»');
@@ -12771,7 +12866,7 @@ function runSelfTest(){
   // не «застревает» — иначе через 2 с начинает метаться и уводит ствол.
   const bakAiPlayers=players, bakAiEnemies=enemies;
   loadMap('hangar');
-  const aiVw=viewW(), aiSight=Math.max(120,Math.min(520,aiVw*0.5)), aiPref=Math.min(280,aiSight-30);
+  const aiSight=enemySightRange(), aiPref=Math.max(55,Math.min(280,aiSight-30));
   let aiSpot=null;
   for(let j=2;j<ROWS-2&&!aiSpot;j++)for(let i=2;i<COLS-3;i++){
     const px=i*TILE_SIZE+25, py=j*TILE_SIZE+25;
@@ -12792,6 +12887,58 @@ function runSelfTest(){
       'ИИ: в ближней зоне (~'+Math.round(aiPref)+' px) стоит и доворачивается на игрока (d='+Math.round(aiD)+', угол '+aiDa.toFixed(2)+')');
   } else add(false,'ИИ: не нашёл открытую площадку для проверки ближней зоны');
   players=bakAiPlayers; enemies=bakAiEnemies;
+
+  // Кадр и дальность: центр врага на пределе дальности должен быть виден
+  // целиком, поэтому sight = viewW/2 − 24 (радиус корпуса + запас).
+  // Проверяем обе ширины кадра (360 и 1440) и реальный выстрел на пределе.
+  const bakFrame={w:canvasCssW,h:canvasCssH,z:camZoom};
+  const bakAiRangePlayers=players, bakAiRangeEnemies=enemies, bakAiRangeBullets=enemyBullets, bakAiRangeBar=barricades;
+  canvasCssW=360; canvasCssH=640; camZoom=1.55;
+  const frameFit=(w,h,z)=>{
+    canvasCssW=w; canvasCssH=h; camZoom=z;
+    const sight=enemySightRange(), radius=ENEMY_TIERS[0].radius;
+    const screenX=w/2+sight*z;
+    return {sight,screenX,radius,ok:screenX+radius*z<=w+0.5};
+  };
+  const fit360=frameFit(360,640,1.55), fit1440=frameFit(1440,810,1.42);
+  add(fit360.ok&&fit1440.ok,
+    'враг на пределе дальности целиком в кадре: 360 → sight '+fit360.sight.toFixed(1)+
+    ' px, screenX '+fit360.screenX.toFixed(0)+'+r≤360; 1440 → sight '+fit1440.sight.toFixed(1)+
+    ' px, screenX '+fit1440.screenX.toFixed(0)+'+r≤1440 (корпус '+NORMAL_BODY_W.toFixed(1)+' px)');
+  // Реальная стрельба на пределе: ряды 6–7 карты rails свободны по всей длине.
+  loadMap('rails');
+  barricades=[];
+  canvasCssW=360; canvasCssH=640; camZoom=1.55;
+  const rangeSight=enemySightRange();
+  const shotAtRange=(d)=>{
+    players=[{x:600,y:375,alive:true,radius:18,hp:999,maxHp:999,takeDamage(){}}];
+    const e=new EnemyTank(600+d,375,1,false);
+    e.spawnTime=0; e.placed=true; e.dormant=false; e.bodyAngle=Math.PI; e.shootCooldown=0;
+    e.isFast=e.isFlanker=e.isSpook=e.isPT=e.isHeavy=false;
+    enemies=[e]; enemyBullets=[];
+    e.update(1);
+    return {fired:enemyBullets.length>0,d:dist(e.x,e.y,players[0].x,players[0].y)};
+  };
+  const shotIn=shotAtRange(rangeSight-3), shotOut=shotAtRange(rangeSight+8);
+  add(shotIn.fired&&!shotOut.fired,
+    '360: враг стреляет на пределе дальности (~'+rangeSight.toFixed(0)+' px, shot at d='+
+    shotIn.d.toFixed(0)+') и молчит на '+(rangeSight+8).toFixed(0)+' px');
+  // Погоня: игрок уезжает вправо 60 px/с (5 с), враг стартует в 280 px.
+  // Буст 1.6× плюс пол 1.08 px/кадр (1.00 у игрока) — разрыв должен сокращаться.
+  const runner={x:600,y:375,alive:true,radius:18,hp:999,maxHp:999,takeDamage(){}};
+  players=[runner];
+  const chaser=new EnemyTank(320,375,1,false);
+  chaser.spawnTime=0; chaser.placed=true; chaser.dormant=false; chaser.bodyAngle=0; chaser.shootCooldown=99999;
+  chaser.isFast=chaser.isFlanker=chaser.isSpook=chaser.isPT=chaser.isHeavy=false;
+  enemies=[chaser];
+  const gap0=dist(chaser.x,chaser.y,runner.x,runner.y);
+  for(let k=0;k<300;k++){ runner.x+=1; chaser.update(1); }
+  const gap1=dist(chaser.x,chaser.y,runner.x,runner.y);
+  add(gap0>=279&&gap1<=280&&gap1<gap0-10,
+    'погоня: за 5 с разрыв '+gap0.toFixed(0)+' → '+gap1.toFixed(0)+' px (враг '+chaser.speed.toFixed(2)+
+    ' px/кадр → '+Math.max(chaser.speed*AI_CHASE_BOOST,AI_CHASE_MIN_SPEED).toFixed(2)+' в погоне против 1.00 у игрока)');
+  players=bakAiRangePlayers; enemies=bakAiRangeEnemies; enemyBullets=bakAiRangeBullets; barricades=bakAiRangeBar;
+  canvasCssW=bakFrame.w; canvasCssH=bakFrame.h; camZoom=bakFrame.z;
   loadMap('front');
 
   // 10. Управление Э14: вектор стика/клавиш сразу задаёт курс корпуса,
