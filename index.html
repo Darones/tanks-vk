@@ -3611,6 +3611,14 @@ const WEAPONS=[
 {id:'rocket',tier:4,damage:180,fireDelay:110,bulletSpeed:6,pierce:0,aoe:ROCKET_AOE,pellets:1,price:12000,autoFire:false,desc:'Мощный взрыв по площади. Бьет по всем врагам рядом.'},
 {id:'laser',tier:5,damage:360,fireDelay:90,bulletSpeed:0,pierce:99,aoe:0,pellets:1,price:18000,isLaser:true,autoFire:false,desc:'Уничтожает всех на линии огня. Бесконечное пробивание.'}
 ];
+/* Скорости вражеских снарядов: решение владельца — вдвое медленнее, но не ниже
+   180 px/с = 3 px/кадр при 60 Гц. Снаряды игрока (WEAPONS) не меняются. */
+const ENEMY_BULLET_SPEED_SCALE=0.5;      // все вражеские снаряды вдвое медленнее
+const ENEMY_BULLET_SPEED_MIN=3;          // но не медленнее 180 px/с
+function enemyBulletSpeed(v){ return Math.max(ENEMY_BULLET_SPEED_MIN, v*ENEMY_BULLET_SPEED_SCALE); }
+/* Артиллерийский снаряд: 150 кадров = 2,5 с от выстрела до падения (на HEAD уже
+   так; 90 кадров сделали бы падение быстрее, поэтому оставляем замедленное). */
+const ARTILLERY_TRAVEL_FRAMES=150;
 
 /* ================= КАМПАНИЯ: СЕКТОРЫ И КАРТЫ (Э2) =================
    Данные нового дизайна (DESIGN.md, р.3). Сектор играется своей картой
@@ -6274,6 +6282,8 @@ class EnemyTank{
       this.shootDelay=Math.max(20,Math.round(mgw.fireDelay*2.5));
       this.bulletSpeed=mgw.bulletSpeed||3;
     }
+    // Все вражеские снаряды — вдвое медленнее (но не ниже 3 px/кадр).
+    this.bulletSpeed=enemyBulletSpeed(this.bulletSpeed);
     this.hasSecondGun=isBoss;
     this.secondGunCooldown=0; this.attackCooldown=0; this.shootCooldown=0;
     // turretAngle есть только у артиллерии (появляется в updateArtillery):
@@ -6462,7 +6472,7 @@ class EnemyTank{
       const a2=this.bodyAngle+(Math.random()-0.5)*0.3;
       const mz2=this.muzzleOffset();
       // Вторая пушка: 22 урона и 40 кадров перезарядки (было 43 / 22).
-      enemyBullets.push(new Bullet(this.x+Math.cos(a2)*mz2,this.y+Math.sin(a2)*mz2,a2,4,Math.round(this.damage*0.27),'enemy',0,0,false,0,700,false));
+      enemyBullets.push(new Bullet(this.x+Math.cos(a2)*mz2,this.y+Math.sin(a2)*mz2,a2,enemyBulletSpeed(4),Math.round(this.damage*0.27),'enemy',0,0,false,0,700,false));
       this.secondGunCooldown=40; sfxShot(0);
     }
     if(this.isBoss&&canFire&&this.hp<this.maxHp*0.6&&this.volleyCooldown<=0&&dT<700){
@@ -6470,7 +6480,7 @@ class EnemyTank{
       for(let k=-2;k<=2;k++){
         const a2=this.bodyAngle+k*0.25;
         // Залп: 5×36 (было 5×54).
-        enemyBullets.push(new Bullet(this.x+Math.cos(a2)*(this.radius+6),this.y+Math.sin(a2)*(this.radius+6),a2,4,Math.round(this.damage*0.45),'enemy',0,0,false,0,900));
+        enemyBullets.push(new Bullet(this.x+Math.cos(a2)*(this.radius+6),this.y+Math.sin(a2)*(this.radius+6),a2,enemyBulletSpeed(4),Math.round(this.damage*0.45),'enemy',0,0,false,0,900));
       }
       sfxShot(3);
     }
@@ -6523,7 +6533,7 @@ class EnemyTank{
         const dmg=Math.max(4,Math.round(tgt.maxHp*0.08));
         const mz=this.muzzleOffset();
         spawnVfx('muzzle',this.x+Math.cos(this.turretAngle)*mz,this.y+Math.sin(this.turretAngle)*mz,{rot:this.turretAngle});
-        artilleryShells.push(new ArtilleryShell(this.x+Math.cos(this.turretAngle)*mz,this.y+Math.sin(this.turretAngle)*mz,this.targetX,this.targetY,150,dmg,50));
+        artilleryShells.push(new ArtilleryShell(this.x+Math.cos(this.turretAngle)*mz,this.y+Math.sin(this.turretAngle)*mz,this.targetX,this.targetY,ARTILLERY_TRAVEL_FRAMES,dmg,50));
         this.shootCooldown=300; this.hasFired=true;
       }
       return;
@@ -6867,13 +6877,13 @@ class TrainBoss{
   fireTurret(){
     const a=this.turretAngle;
     const mz=spriteMuzzle('turret',TRAIN_TURRET_HULL,20);
-    enemyBullets.push(new Bullet(this.turretX+Math.cos(a)*mz,this.turretY+Math.sin(a)*mz,a,6,10+playingSector,'enemy',0,1,false,0,700,false));
+    enemyBullets.push(new Bullet(this.turretX+Math.cos(a)*mz,this.turretY+Math.sin(a)*mz,a,enemyBulletSpeed(6),10+playingSector,'enemy',0,1,false,0,700,false));
     this.turretCd=96; this.aimTimer=0;
     sfxShot(1);
   }
   fireLoco(){
     const a=0;
-    enemyBullets.push(new Bullet(this.x+TRAIN_HALF_LEN-8,TRAIN_LOCO_Y,a,9,12+playingSector,'enemy',0,1,false,0,700,false));
+    enemyBullets.push(new Bullet(this.x+TRAIN_HALF_LEN-8,TRAIN_LOCO_Y,a,enemyBulletSpeed(9),12+playingSector,'enemy',0,1,false,0,700,false));
     this.locoCd=130;
     sfxShot(2);
   }
@@ -12877,8 +12887,85 @@ function runSelfTest(){
   trainProbe.fireTurret(); trainProbe.fireLoco();
   const trainDmg=enemyBullets.map(b=>b.damage);
   add(trainProbe.maxHp===2200&&trainDmg[0]===15&&trainDmg[1]===17,'баланс: поезд HP 2200 на 5-м, башня 15, паровоз 17');
+  // Скорости снарядов поезда: башня 6→3 (180 px/с), паровоз 9→4,5 (270 px/с).
+  const trainTurretSpd=enemyBullets[0]?Math.hypot(enemyBullets[0].vx,enemyBullets[0].vy):-1;
+  const trainLocoSpd=enemyBullets[1]?Math.hypot(enemyBullets[1].vx,enemyBullets[1].vy):-1;
+  add(Math.abs(trainTurretSpd-enemyBulletSpeed(6))<1e-9&&Math.abs(trainLocoSpd-enemyBulletSpeed(9))<1e-9,
+    'скорости: поезд — башня '+trainTurretSpd.toFixed(2)+' px/кадр (180 px/с), паровоз '+trainLocoSpd.toFixed(2)+' (270 px/с)');
   playingSector=bakSectorT; enemyBullets=bakBulletsT;
   level=bakLvl; enemies=bakEnemiesB; Math.random=bakRnd; lastDifficulty=bakDiff;
+  /* Скорости снарядов (решение владельца): все вражеские ×0,5, но не ниже
+     3 px/кадр; снаряды игрока не меняются. Прежние значения: без оружия 2,8,
+     пушка 6, пулемёт 8, ПТ/снайпер 14, огнемёт 5, ракета 6, вторая пушка 4,
+     башня поезда 6, паровоз 9. */
+  add(ENEMY_BULLET_SPEED_SCALE===0.5&&ENEMY_BULLET_SPEED_MIN===3&&
+      enemyBulletSpeed(2.8)===3&&enemyBulletSpeed(4)===3&&enemyBulletSpeed(6)===3&&
+      enemyBulletSpeed(8)===4&&enemyBulletSpeed(9)===4.5&&enemyBulletSpeed(14)===7,
+    'скорости: враг — половина, но не ниже 3 px/кадр (2,8→3, 4→3, 6→3, 8→4, 9→4,5, 14→7)');
+  const bakSpdEnemies=enemies, bakSpdLevel=level, bakSpdRnd=Math.random;
+  enemies=[]; level=1; Math.random=()=>0.9;
+  const plainSpdProbe=new EnemyTank(0,0,0,false,1,null);          // без оружия: 2,8 → 3
+  level=8; Math.random=()=>0.1;
+  const ptSpdProbe=new EnemyTank(0,0,4,false,1,'pt');             // ПТ/снайпер: 14 → 7
+  const flameSpdProbe=new EnemyTank(0,0,0,false,1,'spook');       // огнемёт: 5 → 3
+  const rocketSpdProbe=new EnemyTank(0,0,8,false,1,'heavy');      // ракета: 6 → 3
+  const bossSpdProbe=new EnemyTank(0,0,9,true,1,null,'siege');    // босс-ракета: 6 → 3
+  const speedCases=[
+    ['обычный',2.8,plainSpdProbe.bulletSpeed],
+    ['ПТ/снайпер',14,ptSpdProbe.bulletSpeed],
+    ['огнемёт',5,flameSpdProbe.bulletSpeed],
+    ['ракета',6,rocketSpdProbe.bulletSpeed],
+    ['босс-ракета',6,bossSpdProbe.bulletSpeed],
+    ['вторая пушка',4,enemyBulletSpeed(4)],
+    ['залп босса',4,enemyBulletSpeed(4)],
+    ['поезд-башня',6,trainTurretSpd],
+    ['поезд-паровоз',9,trainLocoSpd]
+  ];
+  add(speedCases.every(c=>c[2]>=ENEMY_BULLET_SPEED_MIN-1e-9&&c[2]<=Math.max(c[1],ENEMY_BULLET_SPEED_MIN)+1e-9&&Math.abs(c[2]-enemyBulletSpeed(c[1]))<1e-9),
+    'скорости: '+speedCases.map(c=>c[0]+' '+String(c[1]).replace('.',',')+'→'+String(c[2]).replace('.',',')).join(', ')+' px/кадр');
+  const slowProbeBullet=new Bullet(0,0,0,enemyBulletSpeed(6),10,'enemy');
+  add(Math.abs(Math.hypot(slowProbeBullet.vx,slowProbeBullet.vy)*60-180)<1e-9,
+    'скорости: вражеский снаряд за 1 с проходит 180 px (3 px/кадр при 60 Гц)');
+  // Факт: самый медленный снаряд (3 px/кадр) реально попадает в игрока с 300 px —
+  // низкая скорость не даёт «пролёта сквозь» цель.
+  const bakHit={tiles,barricades,players,enemies,enemyBullets,w:canvasCssW,h:canvasCssH,z:camZoom};
+  const bakHitLevel=level, bakHitRnd=Math.random;
+  try{
+    tiles=[]; for(let j=0;j<ROWS;j++){ const row=[]; for(let i=0;i<COLS;i++)row.push(TILE.EMPTY); tiles.push(row); }
+    barricades=[]; canvasCssW=1440; canvasCssH=810; camZoom=1.42;
+    level=1; Math.random=()=>0.9;
+    const slowTarget={x:600,y:375,alive:true,radius:18,hp:100,maxHp:100,stunTimer:0,invincible:0,takeDamage(d){this.hp-=d;}};
+    players=[slowTarget];
+    const slowShooter=new EnemyTank(900,375,1,false);
+    slowShooter.spawnTime=0; slowShooter.placed=true; slowShooter.dormant=false;
+    slowShooter.bodyAngle=Math.PI; slowShooter.shootCooldown=0;
+    slowShooter.isFast=slowShooter.isFlanker=slowShooter.isSpook=slowShooter.isPT=slowShooter.isHeavy=false;
+    enemies=[slowShooter]; enemyBullets=[];
+    slowShooter.update(1);
+    const sb=enemyBullets[0]||null;
+    const sbSpeed=sb?Math.hypot(sb.vx,sb.vy):-1, sbX0=sb?sb.x:0, sbY0=sb?sb.y:0;
+    if(sb)for(let i=0;i<10;i++)sb.update(1);
+    const travelled=sb?Math.hypot(sb.x-sbX0,sb.y-sbY0):0;
+    let hitFrames=0;
+    while(sb&&sb.life>0&&slowTarget.hp>=100&&hitFrames<400){ sb.update(1); hitFrames++; }
+    add(Math.abs(sbSpeed-3)<1e-9&&Math.abs(travelled-30)<1e-9&&slowTarget.hp<100,
+      'скорости: снаряд с 300 px летит '+sbSpeed.toFixed(2)+' px/кадр ('+travelled.toFixed(1)+' px за 10 кадров) и попадает: HP '+slowTarget.hp+' через '+hitFrames+' кадров');
+  } finally {
+    tiles=bakHit.tiles; barricades=bakHit.barricades; players=bakHit.players; enemies=bakHit.enemies;
+    enemyBullets=bakHit.enemyBullets; canvasCssW=bakHit.w; canvasCssH=bakHit.h; camZoom=bakHit.z;
+    level=bakHitLevel; Math.random=bakHitRnd;
+  }
+  // Снаряды игрока: WEAPONS и геттер Tank.bulletSpeed не тронуты.
+  const bakSkillSpd={...skillTree}, bakRelicSpd={...relicBuff}, bakWeaponSpd=currentWeaponIds[1], bakBulletsSpd=bullets;
+  skillTree.bulletSpeed=0; relicBuff.bulletSpeed=0; bullets=[];
+  const playerSpeeds={};
+  for(const id of ['cannon','mg','sniper']){ currentWeaponIds[1]=id; playerSpeeds[id]=new Tank(1,0,0,'#fff').bulletSpeed; }
+  currentWeaponIds[1]='cannon'; const pCannon=new Tank(1,0,0,'#fff'); pCannon.bodyAngle=0; pCannon.fireCooldown=0; pCannon.fire();
+  const pShot=bullets[bullets.length-1];
+  add(playerSpeeds.cannon===6&&playerSpeeds.mg===8&&playerSpeeds.sniper===14&&!!pShot&&Math.abs(pShot.vx-6)<1e-9,
+    'скорости: снаряды игрока не изменились (пушка 6, пулемёт 8, снайпер 14 px/кадр)');
+  currentWeaponIds[1]=bakWeaponSpd; skillTree={...bakSkillSpd}; relicBuff={...bakRelicSpd}; bullets=bakBulletsSpd;
+  enemies=bakSpdEnemies; level=bakSpdLevel; Math.random=bakSpdRnd;
   // Корпус босса — ровно 2× обычного врага; хитбокс = половина ширины спрайта.
   const siegeProbe=new EnemyTank(0,0,9,true,1,null,'siege');
   const twinProbe=new EnemyTank(0,0,9,true,0.62,null,'twin');
