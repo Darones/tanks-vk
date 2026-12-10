@@ -501,9 +501,8 @@ body.is-pikabu #supportBtn,body.is-pikabu #rateBtn{display:none !important}
   #shopOpenBtn b { display: none !important; }
   .bigBtn { min-width: min(240px,86vw) !important; padding: 10px 20px !important; }
   .smallBtn { min-width: min(200px,78vw) !important; padding: 9px 16px !important; }
-  .set-tabs { display: none !important; }
-  #stabControls { display: none !important; }
-  #stabSound { display: block !important; }
+  /* Вкладки и содержимое настроек на тач-экранах остаются: без них
+     не открыть «Управление», тумблер вставок и сложность NG+. */
 }
 
 /* MOBILE UI: Магазин и кнопки */
@@ -1713,6 +1712,172 @@ body.overlay-open #notifColumn{display:none!important}
   color:var(--ink);
   outline-color:#5D4C2B;
 }
+
+/* ===================================================================
+   ФИКСЫ ВИЗУАЛЬНОГО АУДИТА (fix/ui-visual)
+   =================================================================== */
+
+/* 1. DISABLED: читаемая «морда» вместо бледного текста на светлой плашке.
+   Плашка остаётся светлой (кнопка выключена), но текст — чернильный:
+   #2B2F26 на #EFE7D3 ≈ 11.4:1 (порог 4.5). Рамка 9-slice остаётся
+   от button-disabled, поэтому заливка — только по padding-box. */
+:is(.bigBtn,.smallBtn,.cmBtn,.tab,.dailyBtn,.coinPack,#continueBtn,#shopExitBtn,#restartBtn,
+    .confirmBtnYes,.confirmBtnNo,#claimDailyBtn,#resetProgressBtn,#lcDoubleBtn,#shareWinBtn,
+    #sceneSkip,#cvNgPlus,#cvToMap,#cmCardAction,#lcNextBtn,#welcomePlayBtn,#gameOver button):disabled,
+#cmCardAction:disabled,
+#levelComplete #lcDoubleBtn:disabled{
+  background:linear-gradient(180deg,#F4EDDC,#DED5BF) !important;
+  background-clip:padding-box !important;
+  color:#2B2F26 !important;
+  text-shadow:none !important;
+  opacity:1 !important;
+  filter:none !important;
+  transform:none !important;
+}
+
+/* 2. «×2 монеты»: вторичная кнопка с собственной рамкой и тёмным текстом,
+   а не белая полоса (её перекрывало правило .smallBtn из кита). */
+#levelComplete #lcDoubleBtn{
+  position:relative;
+  border:2px solid #6F520C !important;
+  border-image:none !important;
+  background:linear-gradient(180deg,#F0CF6A,#D6A62A) !important;
+  background-clip:border-box !important;
+  color:#2B2F26 !important;
+  text-shadow:0 1px 0 rgba(255,255,255,.35) !important;
+  outline:none !important;
+  box-shadow:0 3px 0 rgba(43,47,38,.25) !important;
+  min-height:44px;
+  padding:0 16px !important;
+  font-weight:800;
+}
+
+/* 3. «Пополнение монет»: заголовок не заезжает под крестик. */
+.buyCoinsBox h3{padding:0 40px;line-height:1.15;overflow-wrap:anywhere}
+.buyCoinsBox #buyCoinsCloseBtn{margin-bottom:-26px}
+
+/* 4. НАСТРОЙКИ НА ТАЧЕ: вкладки «Управление/Звук» и содержимое доступны,
+   панель скроллится и влезает в 360×640 / 412×915 / 640×360. */
+@media (pointer:coarse) and (hover:none){
+  #settingsPanel{max-height:calc(100dvh - 16px);padding:12px 12px 14px;gap:8px;
+    -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  #settingsPanel .title{font-size:19px;margin-bottom:2px}
+  #settingsPanel .set-tabs{gap:6px;margin-bottom:4px;flex:0 0 auto}
+  #settingsPanel .set-tabs .tab{min-height:42px;padding:0 8px;font-size:13px}
+  #settingsPanel .set-tab-content{gap:8px;padding:0}
+  #settingsPanel .ctrl-group{padding:6px 8px;gap:4px}
+  #settingsPanel .ctrl-row{min-height:40px;font-size:13.5px;padding:6px 8px}
+  #settingsPanel .ctrl-hint{display:none}
+  #settingsPanel .vol-row{padding:8px 10px}
+  #settingsPanel .vol-row label{font-size:13.5px}
+  #settingsPanel .langRow{font-size:13px;padding:6px 10px}
+  #settingsPanel .langArrow{width:40px;height:40px}
+  #settingsPanel #resetProgressBtn{min-height:44px;margin-top:10px}
+  #settingsPanel .musicCredit,#settingsPanel .uiCredit{font-size:10.5px}
+}
+/* Короткий ландшафт на тач-экране: 360 px высоты. Клавиатурные бинды
+   (5 строк) тут не помещаются и не нужны без клавиатуры — вкладка
+   «Управление» оставляет тумблер вставок и сложность NG+, всё влезает. */
+@media (pointer:coarse) and (hover:none) and (max-height:480px){
+  #settingsPanel{padding:8px 10px 10px;gap:5px}
+  #settingsPanel .title{font-size:16px;margin-bottom:0}
+  #settingsPanel .set-tabs{gap:4px;margin-bottom:2px}
+  #settingsPanel .set-tabs .tab{min-height:34px;font-size:12px}
+  #controlsList{display:none}
+  #settingsPanel #sceneToggleRow{margin-top:0 !important}
+  #settingsPanel .vol-row{padding:4px 8px;gap:3px}
+  #settingsPanel .vol-row label{font-size:12px}
+  #settingsPanel .vol-row input[type=range]{height:6px}
+  #settingsPanel .musicCredit,#settingsPanel .uiCredit{font-size:9.5px;line-height:1.2}
+  #settingsPanel #resetProgressBtn{min-height:36px;margin-top:4px}
+}
+
+/* 5. ТОСТЫ в коротком ландшафте: колонка уходит из правого верхнего угла
+   (там слоты оружия 4–6 на canvas) в центр-верх и становится компактной.
+   HUD снизу, слоты по краям и кнопки способностей не перекрываются. */
+@media (max-height:480px) and (orientation:landscape){
+  #notifColumn{top:96px;left:8px;right:auto;transform:none;
+    width:min(48vw,236px);gap:5px}
+  .notifCard{padding:5px 7px}
+  .notifRow{gap:6px}
+  .notifArt{flex:0 0 44px;width:44px;height:44px}
+  .notifTitle{font-size:9.5px;letter-spacing:.6px;margin-bottom:2px}
+  .notifText{font-size:10px;line-height:1.22}
+  .notifMsg{font-size:12px;line-height:1.25}
+}
+/* На карте (портрет 360) тост уходит влево от узла и становится узким:
+   подпись узла и баннер по центру остаются читаемыми. */
+@media (max-width:520px) and (orientation:portrait){
+  body.map-open #notifColumn{top:190px;left:8px;right:auto;width:min(30vw,108px);gap:5px}
+  body.map-open .notifCard{padding:5px 6px}
+  body.map-open .notifArt{display:none}
+  body.map-open .notifText{font-size:9.5px;line-height:1.2}
+  body.map-open .notifMsg{font-size:11px;line-height:1.25}
+  body.map-open .notifTitle{font-size:9px;margin-bottom:2px}
+}
+
+/* 6. МАГАЗИН: кегль названий арсенала/снаряжения 8–9 → 11 px.
+   Названия не переносятся и не заезжают под «+»; плитка может стать выше,
+   низ магазина и так в скролле. */
+@media (max-width:700px){
+  .shopStrip-title{font-size:11px;letter-spacing:1.4px}
+  .arsenal-btn .arsenal-name{font-size:11px;line-height:1.05;letter-spacing:-.1px}
+  .arsenal-btn .arsenal-state{font-size:10.5px;line-height:1.1}
+  .equip-btn .equip-name{font-size:11px;letter-spacing:-.1px}
+  .equip-btn .equip-price{font-size:12px}
+}
+@media (max-width:700px) and (max-height:819px){
+  .shopStrip-title{font-size:11px}
+  .arsenal-btn .arsenal-name{font-size:11px;line-height:1.05}
+  .arsenal-btn .arsenal-state{font-size:10.5px;line-height:1.1}
+  .equip-btn .equip-name{font-size:11px}
+  .equip-btn .equip-price{font-size:12px}
+}
+@media (max-height:420px) and (orientation:landscape){
+  .shopStrip-title{font-size:11px;letter-spacing:1.2px}
+  .arsenal-btn .arsenal-name,.arsenal-btn .arsenal-state{font-size:11px;line-height:1.05}
+  .equip-btn .equip-name,.equip-btn .equip-price{font-size:11px}
+}
+/* 360 px: шесть плиток по ~50 px не держат «Пулемёт»/«Огнемёт» кеглем 11
+   без обрезки — в узком портрете арсенал идёт 3×2. */
+@media (max-width:520px){
+  #shopArsenal{gap:3px}
+  .arsenal-btn{border-width:3px;padding:1px 0}
+}
+@media (max-width:390px){
+  #shopArsenal{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  .arsenal-btn .arsenal-name{font-size:11px;letter-spacing:0;white-space:nowrap}
+}
+
+/* 7. ИТОГ/ПОБЕДА в коротком ландшафте: описания реликвий и подписи статов
+   9 → 11 px. Высота карточек резиновая, панель скроллится. */
+@media (max-height:420px) and (orientation:landscape){
+  .relic .rname{font-size:11px;line-height:1.15}
+  .relic .rdesc{font-size:11px;line-height:1.2}
+  .cvKicker{font-size:10px}
+  .cvSub{font-size:11px;line-height:1.3}
+  .cvStat span{font-size:11px;line-height:1.15}
+  #lcStarHint,#lcCoins,#lcRelicTitle{font-size:12px}
+  #lcSectorName{font-size:12px}
+}
+
+/* 8. Достижения: липкая «ЗАКРЫТЬ» больше не накрывает последний айтем. */
+@media (max-height:420px) and (orientation:landscape){
+  #achList{padding-bottom:56px}
+}
+
+/* 9. Победа: кнопки появляются сразу читаемыми (без fade из opacity:0 —
+   кремовый текст на кремовом фоне первые кадры). */
+.cvBtns{opacity:0;transform:translateY(6px);transition:transform .18s ease;pointer-events:none}
+.cvBtns.show{opacity:1;transform:none;pointer-events:auto}
+
+/* 10. Подсказка прокрутки магазина в коротком ландшафте (пятая карточка
+   за фолдом): полоска в потоке между списком и кнопками, ничего не накрывает. */
+#shopMoreHint{display:none;flex:0 0 auto;align-self:center;margin:0 auto 3px;
+  background:var(--ink);color:var(--paper);
+  font:800 11px/1 var(--font);letter-spacing:.4px;padding:5px 11px;border-radius:11px;
+  box-shadow:0 2px 8px rgba(20,24,18,.35);pointer-events:none}
+#shopPanel.scroll-more #shopMoreHint{display:block}
 </style>
 
 <div id="gameContainer">
@@ -1807,6 +1972,7 @@ body.overlay-open #notifColumn{display:none!important}
 <div class="shopStrip-row" id="shopArsenal"></div>
 </div>
 </div>
+<div id="shopMoreHint" aria-hidden="true">↓ Прокрути</div>
 <div class="shop-actions">
 <button id="continueBtn" data-i18n="btnContinue">ПРОДОЛЖИТЬ</button>
 <button id="shopExitBtn" data-i18n="btnExit">НА КАРТУ</button>
@@ -2570,6 +2736,8 @@ ab_salvo_d:'6 снарядов веером ±15°', ab_repair_d:'Мгновен
 ab_mines_d:'3 мины за кормой, взрыв и урон 120',
 abCd:'КД', abBuy:'Купить', abSlot1:'В слот 1', abSlot2:'В слот 2', abInSlot:'В слоте',
 abAfter1:'После сектора 1', abAfter2:'После сектора 2', abNoCoins:'Не хватает монет',
+abBoughtSlot:'Способность куплена: слот', abBoughtFull:'Способность куплена: слоты заняты — нажми на неё',
+abAlreadySlot:'Уже в слоте', abSlotChanged:'Заменён слот', weaponLocked:'Оружие заблокировано — купи в магазине',
 abHint:'Два слота Q и E. Смена способностей бесплатная, платные открываются за монеты.',
 btnContinue:'ПРОДОЛЖИТЬ', btnExit:'НА КАРТУ',
 buyOnce:'Купить один раз',
@@ -2674,6 +2842,8 @@ ab_salvo_d:'6 shells in a ±15° fan', ab_repair_d:'Instantly +40 HP (up to max)
 ab_mines_d:'3 mines astern, blast and 120 damage',
 abCd:'CD', abBuy:'Buy', abSlot1:'To slot 1', abSlot2:'To slot 2', abInSlot:'Equipped',
 abAfter1:'After sector 1', abAfter2:'After sector 2', abNoCoins:'Not enough coins',
+abBoughtSlot:'Ability purchased: slot', abBoughtFull:'Ability purchased: slots full — tap it to choose',
+abAlreadySlot:'Already in slot', abSlotChanged:'Replaced slot', weaponLocked:'Weapon locked — buy it in the shop',
 abHint:'Two slots, Q and E. Swapping abilities is free; paid ones unlock with coins.',
 btnContinue:'CONTINUE', btnExit:'TO MAP',
 buyOnce:'Buy once',
@@ -5889,6 +6059,11 @@ function buyAbility(id){
   if(coins<def.price){ sfxUi('error',180); showToast(t('abNoCoins'),false); return; }
   if(!purchaseAbility(id))return;
   sfxUpgrade(); sfxUi('confirm'); playUpgradeEffect(); saveAll(); renderShop(); updateUI(); updateAbilityBar();
+  /* Без слотов способность остаётся купленной: говорим, что делать дальше,
+     вместо тихого «купил, но не надето». */
+  const slots=abilitySlots(), slot=slots.indexOf(id);
+  if(slot>=0)showToast(t('abBoughtSlot')+' '+(slot===0?'Q':'E'),true);
+  else showToast(t('abBoughtFull'),false);
 }
 function equipAbility(id,slot){
   if(!abilityOwned(id)||slot<0||slot>=2)return;
@@ -6879,9 +7054,11 @@ const TRAIN_BODY_H=TRAIN_ART_H*TRAIN_ART_SCALE;
 // корпус 64 px накрывает обе нитки — как в top-down, а не «на одном рельсе».
 const TRAIN_BODY_BOTTOM=TRAIN_RAIL_Y+TRAIN_BODY_H/2;
 const TRAIN_BODY_TOP=TRAIN_BODY_BOTTOM-TRAIN_BODY_H;
-const TRAIN_TURRET_HULL=62;
+const TRAIN_TURRET_HULL=42; // было 62: башня 123 px на вагоне 64 px свисала под рельс
 const TRAIN_CAR_OFFSET=99; // вагон с башней — слева от центра состава
-const TRAIN_TURRET_Y=TRAIN_BODY_TOP+34;
+// Пивот башни (pivotY 168.84 из 222) — не центр: при hull 42 низ спрайта
+// на 20 px ниже pivotY. Y=+22 держит башню на вагоне и не закрывает полосу боя.
+const TRAIN_TURRET_Y=TRAIN_BODY_TOP+22;
 // Дуло пушки паровоза — на оси лобовой части котла (спрайт: ствол у края).
 const TRAIN_LOCO_Y=TRAIN_BODY_TOP+37;
 const TRAIN_LOCO_MUZZLE_X=TRAIN_HALF_LEN+4;
@@ -8532,6 +8709,13 @@ function pushNotifCard(card, ttl){
     if(_deferredNotifCards.length>5)_deferredNotifCards.shift();
     return card;
   }
+  /* Первый бой: плашка «Управление» (4.5 с) важнее тостов — карточки
+     копятся и выходят после неё, чтобы не ложиться на текст подсказки. */
+  if(UI.controlTip&&UI.controlTip.classList.contains('show')&&gameRunning){
+    _deferredNotifCards.push({card,ttl});
+    if(_deferredNotifCards.length>5)_deferredNotifCards.shift();
+    return card;
+  }
   const col=getNotifColumn();
   if(!col)return null;
   card.classList.add('notifCard');
@@ -8609,10 +8793,30 @@ function showEnemyIntro(enemyType,enemyObj){
   pushNotifCard(card,5000);
   if(!portFile)drawEnemyPreview(preview,enemyObj);
 }
+/* Карточки новых врагов ждут, пока видна плашка «Управление»: иначе они
+   ложатся на неё и текст обеих не читается (первый бой, 4.5 с). */
+let _deferredEnemyIntros=[];
+function flushEnemyIntros(){
+  if(!_deferredEnemyIntros.length)return;
+  if(UI.controlTip&&UI.controlTip.classList.contains('show'))return;
+  if(!gameRunning||mapOpen()){ _deferredEnemyIntros=[]; return; }
+  const queue=_deferredEnemyIntros.splice(0);
+  for(const item of queue){
+    if(save.seenEnemies[item.type])continue;
+    showEnemyIntro(item.type,item.enemy);
+    save.seenEnemies[item.type]=true;
+  }
+  if(queue.length){ saveAll(); flushCloudNow(); }
+}
 function maybeShowEnemyIntro(enemy){
   if(!enemy||!save.seenEnemies)return;
+  if(!gameRunning||mapOpen())return;   // карточка врага — только в бою
   const type=enemy.isHeavy?'heavy':enemy.isArtillery?'artillery':enemy.isSpook?'spook':enemy.isPT?'pt':enemy.isBoss?'boss':enemy.isFast?'fast':enemy.isFlanker?'flanker':null;
   if(!type||save.seenEnemies[type])return;
+  if(UI.controlTip&&UI.controlTip.classList.contains('show')){
+    if(_deferredEnemyIntros.length<4)_deferredEnemyIntros.push({type,enemy});
+    return;
+  }
   showEnemyIntro(type,enemy);save.seenEnemies[type]=true;saveAll();flushCloudNow();
 }
 function maybeShowControlTip(){
@@ -8652,6 +8856,8 @@ let controlTipTimer=0;
 function hideControlTip(){
   if(controlTipTimer){ clearTimeout(controlTipTimer); controlTipTimer=0; }
   if(UI.controlTip){ UI.controlTip.classList.remove('show'); UI.controlTip.setAttribute('aria-hidden','true'); }
+  flushEnemyIntros();
+  flushDeferredNotifs();
 }
 function showControlTip(force){
   if(!force&&(save.seenControlTip||playingSector!==1))return false;
@@ -8670,6 +8876,8 @@ function showControlTip(force){
   if(controlTipTimer)clearTimeout(controlTipTimer);
   controlTipTimer=setTimeout(()=>{
     UI.controlTip.classList.remove('show'); UI.controlTip.setAttribute('aria-hidden','true'); controlTipTimer=0;
+    flushEnemyIntros();
+    flushDeferredNotifs();
   },CONTROL_TIP_MS);
   saveAll();
   return true;
@@ -8706,6 +8914,7 @@ function toggleShop(force,fromMap){
     mouseFireHeld=false; keys={};
     players.forEach(p=>{ if(!p||!p.input)return; p.input.fireHeld=false; p.input.firePressed=false; p.wasFiring=false; });
     renderShop();
+    requestAnimationFrame(updateShopScrollHint);
     if(gameRunning)gameplayStop();
     gamepadState.shopFocusZone='items'; gamepadState.shopItemFocus=0;
     closeExitConfirm();
@@ -8747,6 +8956,15 @@ function renderShop(){
   renderShopBars();
   renderShopEquip();
   renderShopArsenal();
+  requestAnimationFrame(updateShopScrollHint);
+}
+/* Пятая карточка/арсенал за фолдом в 640×360: показываем пилюлю «↓ Прокрути»,
+   пока внизу остался контент, и прячем у конца. */
+function updateShopScrollHint(){
+  const sc=UI.shopScroll;
+  if(!sc||!UI.shopPanel)return;
+  const more=(sc.scrollHeight-sc.clientHeight-sc.scrollTop)>12;
+  UI.shopPanel.classList.toggle('scroll-more',more);
 }
 function renderShopCards(){
   const wrap=UI.shopCards; if(!wrap)return;
@@ -8805,6 +9023,7 @@ function shopBuySkill(s,card){
   if(coins<cost){
     sfxUi('error',180);
     if(card){ card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); }
+    showToast(t('abNoCoins'),false);
     return false;
   }
   coins-=cost; skillTree[s.id]=lvl+1;
@@ -8860,11 +9079,19 @@ function onEquipAbility(def){
   if(!def)return;
   if(abilityOwned(def.id)){
     const slots=abilitySlots(), cur=slots.indexOf(def.id);
-    let slot;
-    if(cur<0)slot=(slots.indexOf(null)>=0)?slots.indexOf(null):0;
-    else slot=1-cur;
-    equipAbility(def.id,slot);
+    /* Никакой скрытой перестановки Q↔E по повторному тапу: либо сообщаем,
+       что способность уже стоит, либо явно заменяем слот и пишем об этом. */
+    if(cur>=0){ sfxUi('confirm'); showToast(t('abAlreadySlot')+' '+(cur===0?'Q':'E'),true); return; }
+    const free=slots.indexOf(null);
+    if(free<0){
+      equipAbility(def.id,0);
+      sfxUi('confirm');
+      showToast(t('abSlotChanged')+' Q',true);
+      return;
+    }
+    equipAbility(def.id,free);
     sfxUi('confirm');
+    showToast(t('abBoughtSlot')+' '+(free===0?'Q':'E'),true);
     return;
   }
   if(def.price>0){ buyAbility(def.id); return; }
@@ -10235,13 +10462,23 @@ function mobileFire(){
 }
 function mobileWeaponTap(pt){
   if(!gameRunning||shopOpen)return;
+  /* Тач-зона 44×44 (было ±15 = 30×30): по заблокированному оружию тоже
+     нужен отклик. Соседние плитки стоят через 30 px, поэтому берём
+     ближайшую, а не первую попавшуюся. */
+  const HIT=22;
+  let best=-1,bestD=Infinity;
   for(let i=0;i<MOBILE_WEAPONS.length;i++){
     const w=MOBILE_WEAPONS[i];
     const wx=(w.side==='left')?32:overlayW-32;
-    if(pt.x<wx-15||pt.x>wx+15||pt.y<w.y-15||pt.y>w.y+15)continue;
-    if(unlockedWeapons[w.id]){ currentWeaponIds[0]=w.id; sfxPickup(); updateWeaponBar(); }
-    return;
+    const dx=pt.x-wx, dy=pt.y-w.y;
+    if(Math.abs(dx)>HIT||Math.abs(dy)>HIT)continue;
+    const d=dx*dx+dy*dy;
+    if(d<bestD){ bestD=d; best=i; }
   }
+  if(best<0)return;
+  const w=MOBILE_WEAPONS[best];
+  if(unlockedWeapons[w.id]){ currentWeaponIds[0]=w.id; sfxPickup(); updateWeaponBar(); }
+  else { sfxUi('error',180); showToast(t('weaponLocked'),false); }
 }
 function mobileMenuTap(){
   if(!gameRunning||levelCompleteOpen||adPlaying)return;
@@ -11198,11 +11435,17 @@ function showCampaignMap(){
   hideMapOverlays();   // магазин/карточка/сцена/выход — вон: карта сверху
   gameRunning=false; gamePaused=false; levelCompleteOpen=false; shopOpen=false; shopFromMap=false;
   gameplayStop();
+  /* Карточка нового врага живёт 5 с и в портрете успевала повиснуть над
+     картой после выхода из боя: на карте тосты боя не нужны. */
+  _deferredEnemyIntros=[];
+  const notifCol=document.getElementById('notifColumn');
+  if(notifCol)notifCol.innerHTML='';
   keys={}; mouseFireHeld=false;
   if(players[0]){ players[0].input.fireHeld=false; players[0].input.firePressed=false; }
   clearGamepadFocus();
   if(UI.welcomeScreen)UI.welcomeScreen.style.display='none';
   if(UI.campaignMap)UI.campaignMap.style.display='flex';
+  document.body.classList.add('map-open');
   renderCampaignMap();
   playBgm(bgmMenu, {fadeMs: SCENE_UNDUCK_MS});
   updateContinueBtn(); updateRecordBox(); updateProgressGates(); updateMetaCoinsDisplay();
@@ -11530,6 +11773,7 @@ function startSector(id){
   // sector — указатель прогресса кампании; playingSector — что играем сейчас
   // (повтор пройденного сектора прогресс не откатывает).
   playingSector=sid; level=sid;
+  document.body.classList.remove('map-open');
   // Способности: бесплатные догоняют прогресс; кулдауны и мины — с чистого листа.
   grantFreeAbilities();
   abilityCd=[0,0]; mines=[]; groundMines=[];
@@ -12006,14 +12250,36 @@ function bindUI(){
     /* «Играть»: запуск по pointerup И click с защитой от двойного старта.
        На телефоне синтетический click иногда не приходит вообще: жест гасит
        вебвью платформы или глушитель модалки, а палец всё равно отпускают над
-       кнопкой. pointerup приходит всегда, click после него лишь дублирует. */
+       кнопкой. pointerup приходит всегда, click после него лишь дублирует.
+       После старта «догоняющий» click попадает в узел карты под кнопкой и
+       открывал карточку сектора — на 420 мс его глотаем в capture-фазе. */
     const playBtn=UI.welcomePlayBtn;
     let lastStartAt=0;
+    let welcomeGhostUntil=0;
+    let welcomeGhostArmed=false;
+    const armWelcomeGhostGuard=()=>{
+      const now=(window.performance&&performance.now)?performance.now():Date.now();
+      welcomeGhostUntil=now+420;
+      welcomeGhostArmed=true;
+    };
+    /* Глотаем только «хвостовой» click того же жеста: новый pointerdown/
+       touchstart (настоящий тап по узлу карты) снимает защиту. */
+    const disarmWelcomeGhost=()=>{ welcomeGhostArmed=false; };
+    document.addEventListener('pointerdown',disarmWelcomeGhost,true);
+    document.addEventListener('touchstart',disarmWelcomeGhost,true);
+    document.addEventListener('click',e=>{
+      const now=(window.performance&&performance.now)?performance.now():Date.now();
+      if(welcomeGhostArmed&&now<welcomeGhostUntil){
+        welcomeGhostArmed=false;
+        e.preventDefault(); e.stopPropagation();
+      }
+    },true);
     const startFromWelcome=()=>{
       const now=(window.performance&&performance.now)?performance.now():Date.now();
       if(lastStartAt&&now-lastStartAt<700)return;                            // pointerup + click = один запуск
       if(!UI.welcomeScreen||UI.welcomeScreen.style.display==='none')return;  // уже ушли с welcome
       lastStartAt=now;
+      armWelcomeGhostGuard();
       initAudio();
       // «Играть» можно нажать раньше, чем придёт облачный сейв (на Пикабу init
       // до 15 с). Локальный сейв поднимаем сразу, иначе чистый старт затрёт флаги.
@@ -12127,6 +12393,28 @@ function bindUI(){
       if(!shopOpen) return;
       toggleShop(false);
     });
+  }
+  if(UI.shopScroll){
+    UI.shopScroll.addEventListener('scroll',updateShopScrollHint,{passive:true});
+  }
+  /* Тач: панель 96vw оставляет по бокам ~7 px, поэтому закрытие ещё и
+     свайпом вниз по шапке (прокрутка списка не страдает — жест только там). */
+  const shopHeaderEl=document.querySelector('#shopPanel .shopHeader');
+  if(shopHeaderEl){
+    let swipeY=null, swipeX=0, swipeDone=false;
+    shopHeaderEl.addEventListener('touchstart',e=>{
+      if(e.touches.length!==1||!shopOpen)return;
+      swipeY=e.touches[0].clientY; swipeX=e.touches[0].clientX; swipeDone=false;
+    },{passive:true});
+    shopHeaderEl.addEventListener('touchmove',e=>{
+      if(swipeY===null||e.touches.length!==1)return;
+      const t=e.touches[0];
+      if(t.clientY-swipeY>56&&Math.abs(t.clientX-swipeX)<70)swipeDone=true;
+    },{passive:true});
+    shopHeaderEl.addEventListener('touchend',()=>{
+      const done=swipeDone; swipeY=null; swipeDone=false;
+      if(done&&shopOpen)toggleShop(false);
+    },{passive:true});
   }
   UI.exitConfirmYes.addEventListener('click', ()=>{ initAudio(); doExitToMenu(); });
   UI.exitConfirmNo.addEventListener('click', ()=>{ initAudio(); closeExitConfirm(); });
