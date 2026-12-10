@@ -5723,6 +5723,14 @@ class Tank{
     }
     this.x=clamp(this.x,this.radius+2,W-this.radius-2);
     this.y=clamp(this.y,this.radius+2,H-this.radius-2);
+    // Состав наехал: без ввода мягко выталкиваем к ближайшей кромке по y
+    // (1–2 px/кадр). С вводом не мешаем — игрок выезжает сам в любую сторону.
+    if(moveMag<=0&&trainBoss&&trainBoss.alive&&trainBoss.blocksCircle(this.x,this.y,this.radius)){
+      const cyMid=(TRAIN_BODY_TOP+TRAIN_BODY_BOTTOM)/2;
+      const edge=this.y<cyMid?TRAIN_BODY_TOP-this.radius-2:TRAIN_BODY_BOTTOM+this.radius+2;
+      const ny=this.y+clamp(edge-this.y,-1.6*dt,1.6*dt);
+      if(!collidesWithTiles(this.x,ny,this.radius))this.y=ny;
+    }
     this._mvx=this.x-px0; this._mvy=this.y-py0;
     const w=this.weapon;
     const effDelay=this.stunTimer>0?this.fireDelay*2:this.fireDelay;
@@ -5750,7 +5758,14 @@ class Tank{
   collidesAny(x,y){
     if(collidesWithTiles(x,y,this.radius))return true;
     if(routeExitGateBlocks(this.x,this.y,x,y))return true;
-    if(trainBoss&&trainBoss.alive&&trainBoss.blocksCircle(x,y,this.radius))return true;
+    if(trainBoss&&trainBoss.alive){
+      if(trainBoss.hitTest(this.x,this.y,this.radius)){
+        // Уже в корпусе/вплотную: выехать можно в любую сторону, а въехать
+        // глубже — нельзя. Иначе наехавший состав запирает все 4 направления
+        // (0 px), рывок не помогает и таран добивает за 4 с.
+        if(trainBoss.bodyDepth(x,y)>trainBoss.bodyDepth(this.x,this.y)+0.01)return true;
+      } else if(trainBoss.blocksCircle(x,y,this.radius))return true;
+    }
     for(const p of players){ if(p===this||!p||!p.alive)continue; if(circlesHit(x,y,this.radius,p.x,p.y,p.radius))return true; }
     for(const e of enemies){ if(e.hp<=0||e.spawnTime>0)continue; if(enemyHitTest(e,x,y,this.radius))return true; }
     return false;
@@ -6888,8 +6903,12 @@ const TRAIN_LOCO_MUZZLE_X=TRAIN_HALF_LEN+4;
 // Бой с поездом: игрок в этой полосе — состав может таранить; вне её он
 // ходит вокруг игрока, чтобы башня не стояла в одной точке.
 const TRAIN_RAIL_BAND=55;
-const TRAIN_SWEEP=70;
+// Осознанный проход: цель — player.x ± TRAIN_PASS (с зажимом по рельсам).
+// За 3 с состав проходит ~234 px, поэтому проход должен быть длиннее
+// «дёрганья»: 120 px в одну сторону, у цели разворот и обратный проход 240 px.
+const TRAIN_PASS=120;
 const TRAIN_HYSTERESIS=8;
+const TRAIN_HOLD=34; // пауза на выстрел в проходе, кадры (30–40)
 
 class TrainBoss{
   constructor(x,minX,maxX){
@@ -6914,9 +6933,12 @@ class TrainBoss{
     this.hitFlash=0;
     this.sweepDir=1;        // куда состав идёт в обход, когда таранить нечем
     this.hasLOS=false;      // башня видит игрока в этом кадре
-    this.seekX=null;        // найденная позиция с чистой линией огня
-    this.holdTimer=0;       // короткая пауза на выстрел с найденной позиции
-    this.sweepCommit=0;     // после выстрела — манёвр, без мгновенного поиска
+    this.passSide=1;        // сторона цели прохода: +1 / -1 от player.x
+    this.passTarget=null;   // x цели текущего прохода (одна на проход)
+    this.passStartX=this.x; // откуда начат проход (пауза — не с места)
+    this.passPaused=false;  // пауза на выстрел уже была в этом проходе
+    this.holdTimer=0;       // остаток паузы на выстрел, кадры
+    this.seekGoal=null;     // найденная позиция с чистой линией огня
     this.aimGrace=0;        // сколько кадров ещё считаем линию огня рабочей
     this.spawnTime=0; this.spawnTotal=1;
   }
@@ -6960,19 +6982,55 @@ class TrainBoss{
     if(Math.abs(dx)>TRAIN_HYSTERESIS)this.dir=dx>0?1:-1;
     this.x+=this.dir*this.speed*dt;
   }
-  // Игрок вне колеи: ходим ±70 px вокруг его x, не останавливаясь.
-  sweepX(px,dt){
-    let lo=clamp(px-TRAIN_SWEEP,this.minX,this.maxX);
-    let hi=clamp(px+TRAIN_SWEEP,this.minX,this.maxX);
-    // У края мира полоса схлопывается: ходим по доступной стороне.
-    if(hi-lo<40){
-      if(hi>=this.maxX-1)lo=Math.max(this.minX,hi-TRAIN_SWEEP*2);
-      else hi=Math.min(this.maxX,lo+TRAIN_SWEEP*2);
+  // Осознанный проход: цель — player.x ± TRAIN_PASS с зажимом по рельсам.
+  // Цель выбирается один раз на проход и не пересчитывается каждый кадр,
+  // иначе состав дёргается вокруг игрока (13 разворотов за 3 с).
+  choosePass(px){
+    for(let k=0;k<2;k++){
+      const t=clamp(px+this.passSide*TRAIN_PASS,this.minX,this.maxX);
+      if(Math.abs(t-this.x)>=60){
+        this.passTarget=t; this.passStartX=this.x; this.passPaused=false; return;
+      }
+      this.passSide=-this.passSide;
     }
-    if(this.sweepDir>0&&this.x>=hi-1)this.sweepDir=-1;
-    else if(this.sweepDir<0&&this.x<=lo+1)this.sweepDir=1;
-    this.dir=this.sweepDir;
-    this.x+=this.dir*this.speed*dt;
+    // У края мира обе цели вплотную: идём к дальней доступной кромке рельсов.
+    const t=Math.abs(this.x-this.minX)>Math.abs(this.x-this.maxX)?this.minX:this.maxX;
+    this.passSide=t>this.x?1:-1;
+    this.passTarget=t; this.passStartX=this.x; this.passPaused=false;
+  }
+  // Вне колеи: едем до цели прохода без разворотов, один раз за проход —
+  // короткая пауза 30–40 кадров на выстрел, у цели разворот в другую сторону.
+  // Перекрытую укрытием линию огня ищем одной целью (seekGoal), а не каждым
+  // кадром: состав идёт к ближайшей позиции, откуда башня достаёт игрока.
+  updatePass(px,py,dt){
+    const losHere=this.turretLOS(px,py);
+    this.hasLOS=losHere;
+    if(this.seekGoal===null&&!losHere){
+      const sx=this.findLosX(px,py);
+      if(sx!==null&&Math.abs(sx-this.x)>=6)this.seekGoal=sx;
+    }
+    if(this.seekGoal!==null){
+      this.holdTimer=0;
+      this.moveToX(this.seekGoal,dt);
+      if(Math.abs(this.seekGoal-this.x)<=1){
+        this.seekGoal=null;
+        if(this.turretLOS(px,py))this.holdTimer=TRAIN_HOLD;
+      }
+      return;
+    }
+    if(this.holdTimer>0){ this.holdTimer-=dt; return; }
+    if(this.passTarget===null)this.choosePass(px);
+    if(Math.abs(this.passTarget-this.x)<=1){
+      this.passTarget=null;
+      this.passSide=-this.passSide;
+      this.choosePass(px);
+      return;
+    }
+    this.moveToX(this.passTarget,dt);
+    // Пауза на выстрел: не с места (чтобы проход был виден) и раз за проход.
+    if(losHere&&!this.passPaused&&Math.abs(this.x-this.passStartX)>=40){
+      this.passPaused=true; this.holdTimer=TRAIN_HOLD;
+    }
   }
   update(dt){
     if(!this.alive)return;
@@ -6984,36 +7042,13 @@ class TrainBoss{
       const onRails=Math.abs(py-TRAIN_RAIL_Y)<=TRAIN_RAIL_BAND;
       if(onRails){
         // Игрок на рельсах — его можно таранить: погоня важнее линии огня.
-        this.seekX=null; this.holdTimer=0; this.sweepCommit=0;
+        this.passTarget=null; this.seekGoal=null; this.holdTimer=0;
         this.chaseX(px,dt);
       } else {
-        // Нет линии огня (укрытие/сталь/баррикада) — ищем позицию по x, откуда
-        // башня достаёт игрока; ничего не нашли — продолжаем ходить, а не стоим.
-        const losHere=this.turretLOS(px,py);
-        this.hasLOS=losHere;
-        if(losHere){
-          // Приехали на позицию с линией огня: короткая пауза на выстрел,
-          // потом снова манёвр — иначе состав «прилипает» к укрытию.
-          if(this.seekX!==null){ this.seekX=null; this.holdTimer=40; }
-          if(this.holdTimer>0){
-            this.holdTimer-=dt;
-            if(this.holdTimer<=0)this.sweepCommit=45;
-          }
-          else this.sweepX(px,dt);
-        } else {
-          this.holdTimer=0;
-          if(this.sweepCommit>0){
-            this.sweepCommit-=dt;
-            this.sweepX(px,dt);
-          } else {
-            this.seekX=this.findLosX(px,py);
-            if(this.seekX!==null)this.moveToX(this.seekX,dt);
-            else this.sweepX(px,dt);
-          }
-        }
+        this.updatePass(px,py,dt);
       }
     } else {
-      this.seekX=null; this.holdTimer=0; this.sweepCommit=0;
+      this.passTarget=null; this.seekGoal=null; this.holdTimer=0;
       this.x+=this.dir*this.speed*dt;
     }
     if(this.x>=this.maxX){ this.x=this.maxX; this.dir=-1; this.sweepDir=-1; }
@@ -7021,6 +7056,8 @@ class TrainBoss{
     // Вагон с башней закреплён за корпусом: при развороте не переезжает.
     this.turretX=this.x-TRAIN_CAR_OFFSET;
     this.turretY=TRAIN_TURRET_Y;
+    // Наехали на врага — выталкиваем за кромку, а не оставляем внутри брони.
+    this.pushEnemiesOut();
     if(this.hitFlash>0)this.hitFlash-=dt;
     if(this.turretCd>0)this.turretCd-=dt;
     if(this.locoCd>0)this.locoCd-=dt;
@@ -7089,6 +7126,31 @@ class TrainBoss{
     const rr=r||0;
     return x>=this.x-TRAIN_HALF_LEN-rr&&x<=this.x+TRAIN_HALF_LEN+rr&&
       y>=TRAIN_BODY_TOP-rr&&y<=TRAIN_BODY_BOTTOM+rr;
+  }
+  // Знаковое расстояние до корпуса: >0 — внутри (px до ближайшей кромки),
+  // <=0 — снаружи. Нужно, чтобы изнутри можно было выехать, но не глубже.
+  bodyDepth(x,y){
+    const cy=(TRAIN_BODY_TOP+TRAIN_BODY_BOTTOM)/2;
+    const dx=Math.abs(x-this.x)-TRAIN_HALF_LEN, dy=Math.abs(y-cy)-TRAIN_BODY_H/2;
+    if(dx>0||dy>0)return -Math.hypot(Math.max(0,dx),Math.max(0,dy));
+    return -Math.max(dx,dy);
+  }
+  // Враг, на которого наехал корпус, неуязвим для пуль и не может выйти сам:
+  // выталкиваем его за ближайшую кромку по y (не убиваем).
+  pushEnemiesOut(){
+    if(!enemies)return;
+    for(const e of enemies){
+      if(!e||e.hp<=0||e.spawnTime>0)continue;
+      if(!this.hitTest(e.x,e.y,0))continue;
+      const r=e.radius||16;
+      const above=TRAIN_BODY_TOP-r-2, below=TRAIN_BODY_BOTTOM+r+2;
+      let ny=Math.abs(e.y-above)<=Math.abs(e.y-below)?above:below;
+      if(collidesWithTiles(e.x,ny,r)){
+        ny=(ny===above)?below:above;
+        if(collidesWithTiles(e.x,ny,r))ny=clamp(ny,r+2,H-r-2);
+      }
+      e.y=ny;
+    }
   }
   blocksCircle(x,y,r){ return this.hitTest(x,y,r); }
   takeDamage(d){
@@ -11505,6 +11567,19 @@ function spawnRouteBoss(sec){
   if(sec.boss==='train'){
     // Состав выезжает из-за правого края и патрулирует последнюю треть пути.
     trainBoss=new TrainBoss(W-560,W*0.55,W-TRAIN_HALF_LEN);
+    // Расставленные враги могли стоять ровно на пути состава. Внутри корпуса
+    // они неуязвимы для пуль и заперты бронёй, поэтому сразу переставляем их
+    // в ближайшую свободную точку (или хотя бы за кромку корпуса по y).
+    for(const e of enemies){
+      if(!e||e.hp<=0||!trainBoss.hitTest(e.x,e.y,0))continue;
+      const spot=findSafeSpawn(e.radius,e.x,e.y)||routeNudge(e.x,e.y,e.radius,sec);
+      if(spot){ e.x=spot.x; e.y=spot.y; }
+      else {
+        const r=e.radius||16;
+        const above=TRAIN_BODY_TOP-r-2, below=TRAIN_BODY_BOTTOM+r+2;
+        e.y=Math.abs(e.y-above)<=Math.abs(e.y-below)?above:below;
+      }
+    }
   } else if(sec.boss==='double'){
     const pts=sec.bossAt||[{x:W-380,y:H/2-50},{x:W-380,y:H/2+50}];
     for(const b of pts){
@@ -13244,6 +13319,102 @@ function runSelfTest(){
   for(let k=0;k<300;k++){ tbSeek.update(1); if(tbSeek.hasLOS)seekLos=true; }
   add(seekLos&&Math.abs(tbSeek.x-seekX0)>=100,
     'бронепоезд: за баррикадой смещается к линии огня ('+Math.round(Math.abs(tbSeek.x-seekX0))+' px, LOS '+seekLos+')');
+  // Проходы вместо дёрганья: под игроком (y=650) за 3 с — не меньше 120 px
+  // в одну сторону и максимум 2 разворота; за 10 с — несколько полных
+  // проходов (240 px), а не вибрация ±9 px. Раньше было 13 разворотов за 3 с.
+  const bakPassPlayers=players, bakPassEnemies=enemies;
+  const passProbe=(frames)=>{
+    enemies=[];
+    const tb=new TrainBoss(W-560,W*0.55,W-TRAIN_HALF_LEN);
+    tb.turretCd=999999; tb.locoCd=999999;
+    players=[{x:tb.x,y:650,alive:true,radius:18,takeDamage(){}}];
+    let path=0,rev=0,run=0,maxRun=0,prev=0,last=tb.x,x0=tb.x;
+    for(let k=0;k<frames;k++){
+      tb.update(1);
+      const d=tb.x-last; last=tb.x;
+      if(Math.abs(d)>0.01){
+        path+=Math.abs(d);
+        const s=d>0?1:-1;
+        if(s!==prev){ if(prev)rev++; run=0; prev=s; }
+        run+=Math.abs(d); if(run>maxRun)maxRun=run;
+      }
+    }
+    return {path:Math.round(path),rev,maxRun:Math.round(maxRun),net:Math.round(tb.x-x0)};
+  };
+  const pass3=passProbe(180), pass10=passProbe(600);
+  add(pass3.maxRun>=120&&pass3.rev<=2,
+    'поезд-проход: за 3 с под игроком '+pass3.maxRun+' px в одну сторону, разворотов '+pass3.rev+
+    ' (путь '+pass3.path+', смещение '+pass3.net+')');
+  add(pass10.maxRun>=200&&pass10.rev>=2&&pass10.rev<=6&&pass10.path>=500,
+    'поезд-проход: за 10 с полные проходы '+pass10.maxRun+' px, разворотов '+pass10.rev+
+    ' (путь '+pass10.path+')');
+  players=bakPassPlayers; enemies=bakPassEnemies;
+  // Игрок под корпусом: состав наехал — выехать можно в любую сторону и
+  // рывком, но снаружи сквозь броню не проехать.
+  const bakEscBoss=trainBoss, bakEscPlayers=players, bakEscEnemies=enemies;
+  enemies=[];
+  const escTrain=new TrainBoss(W-560,W*0.55,W-TRAIN_HALF_LEN);
+  trainBoss=escTrain;
+  const escP=new Tank(0,escTrain.x,TRAIN_RAIL_Y,'#fff');
+  escP.invincible=999999; mobileMoveTouch=null;
+  const escRun=(dir,frames,dash)=>{
+    escP.x=escTrain.x; escP.y=TRAIN_RAIL_Y; escP.ab.dash=dash?0.8:0;
+    for(const k in escP.input)escP.input[k]=false;
+    escP.input[dir]=true;
+    const dx0=escP.x,dy0=escP.y;
+    for(let k=0;k<frames;k++)escP.update(1);
+    escP.input[dir]=false; escP.ab.dash=0;
+    return Math.round(Math.hypot(escP.x-dx0,escP.y-dy0));
+  };
+  const escDirs=['up','down','left','right'].map(d=>d+' '+escRun(d,60,false));
+  const escOut=escDirs.filter(s=>Number(s.split(' ')[1])>=30).length;
+  const dashOut=escRun('down',60,true);
+  add(escOut>=3&&dashOut>=30,
+    'поезд-запирание: изнутри корпуса выезд разрешён — '+escDirs.join(', ')+' px, рывок '+dashOut+' px');
+  // Снаружи броня по-прежнему не пропускает: снизу вверх в корпус не въехать.
+  escP.x=escTrain.x; escP.y=TRAIN_BODY_BOTTOM+escP.radius+2; escP.ab.dash=0;
+  for(const k in escP.input)escP.input[k]=false;
+  escP.input.up=true;
+  for(let k=0;k<90;k++)escP.update(1);
+  escP.input.up=false;
+  add(!escTrain.hitTest(escP.x,escP.y,0)&&escP.y>TRAIN_BODY_BOTTOM,
+    'поезд-запирание: снаружи сквозь корпус не проехать (остался y='+Math.round(escP.y)+', корпус до '+Math.round(TRAIN_BODY_BOTTOM)+')');
+  trainBoss=bakEscBoss; players=bakEscPlayers; enemies=bakEscEnemies;
+  // Враги на путях: при спавне поезда их выносит из корпуса, состав их не
+  // «съедает», и пули до них долетают (корпус больше не перекрывает).
+  const bakEnBodyBoss=trainBoss, bakEnBodyEnemies=enemies, bakEnBodyBar=barricades;
+  const bakEnBodyRbs=routeBossSpawned, bakEnBodyRbc=routeBossCleared;
+  enemies=[]; barricades=[]; trainBoss=null;
+  routeBossSpawned=false; routeBossCleared=false;
+  players=[{x:500,y:650,alive:true,radius:18,hp:9999,maxHp:9999,takeDamage(){}}];
+  loadMap('rails');
+  spawnRouteEnemies(SECTORS[4]);
+  spawnRouteBoss(SECTORS[4]);
+  const inBody=()=>enemies.filter(e=>e&&e.hp>0&&trainBoss&&trainBoss.alive&&trainBoss.hitTest(e.x,e.y,0)).length;
+  const bodyAtSpawn=inBody();
+  for(let k=0;k<300;k++){
+    for(const e of enemies)e.update(1);
+    if(trainBoss&&trainBoss.alive)trainBoss.update(1);
+  }
+  const bodyAfter=inBody();
+  const aliveEn=enemies.filter(e=>e&&e.hp>0);
+  const blockedByBody=aliveEn.filter(e=>trainBoss&&trainBoss.hitTest(e.x,e.y,e.radius)).length;
+  const probeEn=aliveEn[0];
+  const hpProbe=probeEn?probeEn.hp:0;
+  if(probeEn)probeEn.takeDamage(5);
+  add(bodyAtSpawn===0&&bodyAfter===0&&blockedByBody===0&&(!probeEn||probeEn.hp<hpProbe),
+    'поезд-враги: внутри корпуса '+bodyAtSpawn+'→'+bodyAfter+' через 5 с, перекрыто корпусом '+blockedByBody+
+    ' из '+aliveEn.length+', урон проходит');
+  // На ходу: враг под корпусом выносится за кромку по y и остаётся живым.
+  if(aliveEn[1]){
+    const ve=aliveEn[1], vHp=ve.hp;
+    ve.x=trainBoss.x; ve.y=TRAIN_RAIL_Y; ve.spawnTime=0;
+    trainBoss.update(1);
+    add(!trainBoss.hitTest(ve.x,ve.y,0)&&ve.hp===vHp,
+      'поезд-враги: враг под корпусом вытолкнут на y='+Math.round(ve.y)+' (жив, HP '+ve.hp+')');
+  }
+  trainBoss=bakEnBodyBoss; enemies=bakEnBodyEnemies; barricades=bakEnBodyBar;
+  routeBossSpawned=bakEnBodyRbs; routeBossCleared=bakEnBodyRbc;
   barricades=bakBarTrain;
   players=bakPlayers;
   // ИИ: в ближней зоне танк останавливается, доворачивает корпус на игрока и
