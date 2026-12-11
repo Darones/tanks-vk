@@ -7279,8 +7279,6 @@ const TRAIN_CAR_OFFSET=99; // вагон с башней — слева от ц�
 // на 20 px ниже pivotY. Y=+22 держит башню на вагоне и не закрывает полосу боя.
 const TRAIN_TURRET_Y=TRAIN_BODY_TOP+22;
 // Дуло пушки паровоза — на оси лобовой части котла (спрайт: ствол у края).
-const TRAIN_LOCO_Y=TRAIN_BODY_TOP+37;
-const TRAIN_LOCO_MUZZLE_X=TRAIN_HALF_LEN+4;
 // Бой с поездом: игрок в этой полосе — состав может таранить; вне её он
 // ходит вокруг игрока, чтобы башня не стояла в одной точке.
 const TRAIN_RAIL_BAND=55;
@@ -7310,7 +7308,7 @@ class TrainBoss{
     this.turretAngle=Math.PI/2;
     this.turretX=this.x-TRAIN_CAR_OFFSET;
     this.turretY=TRAIN_TURRET_Y;
-    this.turretCd=60; this.aimTimer=0; this.locoCd=90; this.ramCd=0;
+    this.turretCd=60; this.aimTimer=0; this.ramCd=0;
     this.hitFlash=0;
     this.sweepDir=1;        // куда состав идёт в обход, когда таранить нечем
     this.hasLOS=false;      // башня видит игрока в этом кадре
@@ -7441,7 +7439,6 @@ class TrainBoss{
     this.pushEnemiesOut();
     if(this.hitFlash>0)this.hitFlash-=dt;
     if(this.turretCd>0)this.turretCd-=dt;
-    if(this.locoCd>0)this.locoCd-=dt;
     if(this.ramCd>0)this.ramCd-=dt;
     let tgt=null,tD=Infinity;
     for(const p of players){
@@ -7482,13 +7479,6 @@ class TrainBoss{
       tgt.takeDamage(14+playingSector);
       this.ramCd=45;
     }
-    // Короткая пушка паровоза: ствол смотрит вправо вместе со спрайтом
-    // (не зеркалится), поэтому цель — в узком секторе ±20° от +X.
-    if(tgt&&this.locoCd<=0){
-      const fx=this.x+TRAIN_LOCO_MUZZLE_X, fy=TRAIN_LOCO_Y;
-      const dx=tgt.x-fx, dy=tgt.y-fy, d=Math.hypot(dx,dy);
-      if(d>10&&d<520&&(dx/d)>0.94&&hasClearShot(fx,fy,tgt.x,tgt.y))this.fireLoco();
-    }
   }
   fireTurret(){
     const a=this.turretAngle;
@@ -7496,12 +7486,6 @@ class TrainBoss{
     enemyBullets.push(new Bullet(this.turretX+Math.cos(a)*mz,this.turretY+Math.sin(a)*mz,a,enemyBulletSpeed(6),10+playingSector,'enemy',0,1,false,0,700,false));
     this.turretCd=96; this.aimTimer=0;
     sfxShot(1);
-  }
-  fireLoco(){
-    const a=0;
-    enemyBullets.push(new Bullet(this.x+TRAIN_LOCO_MUZZLE_X,TRAIN_LOCO_Y,a,enemyBulletSpeed(9),12+playingSector,'enemy',0,1,false,0,700,false));
-    this.locoCd=130;
-    sfxShot(2);
   }
   hitTest(x,y,r){
     const rr=r||0;
@@ -7595,16 +7579,6 @@ class TrainBoss{
     ctx.save(); ctx.fillStyle='rgba(0,0,0,0.22)';
     ctx.beginPath(); ctx.ellipse(this.turretX+3,this.turretY+4,26,21,0,0,Math.PI*2); ctx.fill(); ctx.restore();
     if(!drawTankSprite('turret',this.turretX,this.turretY,this.turretAngle,TRAIN_TURRET_HULL))this.drawTurretFallback(this.turretX,this.turretY);
-    // Короткая пушка паровоза: ствол выходит из лобовой части котла и нарисован
-    // от корпуса, а не отдельной полоской в воздухе.
-    ctx.save();
-    const bY=TRAIN_LOCO_Y, bX0=this.x+TRAIN_HALF_LEN-64, bX1=this.x+TRAIN_LOCO_MUZZLE_X;
-    ctx.fillStyle='#3d332a'; ctx.fillRect(bX0,bY-7,bX1-bX0,14);      // тело ствола
-    ctx.fillStyle='#7a6a50'; ctx.fillRect(bX0,bY-7,bX1-bX0,3);       // верхний блик
-    ctx.fillStyle='#1c1813'; ctx.fillRect(bX0,bY+4,bX1-bX0,3);       // тень снизу
-    ctx.fillStyle='#12100d'; ctx.fillRect(bX1-7,bY-9,7,18);          // дульный срез
-    ctx.fillStyle='#5a4c38'; ctx.fillRect(bX1-7,bY-9,7,3);
-    ctx.restore();
     if(this.hitFlash>0){
       ctx.save(); ctx.globalAlpha=0.4; ctx.fillStyle='#fff';
       ctx.fillRect(this.x-TRAIN_HALF_LEN,cy-TRAIN_BODY_H/2,TRAIN_LEN,TRAIN_BODY_H);
@@ -9570,6 +9544,51 @@ function hopShopTank(){
   const t1=UI.shopTank; if(!t1)return;
   t1.classList.remove('hop'); void t1.offsetWidth; t1.classList.add('hop');
 }
+/* Выбор слота Q/E, когда оба заняты: без скрытой замены только Q. */
+function closeAbilitySlotChooser(){
+  const el=document.getElementById('abilitySlotChooser');
+  if(el)el.remove();
+  try{ armModalCloseGuard('ability-slot'); }catch(e){}
+}
+function openAbilitySlotChooser(def){
+  const old=document.getElementById('abilitySlotChooser');
+  if(old)old.remove();
+  const slots=abilitySlots();
+  const overlay=document.createElement('div');
+  overlay.id='abilitySlotChooser';
+  overlay.style.cssText='position:fixed;inset:0;z-index:10050;background:rgba(26,23,18,.62);display:flex;align-items:center;justify-content:center;padding:16px';
+  const panel=document.createElement('div');
+  panel.style.cssText='background:#F5EFE0;color:#2B2F26;border:2px solid #2B2F26;border-radius:12px;padding:16px 16px 12px;max-width:380px;width:100%;box-shadow:0 10px 0 rgba(43,47,38,.25);text-align:center;font-family:"Segoe UI",Arial,sans-serif';
+  const title=document.createElement('div');
+  title.style.cssText='font-weight:800;font-size:16px;line-height:1.25;margin:0 0 12px';
+  title.textContent=t('ab_'+def.id)+' — куда поставить?';
+  panel.appendChild(title);
+  const row=document.createElement('div');
+  row.style.cssText='display:flex;gap:10px;justify-content:center;flex-wrap:wrap';
+  for(const s of [0,1]){
+    const b=document.createElement('button');
+    b.type='button';
+    b.style.cssText='min-width:112px;min-height:48px;border:0;border-radius:8px;background:#C0553A;color:#F5EFE0;font:800 17px "Segoe UI",Arial,sans-serif;cursor:pointer;box-shadow:0 3px 0 #7d3324;padding:0 12px';
+    b.textContent=(s===0?'Q':'E')+(slots[s]?' · '+t('ab_'+slots[s]):'');
+    b.addEventListener('click',()=>{
+      equipAbility(def.id,s);
+      closeAbilitySlotChooser();
+      sfxUi('confirm');
+      showToast(t('abSlotChanged')+' '+(s===0?'Q':'E'),true);
+    });
+    row.appendChild(b);
+  }
+  panel.appendChild(row);
+  const cancel=document.createElement('button');
+  cancel.type='button';
+  cancel.style.cssText='margin-top:12px;min-height:42px;width:100%;border:1px solid #2B2F26;border-radius:8px;background:transparent;color:#2B2F26;font:700 14px "Segoe UI",Arial,sans-serif;cursor:pointer';
+  cancel.textContent=t('close');
+  cancel.addEventListener('click',closeAbilitySlotChooser);
+  panel.appendChild(cancel);
+  overlay.appendChild(panel);
+  overlay.addEventListener('click',e=>{ if(e.target===overlay)closeAbilitySlotChooser(); });
+  document.body.appendChild(overlay);
+}
 function onEquipAbility(def){
   if(!def)return;
   if(abilityOwned(def.id)){
@@ -9579,9 +9598,7 @@ function onEquipAbility(def){
     if(cur>=0){ sfxUi('confirm'); showToast(t('abAlreadySlot')+' '+(cur===0?'Q':'E'),true); return; }
     const free=slots.indexOf(null);
     if(free<0){
-      equipAbility(def.id,0);
-      sfxUi('confirm');
-      showToast(t('abSlotChanged')+' Q',true);
+      openAbilitySlotChooser(def);
       return;
     }
     equipAbility(def.id,free);
@@ -13918,20 +13935,19 @@ function runSelfTest(){
   const bakSectorT=playingSector, bakBulletsT=enemyBullets;
   playingSector=5; enemyBullets=[];
   const trainProbe=new TrainBoss(500);
-  trainProbe.fireTurret(); trainProbe.fireLoco();
+  trainProbe.fireTurret();
   const trainDmg=enemyBullets.map(b=>b.damage);
-  add(trainProbe.maxHp===2200&&trainDmg[0]===15&&trainDmg[1]===17,'баланс: поезд HP 2200 на 5-м, башня 15, паровоз 17');
-  // Скорости снарядов поезда: башня 6→3 (180 px/с), паровоз 9→4,5 (270 px/с).
+  add(trainProbe.maxHp===2200&&trainDmg[0]===15,'баланс: поезд HP 2200 на 5-м, башня 15, паровозной пушки нет');
+  // Скорость снаряда поезда: башня 6→3 (180 px/с).
   const trainTurretSpd=enemyBullets[0]?Math.hypot(enemyBullets[0].vx,enemyBullets[0].vy):-1;
-  const trainLocoSpd=enemyBullets[1]?Math.hypot(enemyBullets[1].vx,enemyBullets[1].vy):-1;
-  add(Math.abs(trainTurretSpd-enemyBulletSpeed(6))<1e-9&&Math.abs(trainLocoSpd-enemyBulletSpeed(9))<1e-9,
-    'скорости: поезд — башня '+trainTurretSpd.toFixed(2)+' px/кадр (180 px/с), паровоз '+trainLocoSpd.toFixed(2)+' (270 px/с)');
+  add(Math.abs(trainTurretSpd-enemyBulletSpeed(6))<1e-9,
+    'скорости: поезд — башня '+trainTurretSpd.toFixed(2)+' px/кадр (180 px/с)');
   playingSector=bakSectorT; enemyBullets=bakBulletsT;
   level=bakLvl; enemies=bakEnemiesB; Math.random=bakRnd; lastDifficulty=bakDiff;
   /* Скорости снарядов (решение владельца): все вражеские ×0,5, но не ниже
      3 px/кадр; снаряды игрока не меняются. Прежние значения: без оружия 2,8,
      пушка 6, пулемёт 8, ПТ/снайпер 14, огнемёт 5, ракета 6, вторая пушка 4,
-     башня поезда 6, паровоз 9. */
+     башня поезда 6. */
   add(ENEMY_BULLET_SPEED_SCALE===0.5&&ENEMY_BULLET_SPEED_MIN===3&&
       enemyBulletSpeed(2.8)===3&&enemyBulletSpeed(4)===3&&enemyBulletSpeed(6)===3&&
       enemyBulletSpeed(8)===4&&enemyBulletSpeed(9)===4.5&&enemyBulletSpeed(14)===7,
@@ -13952,8 +13968,7 @@ function runSelfTest(){
     ['босс-ракета',6,bossSpdProbe.bulletSpeed],
     ['вторая пушка',4,enemyBulletSpeed(4)],
     ['залп босса',4,enemyBulletSpeed(4)],
-    ['поезд-башня',6,trainTurretSpd],
-    ['поезд-паровоз',9,trainLocoSpd]
+    ['поезд-башня',6,trainTurretSpd]
   ];
   add(speedCases.every(c=>c[2]>=ENEMY_BULLET_SPEED_MIN-1e-9&&c[2]<=Math.max(c[1],ENEMY_BULLET_SPEED_MIN)+1e-9&&Math.abs(c[2]-enemyBulletSpeed(c[1]))<1e-9),
     'скорости: '+speedCases.map(c=>c[0]+' '+String(c[1]).replace('.',',')+'→'+String(c[2]).replace('.',',')).join(', ')+' px/кадр');
@@ -14040,7 +14055,7 @@ function runSelfTest(){
   const bakPlayers=players;
   players=[{x:900,y:600,alive:true,radius:18}];
   const tb=new TrainBoss(500);
-  tb.turretCd=99999; tb.locoCd=99999;
+  tb.turretCd=99999;
   const tbX0=tb.x;
   tb.update(600);
   const tbWant=Math.atan2(600-tb.turretY,900-tb.turretX);
@@ -14051,11 +14066,11 @@ function runSelfTest(){
   add(tb.hp===tbHp-100,'бронепоезд: урон снимает общий HP');
   add(tb.hitTest(tb.x+TRAIN_HALF_LEN-4,TRAIN_BODY_TOP+5,0)&&!tb.hitTest(tb.x+TRAIN_HALF_LEN+30,TRAIN_BODY_TOP+5,0),'бронепоезд: хитбокс по всей длине состава');
   add(tb.hitTest(tb.x,TRAIN_BODY_TOP+4,0)&&tb.hitTest(tb.x,TRAIN_BODY_BOTTOM-4,0)&&!tb.hitTest(tb.x,TRAIN_BODY_BOTTOM+12,0),'бронепоезд: хитбокс по корпусу, ниже корпуса (рельсы) не ловит');
-  const tbBack=new TrainBoss(500); tbBack.turretCd=99999; tbBack.locoCd=99999;
+  const tbBack=new TrainBoss(500); tbBack.turretCd=99999;
   tbBack.dir=-1; tbBack.update(1);
   add(Math.abs(tbBack.turretX-(tbBack.x-TRAIN_CAR_OFFSET))<0.01&&tbBack.turretX<tbBack.x,'бронепоезд: задний ход — спрайт не зеркалится, башня остаётся на вагоне');
   // Погоня: если игрок позади, состав разворачивается и едет к нему, а не патрулирует.
-  const tbChase=new TrainBoss(900); tbChase.turretCd=99999; tbChase.locoCd=99999;
+  const tbChase=new TrainBoss(900); tbChase.turretCd=99999;
   players=[{x:500,y:600,alive:true,radius:18}];
   tbChase.update(120);
   add(tbChase.x<890,'бронепоезд: едет в сторону игрока (900 → '+Math.round(tbChase.x)+'), а не от него');
@@ -14066,14 +14081,14 @@ function runSelfTest(){
   loadMap('rails');
   players=[{x:900,y:650,alive:true,radius:18,takeDamage(){}}];
   const tbSweep=new TrainBoss(900,160,3700);
-  tbSweep.turretCd=999999; tbSweep.locoCd=999999;
+  tbSweep.turretCd=999999;
   let sweepPath=0, sweepPrev=tbSweep.x;
   for(let k=0;k<180;k++){ tbSweep.update(1); sweepPath+=Math.abs(tbSweep.x-sweepPrev); sweepPrev=tbSweep.x; }
   add(sweepPath>=100,'бронепоезд: под рельсами ходит вокруг игрока ('+Math.round(sweepPath)+' px за 3 с)');
   barricades=[new Barricade(1151,375,120,120,'concrete',300)];
   players=[{x:1250,y:650,alive:true,radius:18,takeDamage(){}}];
   const tbSeek=new TrainBoss(1250,160,3700);
-  tbSeek.turretCd=999999; tbSeek.locoCd=999999;
+  tbSeek.turretCd=999999;
   const seekX0=tbSeek.x;
   let seekLos=false;
   for(let k=0;k<300;k++){ tbSeek.update(1); if(tbSeek.hasLOS)seekLos=true; }
@@ -14086,7 +14101,7 @@ function runSelfTest(){
   const passProbe=(frames)=>{
     enemies=[];
     const tb=new TrainBoss(W-560,W*0.55,W-TRAIN_HALF_LEN);
-    tb.turretCd=999999; tb.locoCd=999999;
+    tb.turretCd=9999999;
     players=[{x:tb.x,y:650,alive:true,radius:18,takeDamage(){}}];
     let path=0,rev=0,run=0,maxRun=0,prev=0,last=tb.x,x0=tb.x;
     for(let k=0;k<frames;k++){
