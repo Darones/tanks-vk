@@ -4598,6 +4598,9 @@ let wrecks=[]; // Э10: остовы уничтоженных врагов (не
 // Босс-бронепоезд (Э8) живёт отдельно от EnemyTank: у него прямоугольный хитбокс.
 let trainBoss=null;
 let crates=[], cratesOpened=0;
+// Шлагбаум выхода маршрута: ломается корпусом игрока. До этого — штанга и
+// два ящика в створе (только визуал, физики у них нет).
+let exitBarrierBroken=false;
 let mines=[];
 // Заграждения маршрута: бетонные блоки поперёк проезда, ломаются выстрелами.
 let barricades=[];
@@ -6146,10 +6149,9 @@ class Tank{
     const tierBarrel=Math.min(3,((this.weapon.tier|0)+1));
     const hullLen=this.radius*2.625;
     if(VISUAL_SPIKE){
-      // Контактная тень вместо «парящего» спрайта; голубой ореол убран.
-      // Кремовый контур — знак «свой»: холодный оливковый корпус отделяется
-      // и от песка, и от тёмных теней/пропсов.
-      drawTankShadow(this.x,this.y,playerBodyWidth()*1.45);
+      // Тень под танком убрана (Э: танк не «висит» на пятне). Голубой ореол
+      // тоже убран; кремовый контур — знак «свой»: холодный оливковый корпус
+      // отделяется и от песка, и от тёмных теней/пропсов.
       if(spriteReady('player')) drawTankRim('player',this.x,this.y,this.bodyAngle,hullLen,'#F5EFE0',1.055,0.9);
     }
     if(spriteReady('player')){
@@ -7188,20 +7190,8 @@ class EnemyTank{
     // Обычные враги рисуются на 10% крупнее (Э7в), хитбокс/radius не меняются.
     const artScale=this.isBoss?1:ENEMY_DRAW_SCALE;
     const rKey=enemySpriteKey(this);
-    // Тень — по корпусу спрайта: у босса она шире (он в 1.5 раза шире обычного),
-    // но не раздута на весь прежний радиус.
-    if(VISUAL_SPIKE){
-      // Та же мягкая тень, что у игрока и пропсов: враг не «висит» над землёй.
-      const bw=spikeSpriteWidth(rKey,(this.isBoss?this.bossHullLen:this.radius*2.7)*artScale);
-      drawTankShadow(this.x,this.y,(bw||this.radius*2.5)*1.4);
-    } else {
-      const shadowRX=this.isBoss?this.radius*1.05:this.radius*1.35;
-      const shadowRY=this.isBoss?this.bossHullLen*0.62:shadowRX*0.82;
-      ctx.save(); ctx.translate(this.x,this.y);
-      ctx.fillStyle='rgba(60,50,30,0.18)';
-      ctx.beginPath(); ctx.ellipse(3,4,shadowRX,shadowRY,0,0,Math.PI*2); ctx.fill();
-      ctx.restore();
-    }
+    // Тень под танком убрана и у врагов, и у боссов: спрайт стоит на земле
+    // сам, без отдельного пятна (тени пропсов/кустов/ящиков остаются).
     if(VISUAL_SPIKE){
       if(rKey && rKey!=='artillery'){
         // Тёмный контур корпуса: враг читается силуэтом даже без полосы HP.
@@ -8870,14 +8860,19 @@ function drawRouteExit(){
   // Столбы из стальных спрайтов (верх/низ), проём посередине свободен.
   paintProp(ctx,'steel',x-25,y-95,49,1);
   paintProp(ctx,'steel',x-25,y+45,49,3);
-  // Шлагбаум: красно-белая штанга поперёк дороги.
-  const bx=x-20, by=y-70, bh=140, bw=9;
-  ctx.fillStyle='#2B2F26'; ctx.fillRect(bx-1,by-1,bw+2,bh+2);
-  for(let s=0;s<bh;s+=20){
-    ctx.fillStyle=((s/20)|0)%2?'#F5EFE0':'#C0553A';
-    ctx.fillRect(bx,by+s,bw,Math.min(20,bh-s));
+  // Шлагбаум: красно-белая штанга поперёк дороги и два ящика в створе.
+  // Пока целы — стоят; после наезда игрока исчезают (exitBarrierBroken).
+  if(!exitBarrierBroken){
+    paintProp(ctx,'crate',x-18,y-38,30,7);
+    paintProp(ctx,'crate',x-18,y+8,30,9);
+    const bx=x-20, by=y-70, bh=140, bw=9;
+    ctx.fillStyle='#2B2F26'; ctx.fillRect(bx-1,by-1,bw+2,bh+2);
+    for(let s=0;s<bh;s+=20){
+      ctx.fillStyle=((s/20)|0)%2?'#F5EFE0':'#C0553A';
+      ctx.fillRect(bx,by+s,bw,Math.min(20,bh-s));
+    }
+    ctx.fillStyle='rgba(43,47,38,.35)'; ctx.fillRect(bx,by+bh-2,bw,4);
   }
-  ctx.fillStyle='rgba(43,47,38,.35)'; ctx.fillRect(bx,by+bh-2,bw,4);
   // Стрелка «туда» + табличка слева от ворот, чтобы не срезалась краем мира.
   ctx.fillStyle='rgba(43,47,38,.82)';
   ctx.beginPath(); ctx.moveTo(x-6,y); ctx.lineTo(x-24,y-8); ctx.lineTo(x-24,y+8); ctx.closePath(); ctx.fill();
@@ -8887,6 +8882,37 @@ function drawRouteExit(){
   ctx.strokeStyle='rgba(43,47,38,.85)'; ctx.lineWidth=1; ctx.strokeRect(sx-49.5,y-115.5,99,21);
   ctx.fillStyle='#2B2F26'; ctx.fillText(t('exitSign'),sx,y-105);
   ctx.restore();
+}
+// Наезд на шлагбаум: штанга и ящики в створе ломаются, обломки летят,
+// грузы в створе (если есть) разлетаются. Выход после этого свободен.
+function breakRouteExitBarrier(){
+  const sec=SECTORS[playingSector-1];
+  if(!sec||!sec.exit||exitBarrierBroken)return false;
+  const ex=sec.exit.x, ey=sec.exit.y;
+  exitBarrierBroken=true;
+  for(let i=0;i<26;i++){
+    const col=i%3===0?'#F5EFE0':(i%3===1?'#C0553A':'#8a6a20');
+    particles.push(new Particle(ex-20+rand(-16,8),ey+rand(-64,64),2.5+Math.random()*3.5,col,
+      0.55+Math.random()*0.35,rand(-3.6,1.0),rand(-3.0,3.0)));
+  }
+  for(const c of crates){
+    if(c.alive&&Math.abs(c.x-ex)<80&&Math.abs(c.y-ey)<120)c.damage(9999);
+  }
+  sfxExplosion();
+  return true;
+}
+// Проверка в update(): только живой игрок, только открытый выход. Босс
+// маршрута (5/9/10) сначала должен быть добит — иначе штанга сломалась бы
+// «заранее» перед воротами.
+function updateRouteExitBarrier(){
+  if(exitBarrierBroken)return;
+  const sec=SECTORS[playingSector-1];
+  if(!sec||!sec.route||!sec.exit)return;
+  const p=players[0];
+  if(!p||!p.alive)return;
+  if(sec.boss&&!routeBossCleared)return;
+  if(p.x<sec.exit.x-10)return;
+  breakRouteExitBarrier();
 }
 function drawTile(t,x,y,i,j){
   const art=TILE_ART;
@@ -10635,6 +10661,8 @@ function update(dt){
   for(const p of players)p.update(dt);
   // Грузы давятся корпусом: доехал — сломал, получил награду, не тормозя.
   crushCratesUnderPlayers();
+  // Шлагбаум выхода: наезд ломает штангу и ящики, выход открывается.
+  updateRouteExitBarrier();
   // Кулдаун способностей идёт только в живом бою (не в паузе/магазине/после смерти).
   if(players[0]&&players[0].alive){
     for(let i=0;i<2;i++)if(abilityCd[i]>0)abilityCd[i]=Math.max(0,abilityCd[i]-dt/60);
@@ -12288,6 +12316,7 @@ function startSector(id){
   grantFreeAbilities();
   abilityCd=[0,0]; mines=[]; groundMines=[];
   routeBossSpawned=false; routeBossCleared=false;
+  exitBarrierBroken=false;
   // Кампания начата: сохраняем флаг, чтобы «Продолжить» было доступно и в секторе 1.
   save.tutorialDone=true;
   wave=0; waveTotal=sec.waves.length; waveDef=null;
