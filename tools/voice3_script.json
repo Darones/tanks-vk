@@ -1,0 +1,31 @@
+{
+  "model": "s3-pro-free",
+  "language": "ru",
+  "voices": {
+    "sokol": {
+      "ref": "fa3e3b7d3c2a44d88d9f018bc45db1ce",
+      "temperature": 0.75,
+      "speed": 1.0
+    },
+    "rubezh": {
+      "ref": "e9bf04885d71428186beef549f3dbd14",
+      "temperature": 0.75,
+      "speed": 1.0
+    }
+  },
+  "scenes": {
+    "intro": [
+      {"role": "f-1", "speaker": "rubezh", "text": "Сокол, я — Рубеж. Слышу тебя."},
+      {"role": "m-1", "speaker": "sokol", "text": "Я в тылу. Машина угнана, топлива — на десять переходов."},
+      {"role": "f-2", "speaker": "rubezh", "text": "Дорога одна — на восток, через их посты."},
+      {"role": "m-2", "speaker": "sokol", "text": "Понял. Дойду!"},
+      {"role": "f-3", "speaker": "rubezh", "text": "Мы встретим. Конец связи."}
+    ],
+    "finale": [
+      {"role": "m-3", "speaker": "sokol", "text": "Рубеж, я на месте!"},
+      {"role": "f-4", "speaker": "rubezh", "text": "Слышу тебя. Свои — рядом."},
+      {"role": "m-4", "speaker": "sokol", "text": "Десять переходов позади."},
+      {"role": "f-5", "speaker": "rubezh", "text": "Отдыхай. Ты дошёл."}
+    ]
+  }
+}

@@ -11335,19 +11335,22 @@ function sectorComplete(){
    Нет файла голоса/ошибка загрузки — прежние слоты по 2,6 с, без падения.
    Показываются один раз: вступление — на чистом старте, финал — после
    10-го сектора. Флаги save.seenIntro/seenFinale, тумблер save.showScenes. */
+/* Тексты и голоса — tools/voice3_script.json, генерация Fish Audio
+   (tools/tts_scene_fish.py), сборка tools/build_scene_audio.py.
+   start/dur здесь обязаны совпадать с timing.json — selftest сверяет. */
 const SCENE_DIALOGUE={
   intro:[
-    {role:'f-1',text:'Сокол, я Рубеж. Слышу тебя.',start:0.000,dur:2.218},
-    {role:'m-1',text:'Я в тылу. Машина угнана, топлива на десять переходов.',start:2.468,dur:3.367},
-    {role:'f-2',text:'Дорога одна — на восток, через их посты.',start:6.285,dur:2.714},
-    {role:'m-2',text:'Понял. Дойду.',start:9.449,dur:1.329},
-    {role:'f-3',text:'Мы встретим. Конец связи.',start:11.029,dur:1.922}
+    {role:'f-1',text:'Сокол, я — Рубеж. Слышу тебя.',start:0.000,dur:2.899},
+    {role:'m-1',text:'Я в тылу. Машина угнана, топлива — на десять переходов.',start:3.349,dur:4.741},
+    {role:'f-2',text:'Дорога одна — на восток, через их посты.',start:8.540,dur:3.490},
+    {role:'m-2',text:'Понял. Дойду!',start:12.480,dur:1.181},
+    {role:'f-3',text:'Мы встретим. Конец связи.',start:13.911,dur:2.118}
   ],
   finale:[
-    {role:'m-3',text:'Рубеж, я на месте.',start:0.000,dur:1.450},
-    {role:'f-4',text:'Слышу тебя. Свои рядом.',start:1.700,dur:1.931},
-    {role:'m-4',text:'Десять переходов позади.',start:3.881,dur:1.497},
-    {role:'f-5',text:'Отдыхай. Ты дошёл.',start:5.628,dur:1.540}
+    {role:'m-3',text:'Рубеж, я на месте!',start:0.000,dur:1.456},
+    {role:'f-4',text:'Слышу тебя. Свои — рядом.',start:1.706,dur:2.643},
+    {role:'m-4',text:'Десять переходов позади.',start:4.799,dur:1.773},
+    {role:'f-5',text:'Отдыхай. Ты дошёл.',start:6.822,dur:1.878}
   ]
 };
 const SCENE_LINES={
@@ -11357,7 +11360,7 @@ const SCENE_LINES={
 const SCENE_ART={intro:'assets/art/scene-intro.jpg',finale:'assets/art/scene-finale.jpg'};
 const SCENE_VOICE_SRC={intro:'assets/audio/voice3/intro-full.mp3',finale:'assets/audio/voice3/finale-full.mp3'};
 /* Длительности цельных дорожек (report.json): сцена не короче голоса. */
-const SCENE_VOICE_DUR={intro:12.951,finale:7.168};
+const SCENE_VOICE_DUR={intro:16.029,finale:8.700};
 const SCENE_LINE_MS=2600;      // резервный слот, если голоса нет
 const SCENE_TAIL_MS=600;       // после последней реплики до закрытия
 const SCENE_SUB_HOLD_MS=150;   // субтитр держится dur + 0,15 с
@@ -14608,12 +14611,12 @@ function runSelfTest(){
   add(same(sceneM,migrateSave(sceneM)),'вставки: миграция идемпотентна');
   add(SCENE_LINES.intro.length===5&&SCENE_LINES.finale.length===4,'вставки: 5 реплик вступления и 4 финала');
   const _planIntro=scenePlan('intro'),_planFinale=scenePlan('finale');
-  add(_planIntro.total===13551&&_planFinale.total===7768,
-    'вставки: сцена = max(голос, последний субтитр) + 0,6 с (13,551 / 7,768 с)');
-  add(_planIntro.lines.length===5&&_planIntro.lines[0].start===0&&_planIntro.lines[1].start===2468&&
-      _planIntro.lines[4].start===11029&&_planFinale.lines[3].start===5628,
+  add(_planIntro.total===16629&&_planFinale.total===9300,
+    'вставки: сцена = max(голос, последний субтитр) + 0,6 с (16,629 / 9,300 с)');
+  add(_planIntro.lines.length===5&&_planIntro.lines[0].start===0&&_planIntro.lines[1].start===3349&&
+      _planIntro.lines[4].start===13911&&_planFinale.lines[3].start===6822,
     'вставки: субтитры стартуют по timing.json');
-  add(_planIntro.lines[4].dur===1922&&_planFinale.lines[3].dur===1540,
+  add(_planIntro.lines[4].dur===2118&&_planFinale.lines[3].dur===1878,
     'вставки: длительности реплик из timing.json');
   add(_planIntro.lines.every((l,i,a)=>i===0||l.start>=a[i-1].start+a[i-1].dur+SCENE_SUB_HOLD_MS-1),
     'вставки: реплики не накладываются (зазор больше 0,15 с)');
@@ -15301,8 +15304,8 @@ function finaleSelftest(lines){
             'вставки: тайминги субтитров совпадают с timing.json ('+norm.length+' реплик)');
         }else{
           const sum=embedded.reduce((n,r)=>n+r.dur,0);
-          add(embedded.length===9&&Math.abs(sum-17.808)<0.01,
-            'вставки: вшитые тайминги целы (9 реплик, 17,808 с; timing.json не прочитан)');
+          add(embedded.length===9&&Math.abs(sum-22.179)<0.01,
+            'вставки: вшитые тайминги целы (9 реплик, 22,179 с; timing.json не прочитан)');
         }
       }catch(e){ add(false,'вставки: сверка timing.json — '+((e&&e.message)||e)); }
       // 16. Welcome: «Играть» не перекрыта и реально запускает игру.
