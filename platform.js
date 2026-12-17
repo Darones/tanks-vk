@@ -152,8 +152,15 @@
     }catch(e){ pkbWarn('storage get failed', e); return Promise.resolve(null); }
   }
 
+  /* Игра пришла из VK/OK и зовёт межстраничную рекламу 'interstitial';
+     в SDK Пикабу тот же формат называется 'fullscreen'. */
+  function pkbAdKind(kind){
+    return kind === 'interstitial' ? 'fullscreen' : kind;
+  }
+
   function pkbCanShow(kind){
     if(mode !== 'pikabu') return Promise.resolve(false);
+    kind = pkbAdKind(kind);
     if(PIKABU_AD_KINDS.indexOf(kind) < 0) return Promise.resolve(false);
     return pkbStart().then(sdk => {
       if(!sdk || !sdk.ads || !sdk.ads[kind] || typeof sdk.ads[kind].show !== 'function') return false;
@@ -167,6 +174,7 @@
 
   function pkbShowAd(kind){
     if(mode !== 'pikabu') return Promise.resolve(adFail('not_pikabu'));
+    kind = pkbAdKind(kind);
     if(PIKABU_AD_KINDS.indexOf(kind) < 0) return Promise.resolve(adFail('unsupported_kind'));
     return pkbStart().then(sdk => {
       if(!sdk) return adFail('sdk_unavailable');

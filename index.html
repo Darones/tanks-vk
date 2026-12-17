@@ -2425,10 +2425,12 @@ function adsUnlocked(){
 
 const AD_INTERSTITIAL_COOLDOWN = 3 * 60 * 1000;
 const AD_REWARDED_COOLDOWN = 30 * 1000;
+const AD_CROSS_FORMAT_GUARD = 60 * 1000;
 const AD_DAILY_LIMIT = 15;
 const AD_CHECK_TIMEOUT = 1500;
 const AD_SHOW_TIMEOUT = 15000;
 let lastRewardedAt = 0;
+let lastRewardedAttemptAt = 0;
 let lastInterstitialAt = 0;
 let adDailyCount = 0;
 let adDailyResetAt = Date.now() + 24 * 60 * 60 * 1000;
@@ -2438,6 +2440,8 @@ function adCanShow(kind){
   const now = Date.now();
   if(now >= adDailyResetAt){ adDailyCount = 0; adDailyResetAt = now + 24 * 60 * 60 * 1000; }
   if(adDailyCount >= AD_DAILY_LIMIT) return {ok:false, reason:'daily_limit'};
+  if(kind === 'interstitial' && now - Math.max(lastRewardedAttemptAt, lastRewardedAt) < AD_CROSS_FORMAT_GUARD)
+    return {ok:false, reason:'cross_format_guard'};
   if(kind === 'interstitial' && now - lastInterstitialAt < AD_INTERSTITIAL_COOLDOWN)
     return {ok:false, reason:'cooldown'};
   if(kind === 'rewarded' && now - lastRewardedAt < AD_REWARDED_COOLDOWN)
@@ -2478,19 +2482,30 @@ async function adShow(kind){
   if(!adsAvailable()) return false;
   const gate = adGate(kind);
   if(!gate.ok){ log('[Ads] blocked:', gate.reason); return false; }
+  if(kind === 'rewarded') lastRewardedAttemptAt = Date.now();
   adRequestPending = true;
   try{
     let shown = false;
     if(isPikabu()){
-      /* Ветка Пикабу — первой: VK-моста здесь нет, старые заглушки не нужны. */
+      /* Ветка Пикабу — первой: VK-моста здесь нет, старые заглушки не нужны.
+         В SDK Пикабу интерстишил называется fullscreen; Platform.pikabuCanShow /
+         pikabuShowAd сами нормализуют 'interstitial' -> 'fullscreen'. */
       let can = false;
-      try{ can = await Platform.pikabuCanShow(kind); }catch(e){ can = false; }
+      let err = '';
+      try{ can = await Platform.pikabuCanShow(kind); }catch(e){ can = false; err = 'can_show_error'; }
       if(can){
-        const res = await Platform.pikabuShowAd(kind);
+        let res = null;
+        try{ res = await Platform.pikabuShowAd(kind); }catch(e){ err = 'show_error'; }
         shown = (kind === 'rewarded') ? !!(res && res.reward === true) : !!(res && res.shown);
-        if(!shown) log('[Ads] pikabu no fill/fail:', (res && res.reason) || 'unknown');
+        if(!shown){
+          err = (res && res.reason) || err || 'unknown';
+          log('[Ads] pikabu no fill/fail:', err);
+        }
+      } else if(!err){
+        err = 'can_show_false';
+        log('[Ads] pikabu canShow false');
       }
-      try { Stats.track('ad_watch', { kind, ok: shown }); } catch(e){}
+      try { Stats.track('ad_watch', shown ? { kind, ok: true } : { kind, ok: false, err }); } catch(e){}
       if(shown){
         adDailyCount++;
         if(kind === 'interstitial') lastInterstitialAt = Date.now();
