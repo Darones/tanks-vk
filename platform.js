@@ -185,9 +185,16 @@
         const budget = kind === 'rewarded' ? PIKABU_AD_REWARDED_TIMEOUT : PIKABU_AD_FULLSCREEN_TIMEOUT;
         return withTimeout(budget, Promise.resolve(ads.show()), kind + '_ad').then(result => {
           if(kind === 'rewarded'){
-            /* Награда только за полный просмотр — reward===true. */
-            const reward = !!(result && result.reward === true);
-            return { shown:reward, reward:reward, reason: reward ? '' : ((result && result.reason) || 'no_reward') };
+            /* SDK: { rendered, reward, reason? }. reward===true — ролик досмотрен до конца.
+               reward:false при rendered:true — игрок закрыл окно раньше таймера (или стоит
+               блокировщик рекламы); rendered:false — показа не было, причина в reason. */
+            if(result && result.reward === true) return { shown:true, reward:true, rendered:true, reason:'' };
+            const rendered = !!(result && result.rendered === true);
+            let reason;
+            if(rendered) reason = 'not_watched';
+            else if(result && result.reason) reason = 'not_rendered:' + String(result.reason);
+            else reason = 'empty_result';
+            return { shown:false, reward:false, rendered:rendered, reason:reason };
           }
           const shown = !!(result && (result.rendered === true || result.shown === true));
           return { shown:shown, reward:false, reason: shown ? '' : ((result && result.reason) || 'no_fill') };

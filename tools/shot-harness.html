@@ -377,6 +377,9 @@
       return scenarios.pikabudouble()
         .then(function(){
           stage.contentWindow.eval(
+            'window.__adTracks=[];' +
+            'var __origTrack=Stats.track;' +
+            'Stats.track=function(ev,p){ if(ev==="ad_watch") window.__adTracks.push({ok:!!(p&&p.ok),bonus:(p&&p.bonus)||""}); return __origTrack.apply(this, arguments); };' +
             'Platform.pikabuCanShow=function(){return Promise.resolve(true);};' +
             'Platform.pikabuShowAd=function(){return Promise.resolve({shown:true,reward:true,reason:""});};'
           );
@@ -389,10 +392,55 @@
           }, 8000, 'double claimed');
         })
         .then(function(){
-          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({coins:coins,claimed:sectorDoubleClaimed,reward:lastSectorCoinReward,btn:(function(){var b=document.getElementById("lcDoubleBtn");return b?getComputedStyle(b).display:"none";})()})'));
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({coins:coins,claimed:sectorDoubleClaimed,reward:lastSectorCoinReward,btn:(function(){var b=document.getElementById("lcDoubleBtn");return b?getComputedStyle(b).display:"none";})(),tracks:window.__adTracks})'));
           hlog('pikabudoubleclaim ' + JSON.stringify(s));
           if(!s.claimed) throw new Error('×2 not claimed');
           if(s.coins < s.reward + 1000) throw new Error('coins not doubled: ' + JSON.stringify(s));
+          if(s.tracks.length !== 1) throw new Error('rewarded ad_watch must be logged once: ' + JSON.stringify(s.tracks));
+          return waitGameMs(200);
+        });
+    },
+    // Rewarded не досмотрен: err=not_watched, повтор сразу гасится retry_cooldown.
+    pikaburewardnotwatched: function(){
+      return startBattleAt(3, {1:3,2:3})
+        .then(function(){ stage.contentWindow.eval('cratesOpened=2; sectorDeaths=0; sectorComplete()'); hlog('sectorComplete(3)'); })
+        .then(function(){ return waitFor(function(){ return vs('#levelComplete'); }, 8000, 'levelComplete'); })
+        .then(function(){
+          stage.contentWindow.eval(
+            'window.__adCalls=0;window.__coinsBefore=coins;' +
+            'Platform.pikabuCanShow=function(){return Promise.resolve(true);};' +
+            'Platform.pikabuShowAd=function(){window.__adCalls++;return Promise.resolve({shown:false,reward:false,rendered:true,reason:"not_watched"});};'
+          );
+          stage.contentWindow.eval('document.getElementById("lcDoubleBtn").click()');
+          return waitFor(function(){
+            var el = $('#levelComplete .panel-toast');
+            return el && /не досмотрена/i.test(el.textContent);
+          }, 6000, 'not watched toast');
+        })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({coins:coins,before:window.__coinsBefore,err:lastAdError,failAt:lastRewardedFailAt,calls:window.__adCalls,disabled:document.getElementById("lcDoubleBtn").disabled,shown:getComputedStyle(document.getElementById("lcDoubleBtn")).display,toast:(document.querySelector("#levelComplete .panel-toast")||{}).textContent||""})'));
+          hlog('pikaburewardnotwatched #1 ' + JSON.stringify(s));
+          if(s.err !== 'not_watched') throw new Error('reason ' + s.err);
+          if(!s.failAt) throw new Error('failAt not set');
+          if(s.calls !== 1) throw new Error('calls ' + s.calls);
+          if(s.disabled) throw new Error('button left disabled');
+          if(s.shown === 'none') throw new Error('button hidden after early close');
+          if(s.coins !== s.before) throw new Error('coins changed on fail: ' + s.coins + ' vs ' + s.before);
+        })
+        .then(function(){ return waitGameMs(400); }) // глушитель клика после finishAd (250 мс)
+        .then(function(){
+          stage.contentWindow.eval('document.getElementById("lcDoubleBtn").click()');
+          return waitFor(function(){
+            var el = $('#levelComplete .panel-toast');
+            return el && /Подожди/i.test(el.textContent);
+          }, 6000, 'retry cooldown toast');
+        })
+        .then(function(){
+          var s = JSON.parse(stage.contentWindow.eval('JSON.stringify({err:lastAdError,gate:adGate("rewarded").reason,calls:window.__adCalls,coins:coins})'));
+          hlog('pikaburewardnotwatched #2 ' + JSON.stringify(s));
+          if(s.err !== 'retry_cooldown') throw new Error('retry err ' + s.err);
+          if(s.gate !== 'retry_cooldown') throw new Error('gate ' + s.gate);
+          if(s.calls !== 1) throw new Error('ad requested during retry cooldown: ' + s.calls);
           return waitGameMs(200);
         });
     },

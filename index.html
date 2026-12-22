@@ -2407,7 +2407,9 @@ function setupPlatformPauseHandlers(){
    Гейт по требованию ВК одинаков для VK и Пикабу:
    - до конца 2-го сектора рекламы нет вообще (adsUnlocked);
    - первый интерстишил — только после экрана итога 3-го сектора и не чаще 1 раза в 3 минуты;
-   - rewarded — только по кнопке, награда только за полный просмотр;
+   - rewarded — только по кнопке, награда только за полный просмотр (reward===true);
+     reward:false при показанном ролике = not_watched (закрыл раньше/блокировщик),
+     после неудачи повтор не чаще раза в 20 с (AD_REWARDED_RETRY_COOLDOWN), чтобы не долбили кнопку;
    - remove_ads (Пикабу) выключает интерстишил;
    - нет филла — игра продолжается, ничего не блокируется. */
 function adsRemoved(){ return !!(typeof save !== 'undefined' && save && save.removeAds); }
@@ -2425,13 +2427,16 @@ function adsUnlocked(){
 
 const AD_INTERSTITIAL_COOLDOWN = 3 * 60 * 1000;
 const AD_REWARDED_COOLDOWN = 30 * 1000;
+const AD_REWARDED_RETRY_COOLDOWN = 20 * 1000;
 const AD_CROSS_FORMAT_GUARD = 60 * 1000;
 const AD_DAILY_LIMIT = 15;
 const AD_CHECK_TIMEOUT = 1500;
 const AD_SHOW_TIMEOUT = 15000;
 let lastRewardedAt = 0;
 let lastRewardedAttemptAt = 0;
+let lastRewardedFailAt = 0;
 let lastInterstitialAt = 0;
+let lastAdError = '';
 let adDailyCount = 0;
 let adDailyResetAt = Date.now() + 24 * 60 * 60 * 1000;
 let adRequestPending = false;
@@ -2446,6 +2451,8 @@ function adCanShow(kind){
     return {ok:false, reason:'cooldown'};
   if(kind === 'rewarded' && now - lastRewardedAt < AD_REWARDED_COOLDOWN)
     return {ok:false, reason:'cooldown'};
+  if(kind === 'rewarded' && now - lastRewardedFailAt < AD_REWARDED_RETRY_COOLDOWN)
+    return {ok:false, reason:'retry_cooldown'};
   if(adRequestPending) return {ok:false, reason:'pending'};
   return {ok:true};
 }
@@ -2479,9 +2486,10 @@ function preloadRewarded(){
 }
 
 async function adShow(kind){
-  if(!adsAvailable()) return false;
+  lastAdError = '';
+  if(!adsAvailable()){ lastAdError = 'ads_unavailable'; return false; }
   const gate = adGate(kind);
-  if(!gate.ok){ log('[Ads] blocked:', gate.reason); return false; }
+  if(!gate.ok){ log('[Ads] blocked:', gate.reason); lastAdError = gate.reason; return false; }
   if(kind === 'rewarded') lastRewardedAttemptAt = Date.now();
   adRequestPending = true;
   try{
@@ -2506,10 +2514,14 @@ async function adShow(kind){
         log('[Ads] pikabu canShow false');
       }
       try { Stats.track('ad_watch', shown ? { kind, ok: true } : { kind, ok: false, err }); } catch(e){}
+      lastAdError = shown ? '' : (err || 'unknown');
       if(shown){
         adDailyCount++;
         if(kind === 'interstitial') lastInterstitialAt = Date.now();
         else lastRewardedAt = Date.now();
+      } else if(kind === 'rewarded'){
+        /* Неудачная попытка rewarded не должна позволять долбить кнопку каждую секунду. */
+        lastRewardedFailAt = Date.now();
       }
       return shown;
     }
@@ -2522,10 +2534,13 @@ async function adShow(kind){
       shown = !!(r?.result || r?.success);
     }
     try { Stats.track('ad_watch', { kind, ok: shown }); } catch(e){}
+    lastAdError = shown ? '' : 'no_fill';
     if(shown){
       adDailyCount++;
       if(kind === 'interstitial') lastInterstitialAt = Date.now();
       if(kind === 'rewarded') lastRewardedAt = Date.now();
+    } else if(kind === 'rewarded'){
+      lastRewardedFailAt = Date.now();
     }
     return shown;
   }catch(e){
@@ -2537,6 +2552,8 @@ async function adShow(kind){
       return true;
     }
     log('[Ads] show failed:', e?.message || e);
+    lastAdError = 'show_error';
+    if(kind === 'rewarded') lastRewardedFailAt = Date.now();
     return false;
   }finally{ adRequestPending = false; }
 }
@@ -2651,9 +2668,16 @@ function installModalCloseGuard(){
 }
 
 function showRewarded(cb){
-  if(platformPaused || adPlaying){ cb && cb(false); return; }
+  if(platformPaused || adPlaying){ lastAdError='busy'; cb && cb(false, 'busy'); return; }
   beginAd();
-  adShow('rewarded').then(ok=>{ finishAd(); cb && cb(ok); });
+  adShow('rewarded').then(ok=>{ const reason = ok ? '' : (lastAdError || 'unknown'); finishAd(); cb && cb(ok, reason); });
+}
+/* Текст отказа rewarded: «не досмотрел» и «реклама не показалась» — разные ситуации. */
+function rewardedFailMessage(reason, fallback){
+  if(reason === 'not_watched') return 'Реклама не досмотрена до конца — награда не начислена';
+  if(reason === 'retry_cooldown' || reason === 'busy' || reason === 'pending') return 'Подожди немного и попробуй снова';
+  if(/^not_rendered:/.test(reason || '')) return 'Реклама сейчас недоступна — попробуй позже';
+  return fallback;
 }
 
 const INTERSTITIAL_MIN_INTERVAL = 3 * 60 * 1000;
@@ -13008,9 +13032,9 @@ function bindUI(){
     if(sectorDoubleClaimed || adPlaying || !levelCompleteOpen) return;
     if(!adsAvailable()){ showToast('Реклама недоступна', false); return; }
     UI.lcDoubleBtn.disabled = true;
-    showRewarded(ok=>{
+    showRewarded((ok, reason)=>{
       UI.lcDoubleBtn.disabled = false;
-      if(!ok){ showToast('Реклама недоступна — награда не начислена', false); return; }
+      if(!ok){ showToast(rewardedFailMessage(reason, 'Реклама недоступна — награда не начислена'), false); return; }
       if(sectorDoubleClaimed) return;
       sectorDoubleClaimed = true;
       const extra = Math.max(0, Math.round(lastSectorCoinReward));
@@ -13019,7 +13043,6 @@ function bindUI(){
       if(UI.lcCoins) UI.lcCoins.textContent += ' · ×2 +' + extra;
       UI.lcDoubleBtn.style.display = 'none';
       showToast('Бонус: +' + extra + ' монет', true);
-      try{ Stats.track('ad_watch', { kind:'rewarded', ok:true, bonus:'sector_x2' }); }catch(err){}
     });
   });
   /* Rewarded «Возродиться» (0 жизней). Продолжаем бой с одной жизнью. */
@@ -13029,9 +13052,9 @@ function bindUI(){
     if(reviveUsedThisRun){ UI.reviveAdBtn.style.display='none'; return; }
     if(!adsAvailable()){ showToast('Реклама недоступна', false); return; }
     UI.reviveAdBtn.disabled = true;
-    showRewarded(ok=>{
+    showRewarded((ok, reason)=>{
       UI.reviveAdBtn.disabled = false;
-      if(!ok){ showToast('Реклама недоступна — вернись на карту', false); return; }
+      if(!ok){ showToast(rewardedFailMessage(reason, 'Реклама недоступна — вернись на карту'), false); return; }
       reviveUsedThisRun = true;
       UI.reviveAdBtn.style.display = 'none';
       sectorDeaths = Math.max(0, sectorLives - 1);
@@ -13043,7 +13066,6 @@ function bindUI(){
       saveAll();
       playBgm(battleTrackForSector(playingSector));
       showToast('Возрождение!', true);
-      try{ Stats.track('ad_watch', { kind:'rewarded', ok:true, bonus:'revive' }); }catch(err){}
     });
   });
   document.getElementById('musicBtn').addEventListener('click', e=>{
