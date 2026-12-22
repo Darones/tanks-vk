@@ -331,6 +331,11 @@ body.spike-hud #menuBtn{right:134px;transform:scale(1.35);transform-origin:100% 
 #gameOver button{margin-top:10px;padding:12px 26px;font-size:var(--fs-body);font-weight:700;background:linear-gradient(180deg,#56743B,var(--khaki-dark));border:1px solid var(--khaki-deep);border-radius:var(--r-card);cursor:pointer;color:var(--paper);box-shadow:0 4px 0 rgba(43,47,38,.25)}
 #gameOver button:active{transform:translateY(2px);box-shadow:var(--shadow-press)}
 #gameOver .ad-btn{background:linear-gradient(180deg,#AE462F,#9E3D28);border-color:#8E3C28;margin-right:6px}
+/* Подсказка на экране провала: на монеты есть что купить в магазине. */
+#gameOver #gameOverShopHint{display:none;flex-direction:column;align-items:center;gap:8px;margin:2px 0 4px;max-width:360px}
+#gameOver #gameOverShopHint.show{display:flex}
+#gameOver #gameOverShopHintText{font-size:13px;font-weight:700;line-height:1.3;color:var(--khaki-deep)}
+#gameOver #gameOverShopHint button{margin-top:0}
 /* Э11: rewarded-кнопки («×2 монеты», «Возродиться») — заметные, но не главные. */
 #lcDoubleBtn{background:linear-gradient(180deg,#B98A1E,#8C6710);border-color:#6F520C;color:var(--paper);font-weight:700;box-shadow:0 4px 0 rgba(43,47,38,.24)}
 #reviveAdBtn{order:-1}
@@ -496,6 +501,10 @@ body.spike-hud #menuBtn{right:134px;transform:scale(1.35);transform-origin:100% 
 #shopOpenBtn b{position:absolute;bottom:-16px;left:50%;transform:translateX(-50%);background:var(--paper);color:var(--ink);padding:1px 5px;border-radius:3px;font-family:var(--font);font-size:9px;font-weight:700;line-height:1;border:1px solid var(--paper-dark)}
 @keyframes shopBtnFlash{0%,100%{transform:scale(1);box-shadow:0 3px 0 #A98A00}50%{transform:scale(1.18);box-shadow:0 3px 0 #A98A00,0 0 22px rgba(224,184,0,.8)}}
 #shopOpenBtn.flash{animation:shopBtnFlash 0.9s ease-in-out infinite !important}
+/* «Есть что купить на монеты»: красная точка-индикатор на кнопке магазина (бой и карта). */
+@keyframes canBuyDot{0%{box-shadow:0 0 0 0 rgba(192,85,58,.55)}100%{box-shadow:0 0 0 7px rgba(192,85,58,0)}}
+#shopOpenBtn.can-buy::after,.cmBtn.can-buy::after{content:'';position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:#C0553A;border:2px solid var(--paper);box-shadow:0 0 0 1px var(--ink),0 0 0 0 rgba(192,85,58,.55);animation:canBuyDot 1.3s ease-out infinite;pointer-events:none}
+@media (prefers-reduced-motion: reduce){#shopOpenBtn.can-buy::after,.cmBtn.can-buy::after{animation:none}}
 /* MOBILE: интро сектора */
 @media (pointer: coarse) and (hover: none) {
   #levelIntro { padding: 10px; }
@@ -690,6 +699,7 @@ body.spike-hud #menuBtn{right:134px;transform:scale(1.35);transform-origin:100% 
 .cmBtn{font:inherit;font-size:var(--fs-body);font-weight:700;letter-spacing:.2px;padding:11px 10px;border-radius:var(--r-card);border:1px solid var(--paper-dark);background:var(--paper);color:var(--ink);box-shadow:0 4px 0 rgba(43,47,38,.14);cursor:pointer;line-height:1.15;transition:transform .1s,box-shadow .1s,filter .15s}
 .cmBtn:hover{filter:brightness(.98)}
 .cmBtn:active{transform:translateY(2px);box-shadow:var(--shadow-press)}
+.cmBtn.can-buy{position:relative;border-color:#C0553A}
 .cmBtn.primary{grid-column:1/-1;background:linear-gradient(180deg,#56743B,var(--khaki-dark));border-color:var(--khaki-deep);color:var(--paper);box-shadow:0 4px 0 rgba(43,47,38,.25);padding:12px}
 .cmBtn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
 /* Подпись ежедневки в ряду хаба: 13 px на широких экранах (запись на две
@@ -2086,6 +2096,10 @@ body.spike-hud .wslot .hotkey{font-size:13px;line-height:17px}
 <h2 id="gameOverTitle">ИГРА ОКОНЧЕНА</h2>
 <div id="gameOverReason" style="margin-bottom:4px;min-height:18px"></div>
 <div class="stats" id="statsContainer"></div>
+<div id="gameOverShopHint">
+  <div id="gameOverShopHintText"></div>
+  <button id="gameOverShopBtn" type="button" data-i18n="goShopBtn" data-sfx="confirm">В магазин</button>
+</div>
 <div>
 <button class="ad-btn" id="reviveAdBtn" style="display:none">Возродиться</button>
 <button id="restartBtn" data-i18n="toMenuBtn">В меню</button>
@@ -2844,6 +2858,8 @@ recLevel:'Сектор:', recCoins:'Всего:', recKills:'Убийств:',
 hintText:'WASD/стик — направление движения, огонь по курсу · ЛКМ — огонь · Q/E — способности · Tab — магазин',
 shop:'МАГАЗИН', statsBtn:' Статистика', statsBtnHide:' Скрыть',
 shopBtn:'Магазин', shopEquipTitle:'СНАРЯЖЕНИЕ', shopArsenalTitle:'АРСЕНАЛ',
+shopCanBuyTip:'Магазин: есть что купить на монеты',
+goShopHint:'У тебя {coins} монет — загляни в магазин: есть что улучшить', goShopBtn:'В магазин',
 shopUnlocked:'открыто', shopNewWeapon:'Новое орудие',
 shopInSlot:'в слоте', shopBought:'куплено', weaponBuy:'Купить', votesShort:'гол.',
 wshort_cannon:'Пушка', wshort_mg:'Пулемёт', wshort_sniper:'Снайпер', wshort_flame:'Огнемёт', wshort_rocket:'Ракета', wshort_laser:'Лазер',
@@ -2950,6 +2966,8 @@ recLevel:'Sector:', recCoins:'Total:', recKills:'Kills:',
 hintText:'WASD/stick — movement direction, fire follows the heading · LMB — fire · Q/E — abilities · Tab — shop',
 shop:'МАГАЗИН', statsBtn:'Статистика', statsBtnHide:'Скрыть',
 shopBtn:'Shop', shopEquipTitle:'EQUIPMENT', shopArsenalTitle:'ARSENAL',
+shopCanBuyTip:'Shop: you can afford an upgrade',
+goShopHint:'You have {coins} coins — there is an upgrade you can afford in the shop', goShopBtn:'Open shop',
 shopUnlocked:'unlocked', shopNewWeapon:'New weapon',
 shopInSlot:'equipped', shopBought:'owned', weaponBuy:'Buy', votesShort:'votes',
 wshort_cannon:'Cannon', wshort_mg:'MG', wshort_sniper:'Sniper', wshort_flame:'Flamer', wshort_rocket:'Rocket', wshort_laser:'Laser',
@@ -3107,6 +3125,7 @@ function applyLang(){
   if(UI.shopPanel && UI.shopPanel.style.display === 'flex') renderShop();
   if(UI.achievementPanel && UI.achievementPanel.style.display === 'flex') renderAchievements();
   if(UI.settingsPanel && UI.settingsPanel.style.display === 'flex') renderControls();
+  updateGameOverShopHint();
   refreshDiffLabel();
 }
 
@@ -8949,7 +8968,7 @@ function drawTile(t,x,y,i,j){
 /* ================= UI ================= */
 const UI={};
 function cacheUI(){
-  ['welcomeScreen','welcomePlayBtn','hpDisplay','waveNum','waveTotal','hudWave','hudProgress','progressValue','coinsDisplay','livesDisplay','bossWarning','shopPanel','shopCoins','shopCards','shopBars','shopTank','shopEquip','shopArsenal','shopScroll','continueBtn','shopExitBtn','gameOver','gameOverReason','statsContainer','flash','menu','levelComplete','relicGrid','lcNext','lcNextLine','lcSectorName','lcStars','lcStarHint','lcCoins','lcRelicTitle','lcNextBtn','musicBtn','weaponBar','recordBox','recLevel','recCoins','recKills','continueGameBtn','startBtn','achBtn','ctrlBtn','achList','controlsList','winOverlay','killStreak','upgradeFlash','achievementPanel','settingsPanel','settingsCloseX','stabControls','stabSound','volMasterSlider','volStreakSlider','volMasterLabel','volStreakLabel','restartBtn','menuTitle','lvlDoneH1','gameOverTitle','exitConfirm','exitConfirmTitle','exitConfirmText','exitConfirmYes','exitConfirmNo','levelIntro','introLbl','introNum','introWave','introHint',
+  ['welcomeScreen','welcomePlayBtn','hpDisplay','waveNum','waveTotal','hudWave','hudProgress','progressValue','coinsDisplay','livesDisplay','bossWarning','shopPanel','shopCoins','shopCards','shopBars','shopTank','shopEquip','shopArsenal','shopScroll','continueBtn','shopExitBtn','gameOver','gameOverReason','statsContainer','gameOverShopHint','gameOverShopHintText','gameOverShopBtn','flash','menu','levelComplete','relicGrid','lcNext','lcNextLine','lcSectorName','lcStars','lcStarHint','lcCoins','lcRelicTitle','lcNextBtn','musicBtn','weaponBar','recordBox','recLevel','recCoins','recKills','continueGameBtn','startBtn','achBtn','ctrlBtn','achList','controlsList','winOverlay','killStreak','upgradeFlash','achievementPanel','settingsPanel','settingsCloseX','stabControls','stabSound','volMasterSlider','volStreakSlider','volMasterLabel','volStreakLabel','restartBtn','menuTitle','lvlDoneH1','gameOverTitle','exitConfirm','exitConfirmTitle','exitConfirmText','exitConfirmYes','exitConfirmNo','levelIntro','introLbl','introNum','introWave','introHint',
    'diffRow','diffPrev','diffNext','diffValue','langRow','langPrev','langNext','langValue','rateBtn','cloudOffline','supportBtn','buyCoinsBtn','buyCoinsPanel','buyCoinsCloseBtn','achCloseX','dailyBtn','dailyPanel','claimDailyBtn','dailyGrid','dailyCloseX','lcDoubleBtn','reviveAdBtn',
    'campaignMap','cmTop','cmProgress','cmSecNum','cmLeft','cmCoins','cmStars','cmRouteWrap','cmRoute','cmFight','cmShopBtn','cmCard','cmCardClose','cmCardIco','cmCardArt','cmCardKicker','cmCardTitle','cmCardMeta','cmCardNew','cmCardCond','cmCardJournal','cmCardAction','campaignVictory','cvStats','cvSub','cvNgPlus','cvToMap','cvBtns','roadDone','roadPlate','welcomeGear',
    'sceneOverlay','sceneImg','sceneSub','sceneSkip','fireBtn','controlTip','controlTipHead','controlTipRows','controlTipFoot']
@@ -8995,11 +9014,27 @@ function updateUI(){
   if(shopOpen)UI.shopCoins.textContent=walletText(coins);
   updateWeaponBar();
   updateShopOpenBtnVisibility();
+  if(sectorFailed) updateGameOverShopHint();
   updateAbilityBar();
+}
+/* Подсказка на экране провала: если на монеты есть что купить в магазине —
+   мягко предлагаем заглянуть туда. Без покупок подсказка скрыта. */
+function updateGameOverShopHint(){
+  const box=UI.gameOverShopHint;
+  if(!box)return;
+  const show=!!(sectorFailed && walletKnown() && shopHasAffordable());
+  box.classList.toggle('show',show);
+  if(show && UI.gameOverShopHintText){
+    UI.gameOverShopHintText.textContent=t('goShopHint').replace('{coins}',String(coins));
+  }
 }
 function updateShopOpenBtnVisibility(){
   const btn=document.getElementById('shopOpenBtn');
   if(!btn) return;
+  const canBuy=walletKnown() && shopHasAffordable();
+  btn.classList.toggle('can-buy',canBuy);
+  if(canBuy){ btn.title=t('shopCanBuyTip'); btn.setAttribute('aria-label',t('shopCanBuyTip')); }
+  else { btn.removeAttribute('title'); btn.setAttribute('aria-label',t('shopBtn')); }
   if(!gameRunning){ btn.style.display='none'; return; }
   const visible = gameRunning && !shopOpen && !levelCompleteOpen && !adPlaying && !mapOpen();
   btn.style.display = visible ? 'flex' : 'none';
@@ -9037,6 +9072,7 @@ function sectorFail(){
     UI.statsContainer.innerHTML = `<div>${t('coinsLbl')} <span>${coins}</span></div><div>${t('livesLbl')} <span>${livesLeft()}/${sectorLives}</span></div>`;
   }
   if(UI.restartBtn) UI.restartBtn.textContent = t('tryAgain');
+  updateGameOverShopHint();
   if(UI.reviveAdBtn){
     /* Rewarded «Возродиться»: только кнопкой, один раз за забег и не раньше
        3-го сектора (до этого рекламы нет вообще). */
@@ -9053,6 +9089,7 @@ function sectorFail(){
 function hideGameOver(){
   UI.gameOver.style.display='none';
   UI.gameOver.classList.remove('gray-bg');
+  if(UI.gameOverShopHint) UI.gameOverShopHint.classList.remove('show');
   canvas.classList.remove('grayscale');
   if(UI.statsContainer) UI.statsContainer.innerHTML='';
   if(UI.reviveAdBtn) UI.reviveAdBtn.style.display='none';
@@ -9419,6 +9456,8 @@ function toggleShop(force,fromMap){
     shopBd.setAttribute('aria-hidden',shopOpen?'false':'true');
   }
   if(shopOpen){
+    /* Магазин открыт с экрана провала: «НА КАРТУ» тут некуда — только закрыть. */
+    if(UI.shopExitBtn) UI.shopExitBtn.style.display=(sectorFailed&&!gameRunning)?'none':'';
     mouseFireHeld=false; keys={};
     players.forEach(p=>{ if(!p||!p.input)return; p.input.fireHeld=false; p.input.firePressed=false; p.wasFiring=false; });
     renderShop();
@@ -9449,12 +9488,35 @@ function toggleShop(force,fromMap){
     if(wasOpen)armModalCloseGuard('shop');
   }
   updateAbilityBar();
+  updateShopOpenBtnVisibility();
+  if(!shopOpen) updateMapHeader();
 }
 function getSkillLevel(id){ return skillTree[id]||0; }
 function getSkillCost(s){ return Math.round(s.base*Math.pow(s.mult,getSkillLevel(s.id))); }
 /* Максимум шкалы: родной s.max, иначе 12 сегментов (цены не меняются). */
 function shopSkillMax(s){ return s.max||SHOP_BAR_SEGMENTS; }
 function shopSkillDef(id){ return SKILLS_TANK.find(s=>s.id===id)||null; }
+/* Что из магазина игрок может купить прямо сейчас на свои монеты: навыки
+   танка, платные способности и (не на VK/OK, где пушки за голоса) орудия. */
+function shopAffordableList(){
+  const out=[];
+  for(const id of SHOP_SKILLS){
+    const s=shopSkillDef(id);
+    if(s && getSkillLevel(id)<shopSkillMax(s) && coins>=getSkillCost(s)) out.push(id);
+  }
+  for(const def of ABILITY_DEFS){
+    if(def.price>0 && !abilityOwned(def.id) && coins>=def.price) out.push(def.id);
+  }
+  if(!weaponUsesVotes()){
+    for(const w of WEAPONS){
+      if(w.id==='cannon'||unlockedWeapons[w.id]) continue;
+      const price=weaponCoinPrice(w.id);
+      if(price>0 && coins>=price) out.push(w.id);
+    }
+  }
+  return out;
+}
+function shopHasAffordable(){ return shopAffordableList().length>0; }
 function shopCoinIco(){ return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-coin"/></svg>'; }
 function shopSkillName(id){ return t('sk_'+id); }
 function renderShop(){
@@ -11838,6 +11900,12 @@ function updateMapHeader(){
   if(UI.cmLeft)UI.cmLeft.textContent=String(Math.max(0,10-sector));
   if(UI.cmCoins)UI.cmCoins.textContent=walletTextFormatted(coins);
   if(UI.cmStars)UI.cmStars.textContent=totalStars()+'/30';
+  if(UI.cmShopBtn){
+    const canBuy=walletKnown() && shopHasAffordable();
+    UI.cmShopBtn.classList.toggle('can-buy',canBuy);
+    if(canBuy){ UI.cmShopBtn.title=t('shopCanBuyTip'); UI.cmShopBtn.setAttribute('aria-label',t('shopCanBuyTip')); }
+    else { UI.cmShopBtn.removeAttribute('title'); UI.cmShopBtn.setAttribute('aria-label',t('shopBtn')); }
+  }
 }
 function renderCampaignMap(){
   const route=UI.cmRoute;
@@ -13022,6 +13090,14 @@ function bindUI(){
     if(sectorFailed){ sectorFailed=false; startSector(playingSector); return; }
     showCampaignMap();
   });
+  /* Подсказка на экране провала ведёт в магазин: покупаем/улучшаем и
+     возвращаемся к тому же экрану, затем «Попробовать снова». */
+  if(UI.gameOverShopBtn) UI.gameOverShopBtn.addEventListener('click', e=>{
+    e.preventDefault(); initAudio();
+    if(!sectorFailed||adPlaying||shopOpen) return;
+    updateGameOverShopHint();
+    toggleShop(true, true);
+  });
   if(UI.lcNextBtn) UI.lcNextBtn.addEventListener('click', e=>{
     e.preventDefault(); initAudio(); lcNextAction();
   });
@@ -13700,6 +13776,18 @@ function runSelfTest(){
   coins=50;
   const brokeTile=document.querySelector('#shopArsenal .arsenal-btn[data-weapon="sniper"]');
   add(buyWeaponCoins('sniper',brokeTile)===false&&!unlockedWeapons.sniper&&coins===50,'арсенал: без монет покупка не проходит');
+  // Подсветка «есть что купить»: навыки, способности и пушки за монеты.
+  const bakAff={coins, speed:skillTree.speed, weapons:{...unlockedWeapons}};
+  coins=0; skillTree.speed=0; unlockedWeapons={cannon:true};
+  add(shopHasAffordable()===false,'магазин: при 0 монет подсветки нет');
+  coins=40;
+  add(shopHasAffordable()===true&&shopAffordableList().indexOf('speed')>=0,'магазин: 40 монет — подсветка (скорость)');
+  coins=400;
+  add(shopAffordableList().indexOf('mg')>=0&&shopAffordableList().indexOf('sniper')<0,'магазин: 400 монет — из пушек только пулемёт');
+  window.__weaponVotes=true; coins=400;
+  add(shopAffordableList().indexOf('mg')<0,'магазин: на голосах пушки не считаются монетами');
+  window.__weaponVotes=false;
+  coins=bakAff.coins; skillTree.speed=bakAff.speed; unlockedWeapons={...bakAff.weapons};
   coins=bakShop.coins;
   window.__weaponVotes=true; renderShopArsenal();
   const voteTile=document.querySelector('#shopArsenal .arsenal-btn[data-weapon="flame"]');
